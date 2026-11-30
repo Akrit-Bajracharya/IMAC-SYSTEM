@@ -915,4 +915,43 @@ describe('Step 12b-1: Project Mutating Routes Permission Matrix Test Suite', () 
       expect(res.body).toHaveProperty('items');
     });
   });
+
+  describe('Dashboard Summary Route RBAC (Step 20a)', () => {
+    it('returns 401 for unauthenticated request to GET /api/dashboard/summary', async () => {
+      const res = await request(app).get('/api/dashboard/summary');
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe('unauthenticated');
+    });
+
+    it('allows all 5 system roles on GET /api/dashboard/summary', async () => {
+      (db.employeeProfile.findUnique as any).mockResolvedValue({ id: 'prof-1', workingDaysPerWeek: 5 });
+      (db.employeeProfile.count as any).mockResolvedValue(0);
+      (db.projectMember.findMany as any).mockResolvedValue([]);
+      (db.projectMember.count as any).mockResolvedValue(0);
+      (db.task.count as any).mockResolvedValue(0);
+      (db.notification.count as any).mockResolvedValue(0);
+      (db.workLogDay.findUnique as any).mockResolvedValue(null);
+      (db.workLogDay.count as any).mockResolvedValue(0);
+      (db.project.groupBy as any).mockResolvedValue([]);
+      (db.user.groupBy as any).mockResolvedValue([]);
+      (db.timeLog.aggregate as any).mockResolvedValue({ _sum: { hours: 0 } });
+      (db.auditLog.count as any).mockResolvedValue(0);
+
+      const hrAdminUser = {
+        id: 'aaaaaaaa-0000-4000-8000-000000000001',
+        username: 'hr_admin',
+        displayName: 'HR Admin',
+        systemRole: 'hr_admin' as const,
+        isActive: true,
+        mustChangePassword: false,
+      };
+
+      for (const u of [adminUser, hrAdminUser, managerUser, memberUser, viewerUser]) {
+        const cookie = setupAuth(u);
+        const res = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
+        expect(res.status).toBe(200);
+        expect(res.body.role).toBe(u.systemRole);
+      }
+    });
+  });
 });

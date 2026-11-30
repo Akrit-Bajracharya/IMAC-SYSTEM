@@ -299,6 +299,16 @@ describe('Permissions - can() policy matrix', () => {
     });
   });
 
+  describe('dashboard permissions across all 5 system roles (Step 20a)', () => {
+    it('grants dashboard:read to all 5 system roles', () => {
+      const allRoles = ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'] as const;
+      for (const role of allRoles) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'dashboard:read'), `${role} must have dashboard:read`).toBe(true);
+      }
+    });
+  });
+
   describe('unrecognized action fallback', () => {
     const admin = createUserWithRole('system_admin');
 

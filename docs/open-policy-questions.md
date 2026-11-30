@@ -337,3 +337,15 @@ This document tracks unresolved policy, organizational, and operational decision
 49. **Single-Server Missed Tick Limitation**
     - **Question**: Should a missed reminder (e.g., if the API server was down past `17:00` until after midnight Kathmandu time) be sent retroactively the next day?
     - **Current Implementation (Step 18b)**: Single-server 5-minute interval; a tick missed while the API is down is **not** retried after the Kathmandu calendar day ends.
+
+---
+
+## 8. Dashboard Summary API Policies (Step 20a)
+
+50. **Dashboard Week Start Assumption (`hoursLoggedThisWeek`)**
+    - **Question**: Should `hoursLoggedThisWeek` on `project_manager` dashboard summaries start on Monday (ISO week) or Sunday (Nepal Sunday–Friday workweek)?
+    - **Current Implementation (Step 20a)**: Uses Monday 00:00 in `Asia/Kathmandu` as the week start (`weekStartUtc` to exclusive `nextWeekStartUtc`). This aligns with the `WORKING_DAYS_BY_COUNT` Mon–Fri assumption in `workLogReminder.ts`.
+
+51. **Step 21/22 Performance Note: Missing `AuditLog` `(action, createdAt)` Index**
+    - **Observation (Step 20a)**: `AuditLog` currently has no indexes on `action` or `createdAt`. `GET /api/dashboard/summary` for `system_admin` bounds `failedLoginsLast24h` by `createdAt >= now - 24h`, which will perform a sequential scan on `AuditLog` until a composite index on `(action, createdAt)` is added in a future schema/indexing pass (Step 21/22).
+

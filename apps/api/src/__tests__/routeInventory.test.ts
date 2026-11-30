@@ -458,4 +458,12 @@ describe('Step 10d: Route Inventory Test Suite', () => {
       expect(res.body.error).toBe('unauthenticated');
     });
   });
+
+  describe('Dashboard Route Inventory & Security Guards (Step 20a)', () => {
+    it('returns 401 for unauthenticated request to GET /api/dashboard/summary', async () => {
+      const res = await request(app).get('/api/dashboard/summary');
+      expect(res.status).toBe(401);
+      expect(res.body.error).toBe('unauthenticated');
+    });
+  });
 });

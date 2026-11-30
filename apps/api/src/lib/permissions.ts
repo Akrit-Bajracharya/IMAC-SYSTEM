@@ -39,7 +39,8 @@ export type Action =
   | 'message:create'
   | 'message:pin'
   | 'notification:read'
-  | 'notification:update';
+  | 'notification:update'
+  | 'dashboard:read';
 
 export function can(user: AuthUser, action: Action): boolean {
   const role = user.systemRole;
@@ -69,6 +70,7 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'message:read':
     case 'notification:read':
     case 'notification:update':
+    case 'dashboard:read':
       return ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'].includes(role);
 
     // Architectural Note:

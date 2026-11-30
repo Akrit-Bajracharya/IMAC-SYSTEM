@@ -1911,3 +1911,25 @@ Commit `e0f698c` claimed to deliver Project/Task pickers on `DailyWorkLogPage.ts
 - **Tests & SQL Check**:
   - `apps/api/src/__tests__/workLogReminder.test.ts` (mock-based with fake timers, zero existing tests edited).
   - Read-only `docs/work-log-reminder-check.sql` for `imac_demo`.
+
+---
+
+## Current Milestone: Step 20a — Dashboard Summary API (`apps/api` only) — COMPLETED
+
+### 1. What Was Built
+- **Permission (`apps/api/src/lib/permissions.ts`)**:
+  - Added `'dashboard:read'` to `Action` and granted it to all 5 `SystemRole`s.
+- **Dashboard Summary Endpoint (`apps/api/src/routes/dashboard.ts`, mounted at `/api/dashboard` in `apps/api/src/app.ts`)**:
+  - `GET /api/dashboard/summary`: protected by `requireAuth`, `requirePasswordChanged`, `requirePermission('dashboard:read')`. Rejects any query parameters with HTTP 400. Read-only (no audit writes; mutating methods return 404).
+  - Runs all sub-counts in a single `Promise.all` (after resolving caller's `EmployeeProfile` and `project_manager` managed project IDs); any rejection returns a safe HTTP 500 with no partial data.
+  - Reuses `projects.ts` overdue/blocked definitions (including subtasks) and `workLogReminder.ts` working-day helper (`isWorkingDayForProfile` + `getKathmanduDateTime`). On non-working days, work-log counts return `0` with `isWorkingDay: false`.
+  - Role-scoped counts:
+    - `employee`: `myOpenTasks`, `myOverdueTasks`, `tasksDueNext7Days`, `myProjects` (manager/member only), `unreadNotifications`, `todayWorkLogStatus`, `isWorkingDay`.
+    - `project_manager`: `employee` fields + `managedProjectsByStatus`, `overdueTasks`, `blockedTasks`, `unassignedTasks`, `hoursLoggedThisWeek` (Monday week start in `Asia/Kathmandu`), scoped to `projectRole: 'manager'` projects.
+    - `system_admin`: `isWorkingDay`, `activeUsersByRole` (`isActive: true`), `projectsByStatus`, `overdueTasksAllProjects`, `workLogsNotSubmittedToday`, `unreadNotifications`, `failedLoginsLast24h` (`createdAt`-bounded).
+    - `hr_admin`: `isWorkingDay`, `activeEmployees` (`isActive: true`), `submittedToday` (`submitted`/`approved`), `notSubmittedToday` (`missing`/`draft`/`rejected`), `employeesWithoutWorkRole` (no project, task, or audit data).
+    - `viewer`: `myProjects` (any `projectRole`) and `unreadNotifications` only.
+- **Tests & Docs**:
+  - Added `apps/api/src/__tests__/dashboard.test.ts` and updated `permissions.test.ts`, `routeInventory.test.ts`, `projectRoutePermissions.test.ts`, and `setup.ts`.
+  - Added read-only `docs/dashboard-summary-check.sql` for `imac_demo` and documented week-start assumption + missing `AuditLog (action, createdAt)` index note in `docs/open-policy-questions.md`.
+

@@ -19,6 +19,7 @@ import { employeesRouter } from './routes/employees.js';
 import { projectsRouter } from './routes/projects.js';
 import { auditLogsRouter } from './routes/auditLogs.js';
 import { notificationsRouter } from './routes/notifications.js';
+import { dashboardRouter } from './routes/dashboard.js';
 
 export interface AppOptions {
   /** Disable CSRF protection entirely (use only in automated tests). */
@@ -157,6 +158,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/projects', csrfMiddleware, projectsRouter);
   app.use('/api/audit-logs', auditLogsRouter);
   app.use('/api/notifications', csrfMiddleware, notificationsRouter);
+  app.use('/api/dashboard', dashboardRouter);
 
   // 404 handler
   app.use((_req: Request, res: Response) => {
