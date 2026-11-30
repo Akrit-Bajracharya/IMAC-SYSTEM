@@ -143,6 +143,45 @@
     "employee": {
       "title": "Employee Dashboard",
       "welcome": "Welcome, {{name}}!"
+    },
+    "summary": {
+      "sectionTitle": "Overview",
+      "notWorkingDay": "Not a working day",
+      "hoursUnit": "{{hours}}h",
+      "workLogStatus": {
+        "missing": "Not submitted",
+        "draft": "Draft",
+        "submitted": "Submitted",
+        "approved": "Approved",
+        "rejected": "Rejected"
+      },
+      "cards": {
+        "myOpenTasks": "My Open Tasks",
+        "myOverdueTasks": "My Overdue Tasks",
+        "tasksDueNext7Days": "Due in Next 7 Days",
+        "myProjects": "My Projects",
+        "unreadNotifications": "Unread Notifications",
+        "todayWorkLogStatus": "Today's Work Log",
+        "managedProjectsByStatus": "Managed Projects",
+        "overdueTasks": "Overdue Tasks (Managed)",
+        "blockedTasks": "Blocked Tasks (Managed)",
+        "unassignedTasks": "Unassigned Tasks (Managed)",
+        "hoursLoggedThisWeek": "Hours Logged This Week",
+        "activeUsersByRole": "Active Users",
+        "projectsByStatus": "Projects by Status",
+        "overdueTasksAllProjects": "Overdue Tasks (All Projects)",
+        "workLogsNotSubmittedToday": "Work Logs Not Submitted Today",
+        "failedLoginsLast24h": "Failed Logins (24h)",
+        "activeEmployees": "Active Employees",
+        "submittedToday": "Submitted Today",
+        "notSubmittedToday": "Not Submitted Today",
+        "employeesWithoutWorkRole": "Employees Without Work Role"
+      },
+      "errors": {
+        "network": "Unable to connect to the server. Please check your connection and try again.",
+        "forbidden": "You do not have permission to view this dashboard summary.",
+        "generic": "Could not load dashboard summary. Please try again."
+      }
     }
   },
   "admin": {

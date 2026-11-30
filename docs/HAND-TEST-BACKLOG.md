@@ -1468,3 +1468,55 @@ The demo seed provisions 6 role-aligned test accounts in the `imac_demo` databas
   3. Let the reminder tick run past the configured time.
 - **Expected Result**:
   - Neither `demo_dev` (already submitted) nor `demo_viewer` (`viewer` role excluded) receives a `work_log.reminder` notification.
+
+## Step 20b: Role-Based Dashboard Screens (`apps/web`)
+
+### TEST-20B-01: System Admin Dashboard Summary & Links (`demo_admin`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `system_admin` (`demo_admin`)
+- **Test Steps**:
+  1. Log in as `demo_admin` against `imac_demo` (demo seed: 6 users, 4 projects, 66 tasks) and open `/admin`.
+  2. Verify `GET /api/dashboard/summary` is called once with no query parameters.
+  3. Inspect the Overview cards: Active Users by Role (sums to 6), Projects by Status (sums to 4), Overdue Tasks (All Projects), Work Logs Not Submitted Today (or `"Not a working day"` on Saturday), Unread Notifications, Failed Logins (24h).
+  4. Click the linked cards (`/admin/users`, `/admin/projects`, `/admin/work-log`, `/admin/notifications`, `/admin/audit-log`).
+- **Expected Result**:
+  - All counts match the `imac_demo` seed data (6 active users, 4 projects), zeros render as `0`, and each linked card navigates to its valid admin route.
+
+### TEST-20B-02: HR Admin Dashboard Summary & Zero Project Exposure (`demo_hr`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `hr_admin` (`demo_hr`)
+- **Test Steps**:
+  1. Log in as `demo_hr` and open `/admin`.
+  2. Open browser DevTools Network tab and verify `GET /api/projects` is **not** called.
+  3. Inspect Overview cards, Today's Work Log card, and Quick Actions.
+- **Expected Result**:
+  - `hr_admin` sees only Active Employees, Submitted Today, Not Submitted Today (or `"Not a working day"` on Saturday), and Employees Without Work Role.
+  - No "My Projects" card, no project/task/audit/settings cards or quick links appear.
+
+### TEST-20B-03: Project Manager Dashboard Summary (`demo_pm`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `project_manager` (`demo_pm`)
+- **Test Steps**:
+  1. Log in as `demo_pm` and open `/employee`.
+  2. Inspect personal cards (Open Tasks, Overdue Tasks, Due in Next 7 Days, My Projects, Unread Notifications, Today's Work Log) and managed-project cards (Managed Projects by Status, Overdue Tasks, Blocked Tasks, Unassigned Tasks, Hours Logged This Week).
+- **Expected Result**:
+  - Counts match `demo_pm`'s assigned tasks and managed projects from the 4 projects / 66 tasks demo seed; `Hours Logged This Week` is rounded to at most 2 decimals; Today's Work Log summary status matches the Today's Work Log detail card.
+
+### TEST-20B-04: Employee Dashboard Summary (`demo_dev`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `employee` (`demo_dev`)
+- **Test Steps**:
+  1. Log in as `demo_dev` and open `/employee`.
+  2. Inspect the 6 employee summary cards and verify summary error handling (simulate offline) leaves Today's Work Log and My Projects cards visible.
+- **Expected Result**:
+  - Open Tasks, Overdue Tasks, Due in Next 7 Days, My Projects, Unread Notifications, and Today's Work Log render accurately; simulating a summary error shows a translated Retry card without hiding Today's Work Log or My Projects.
+
+### TEST-20B-05: Viewer Dashboard Summary & Work-Log Suppression (`demo_viewer`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `viewer` (`demo_viewer`)
+- **Test Steps**:
+  1. Log in as `demo_viewer` and open `/employee`.
+  2. Open browser DevTools Network tab and verify `GET /api/work-logs/by-date` is **not** called.
+- **Expected Result**:
+  - `demo_viewer` sees only My Projects and Unread Notifications summary cards, My Projects card, and project/directory quick links (no Today's Work Log card or work-log quick links).
+

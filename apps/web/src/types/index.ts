@@ -510,3 +510,66 @@ export interface ConvertToTaskResponse {
   ok: boolean;
   task: ConvertedTask;
 }
+
+export type TodayWorkLogStatus = WorkLogStatus | 'missing';
+
+export interface EmployeeDashboardSummary {
+  role: 'employee';
+  isWorkingDay: boolean;
+  myOpenTasks: number;
+  myOverdueTasks: number;
+  tasksDueNext7Days: number;
+  myProjects: number;
+  unreadNotifications: number;
+  todayWorkLogStatus: TodayWorkLogStatus;
+}
+
+export interface ProjectManagerDashboardSummary {
+  role: 'project_manager';
+  isWorkingDay: boolean;
+  myOpenTasks: number;
+  myOverdueTasks: number;
+  tasksDueNext7Days: number;
+  myProjects: number;
+  unreadNotifications: number;
+  todayWorkLogStatus: TodayWorkLogStatus;
+  managedProjectsByStatus: Record<ProjectStatus, number>;
+  overdueTasks: number;
+  blockedTasks: number;
+  unassignedTasks: number;
+  hoursLoggedThisWeek: number;
+}
+
+export interface SystemAdminDashboardSummary {
+  role: 'system_admin';
+  isWorkingDay: boolean;
+  activeUsersByRole: Record<SystemRole, number>;
+  projectsByStatus: Record<ProjectStatus, number>;
+  overdueTasksAllProjects: number;
+  workLogsNotSubmittedToday: number;
+  unreadNotifications: number;
+  failedLoginsLast24h: number;
+}
+
+export interface HrAdminDashboardSummary {
+  role: 'hr_admin';
+  isWorkingDay: boolean;
+  activeEmployees: number;
+  submittedToday: number;
+  notSubmittedToday: number;
+  employeesWithoutWorkRole: number;
+}
+
+export interface ViewerDashboardSummary {
+  role: 'viewer';
+  myProjects: number;
+  unreadNotifications: number;
+}
+
+export type DashboardSummaryResponse =
+  | EmployeeDashboardSummary
+  | ProjectManagerDashboardSummary
+  | SystemAdminDashboardSummary
+  | HrAdminDashboardSummary
+  | ViewerDashboardSummary;
+

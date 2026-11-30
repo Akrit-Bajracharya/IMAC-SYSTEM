@@ -18,7 +18,10 @@ import {
 import { useAuth } from '../../hooks/useAuth.js';
 import { fetchWorkLogByDate, getWorkLogErrorInfo } from '../../api/workLogs.js';
 import { fetchProjects } from '../../api/projects.js';
+import { fetchDashboardSummary } from '../../api/dashboard.js';
+import { dashboardKeys } from '../../lib/dashboardHelpers.js';
 import { getKathmanduToday, formatDateDisplay } from '../../lib/dateUtils.js';
+import { DashboardSummarySection } from '../../components/dashboard/DashboardSummarySection.js';
 import { Button } from '../../components/ui/button.js';
 import {
   Card,
@@ -36,8 +39,16 @@ export function EmployeeDashboardPage() {
   const navigate = useNavigate();
 
   const today = getKathmanduToday();
+  const isViewer = user?.systemRole === 'viewer';
 
-  // 1. Fetch Today's Work Log
+  // 0. Fetch Role-Scoped Dashboard Summary
+  const summaryQuery = useQuery({
+    queryKey: dashboardKeys.summary(user?.id),
+    queryFn: fetchDashboardSummary,
+    enabled: Boolean(user?.id),
+  });
+
+  // 1. Fetch Today's Work Log (disabled for viewer per Step 20b Amendment C)
   const {
     data: logData,
     isLoading: isLoadingLog,
@@ -46,10 +57,17 @@ export function EmployeeDashboardPage() {
     queryKey: ['work-log', 'by-date', today],
     queryFn: () => fetchWorkLogByDate(today),
     retry: false,
+    enabled: Boolean(user) && !isViewer,
   });
 
   const isProfileNotFound =
     logError && getWorkLogErrorInfo(logError).code === 'profile_not_found';
+
+  // Authoritative work-log status for Today's Work Log summary card (Amendment D)
+  const authoritativeWorkLogStatus =
+    !isViewer && !isLoadingLog && !logError && logData
+      ? (logData.workLog?.status ?? 'missing')
+      : undefined;
 
   // 2. Fetch First 5 Assigned Projects
   const {
@@ -63,12 +81,16 @@ export function EmployeeDashboardPage() {
   const recentProjects = projectsData?.items?.slice(0, 5) || [];
 
   const quickLinks = [
-    {
-      to: '/employee/work-log',
-      label: t('dashboard.links.workLog'),
-      icon: ClipboardList,
-      desc: t('workLog.daily.subtitle', { defaultValue: 'Submit shift work hours' }),
-    },
+    ...(!isViewer
+      ? [
+          {
+            to: '/employee/work-log',
+            label: t('dashboard.links.workLog'),
+            icon: ClipboardList,
+            desc: t('workLog.daily.subtitle', { defaultValue: 'Submit shift work hours' }),
+          },
+        ]
+      : []),
     {
       to: '/employee/projects',
       label: t('dashboard.links.projects'),
@@ -81,18 +103,22 @@ export function EmployeeDashboardPage() {
       icon: BookUser,
       desc: t('directory.pageSubtitle', { defaultValue: 'Company staff directory' }),
     },
-    {
-      to: '/employee/work-log/history',
-      label: t('dashboard.links.history'),
-      icon: Calendar,
-      desc: t('workLog.history.subtitle', { defaultValue: 'Past calendar logs' }),
-    },
-    {
-      to: '/employee/work-log/export',
-      label: t('dashboard.links.export'),
-      icon: FileSpreadsheet,
-      desc: t('workLog.export.subtitle', { defaultValue: 'Export timesheet data' }),
-    },
+    ...(!isViewer
+      ? [
+          {
+            to: '/employee/work-log/history',
+            label: t('dashboard.links.history'),
+            icon: Calendar,
+            desc: t('workLog.history.subtitle', { defaultValue: 'Past calendar logs' }),
+          },
+          {
+            to: '/employee/work-log/export',
+            label: t('dashboard.links.export'),
+            icon: FileSpreadsheet,
+            desc: t('workLog.export.subtitle', { defaultValue: 'Export timesheet data' }),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -107,10 +133,23 @@ export function EmployeeDashboardPage() {
         </p>
       </div>
 
-      {/* Main Grid: Work Log Card & Projects Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Role-Scoped Summary Cards */}
+      <DashboardSummarySection
+        data={summaryQuery.data}
+        expectedRole={user?.systemRole}
+        isLoading={summaryQuery.isLoading}
+        error={summaryQuery.error}
+        authoritativeWorkLogStatus={authoritativeWorkLogStatus}
+        onRetry={() => {
+          void summaryQuery.refetch();
+        }}
+      />
+
+      {/* Main Grid: Work Log Card & Projects Card (Work Log hidden for viewer) */}
+      <div className={isViewer ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
         {/* Today's Work Log Card */}
-        <Card className="flex flex-col justify-between">
+        {!isViewer && (
+          <Card className="flex flex-col justify-between">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -189,7 +228,8 @@ export function EmployeeDashboardPage() {
               </div>
             )}
           </CardContent>
-        </Card>
+          </Card>
+        )}
 
         {/* My Projects Card */}
         <Card className="flex flex-col justify-between">

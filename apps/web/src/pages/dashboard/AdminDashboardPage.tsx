@@ -20,7 +20,10 @@ import {
 import { useAuth } from '../../hooks/useAuth.js';
 import { fetchWorkLogByDate, getWorkLogErrorInfo } from '../../api/workLogs.js';
 import { fetchProjects } from '../../api/projects.js';
+import { fetchDashboardSummary } from '../../api/dashboard.js';
+import { dashboardKeys } from '../../lib/dashboardHelpers.js';
 import { getKathmanduToday, formatDateDisplay } from '../../lib/dateUtils.js';
+import { DashboardSummarySection } from '../../components/dashboard/DashboardSummarySection.js';
 import { Button } from '../../components/ui/button.js';
 import {
   Card,
@@ -39,6 +42,14 @@ export function AdminDashboardPage() {
   const navigate = useNavigate();
 
   const today = getKathmanduToday();
+  const isHrAdmin = user?.systemRole === 'hr_admin';
+
+  // 0. Fetch Role-Scoped Dashboard Summary
+  const summaryQuery = useQuery({
+    queryKey: dashboardKeys.summary(user?.id),
+    queryFn: fetchDashboardSummary,
+    enabled: Boolean(user?.id),
+  });
 
   // 1. Fetch Today's Work Log
   const {
@@ -54,13 +65,14 @@ export function AdminDashboardPage() {
   const isProfileNotFound =
     logError && getWorkLogErrorInfo(logError).code === 'profile_not_found';
 
-  // 2. Fetch First 5 Projects
+  // 2. Fetch First 5 Projects (disabled for hr_admin per Step 20b Amendment B)
   const {
     data: projectsData,
     isLoading: isLoadingProjects,
   } = useQuery<ProjectListResponse>({
     queryKey: ['projects', 'dashboardList'],
     queryFn: () => fetchProjects({ limit: 5 }),
+    enabled: Boolean(user) && !isHrAdmin,
   });
 
   const recentProjects = projectsData?.items?.slice(0, 5) || [];
@@ -72,18 +84,22 @@ export function AdminDashboardPage() {
       icon: Users,
       desc: t('admin.users.pageSubtitle', { defaultValue: 'Manage staff accounts' }),
     },
-    {
-      to: '/admin/work-roles',
-      label: t('dashboard.links.workRoles'),
-      icon: Briefcase,
-      desc: t('admin.workRoles.pageSubtitle', { defaultValue: 'Operational roles catalog' }),
-    },
-    {
-      to: '/admin/projects',
-      label: t('dashboard.links.projects'),
-      icon: FolderKanban,
-      desc: t('projects.subtitle', { defaultValue: 'Track project initiatives' }),
-    },
+    ...(!isHrAdmin
+      ? [
+          {
+            to: '/admin/work-roles',
+            label: t('dashboard.links.workRoles'),
+            icon: Briefcase,
+            desc: t('admin.workRoles.pageSubtitle', { defaultValue: 'Operational roles catalog' }),
+          },
+          {
+            to: '/admin/projects',
+            label: t('dashboard.links.projects'),
+            icon: FolderKanban,
+            desc: t('projects.subtitle', { defaultValue: 'Track project initiatives' }),
+          },
+        ]
+      : []),
     {
       to: '/admin/directory',
       label: t('dashboard.links.directory'),
@@ -96,12 +112,16 @@ export function AdminDashboardPage() {
       icon: ClipboardList,
       desc: t('workLog.daily.subtitle', { defaultValue: 'Submit shift work hours' }),
     },
-    {
-      to: '/admin/settings',
-      label: t('dashboard.links.settings'),
-      icon: Settings,
-      desc: t('admin.settings.pageSubtitle', { defaultValue: 'Organization policies' }),
-    },
+    ...(!isHrAdmin
+      ? [
+          {
+            to: '/admin/settings',
+            label: t('dashboard.links.settings'),
+            icon: Settings,
+            desc: t('admin.settings.pageSubtitle', { defaultValue: 'Organization policies' }),
+          },
+        ]
+      : []),
   ];
 
   return (
@@ -116,8 +136,19 @@ export function AdminDashboardPage() {
         </p>
       </div>
 
-      {/* Main Grid: Work Log Card & Projects Card */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      {/* Role-Scoped Summary Cards */}
+      <DashboardSummarySection
+        data={summaryQuery.data}
+        expectedRole={user?.systemRole}
+        isLoading={summaryQuery.isLoading}
+        error={summaryQuery.error}
+        onRetry={() => {
+          void summaryQuery.refetch();
+        }}
+      />
+
+      {/* Main Grid: Work Log Card & Projects Card (Projects hidden for hr_admin) */}
+      <div className={isHrAdmin ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
         {/* Today's Work Log Card */}
         <Card className="flex flex-col justify-between">
           <CardHeader className="pb-3">
@@ -200,8 +231,9 @@ export function AdminDashboardPage() {
           </CardContent>
         </Card>
 
-        {/* My Projects Card */}
-        <Card className="flex flex-col justify-between">
+        {/* My Projects Card (excluded for hr_admin per Step 20b Amendment B) */}
+        {!isHrAdmin && (
+          <Card className="flex flex-col justify-between">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -262,7 +294,8 @@ export function AdminDashboardPage() {
               </div>
             )}
           </CardContent>
-        </Card>
+          </Card>
+        )}
       </div>
 
       {/* Quick Actions Section */}

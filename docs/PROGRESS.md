@@ -1933,3 +1933,23 @@ Commit `e0f698c` claimed to deliver Project/Task pickers on `DailyWorkLogPage.ts
   - Added `apps/api/src/__tests__/dashboard.test.ts` and updated `permissions.test.ts`, `routeInventory.test.ts`, `projectRoutePermissions.test.ts`, and `setup.ts`.
   - Added read-only `docs/dashboard-summary-check.sql` for `imac_demo` and documented week-start assumption + missing `AuditLog (action, createdAt)` index note in `docs/open-policy-questions.md`.
 
+---
+
+## Current Milestone: Step 20b — Role-Based Dashboard Screens (`apps/web` only) — COMPLETED
+
+### 1. What Was Built
+- **Types & API Client (`apps/web/src/types/index.ts`, `apps/web/src/api/dashboard.ts`)**:
+  - Added discriminated union `DashboardSummaryResponse` (matching all 5 roles from `GET /api/dashboard/summary`) and `fetchDashboardSummary()` sending no query parameters.
+- **Pure Helpers & Component (`apps/web/src/lib/dashboardHelpers.ts`, `apps/web/src/components/dashboard/DashboardSummarySection.tsx`)**:
+  - Added `dashboardKeys.summary(userId)`, `isValidDashboardSummary` (rejects unknown or mismatched roles), `resolveDashboardError` (reusing `resolveWorkLogErrorInfo`), `getWorkLogStatusLabelKey` (returns `"Not a working day"` when `isWorkingDay === false`), `roundHoursToTwoDecimals`, and `buildDashboardSummaryCards`.
+  - `DashboardSummarySection` renders loading skeleton cards, translated error card with Retry, and responsive stacked/grid summary cards with role-verified links.
+- **Dashboard Pages (`AdminDashboardPage.tsx`, `EmployeeDashboardPage.tsx`, `en.json`)**:
+  - Added single `useQuery` for `fetchDashboardSummary` on both pages (independent of Today's Work Log and Recent Projects states).
+  - `hr_admin`: disables `fetchProjects` (`enabled: false`), hides My Projects card and `/admin/projects` + `/admin/settings` quick links.
+  - `viewer`: disables `fetchWorkLogByDate` (`enabled: false`), hides Today's Work Log card and work-log quick links.
+  - `employee` / `project_manager`: `logData` drives authoritative Today's Work Log status on working days so summary and detail cards never conflict.
+- **Tests & Backlog**:
+  - Added `apps/web/src/lib/__tests__/dashboardHelpers.test.ts` (Node Vitest unit tests; does not render React components).
+  - Added `TEST-20B-01`..`TEST-20B-05` (`NOT RUN`) to `docs/HAND-TEST-BACKLOG.md`.
+
+
