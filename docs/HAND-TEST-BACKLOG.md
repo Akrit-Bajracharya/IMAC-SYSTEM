@@ -1520,3 +1520,42 @@ The demo seed provisions 6 role-aligned test accounts in the `imac_demo` databas
 - **Expected Result**:
   - `demo_viewer` sees only My Projects and Unread Notifications summary cards, My Projects card, and project/directory quick links (no Today's Work Log card or work-log quick links).
 
+
+## Step 21: Database Backups & Playwright E2E Tests
+
+### TEST-21-01: Backup and Restore-Test Verification (`imac` -> `imac_restore_test`)
+- **Status**: `NOT RUN`
+- **Role**: Host / Operator (`imac-postgres` Docker container running)
+- **Test Steps**:
+  1. Ensure `imac-postgres` is running (`docker ps`).
+  2. Run `npm run backup:db`.
+  3. Confirm a non-empty `./backups/imac-YYYYMMDD-HHmmss.dump` file is created and `pg_restore --list` succeeds.
+  4. Run `npm run backup:restore-test`.
+- **Expected Result**:
+  - `backup:db` exits 0 and creates a valid custom-format dump.
+  - `backup:restore-test` creates `imac_restore_test`, restores the newest dump, prints the public table count and sample row counts (`User`, `Project`, `Task`, `WorkLogDay`, `AuditLog`), and drops `imac_restore_test`.
+- **What Must NOT Happen**: Must **NOT** touch `imac` or `imac_demo`, and must **NOT** leave `imac_restore_test` behind.
+
+### TEST-21-02: Playwright Database Guard Refusal on `/imac`
+- **Status**: `NOT RUN`
+- **Role**: Host / Operator
+- **Test Steps**:
+  1. Set `$env:DATABASE_URL = "postgresql://postgres:<pass>@127.0.0.1:5432/imac"` (pointing at `/imac` instead of `/imac_demo`).
+  2. Run `npm run test:e2e`.
+- **Expected Result**:
+  - The database guard aborts immediately before starting `webServer` or any browser, with a clear error message stating `DATABASE_URL` must have host `127.0.0.1` and path `/imac_demo`.
+- **What Must NOT Happen**: Must **NOT** start the API/web servers or execute any Playwright tests against `/imac`.
+
+### TEST-21-03: Playwright E2E Smoke Run in Demo Window (`imac_demo`)
+- **Status**: `NOT RUN`
+- **Role**: All 5 demo roles (`demo_pm`, `demo_dev`, `demo_admin`, `demo_hr`, `demo_viewer`)
+- **Test Steps**:
+  1. Ensure `npm run dev` is stopped (ports 3001 and 5173 are free).
+  2. Ensure `imac_demo` is seeded (`npm run demo:seed` in `apps/api`).
+  3. Set `$env:DATABASE_URL = "postgresql://postgres:<pass>@127.0.0.1:5432/imac_demo"` and `$env:E2E_DEMO_PASSWORD = "<demo_password>"`.
+  4. If Chromium is not yet installed, run `npx playwright install chromium`.
+  5. Run `npm run test:e2e`.
+- **Expected Result**:
+  - `globalSetup` logs in once per role (5 logins total) and saves `storageState` under `e2e/.auth/`.
+  - All 5 role smoke specs pass with zero `pageerror` or `console.error` events, `demo_admin` shows 6 active users and 4 projects, `demo_hr` shows no project/task/audit/settings links or `/api/projects` requests, `demo_viewer` shows only My Projects and Unread Notifications cards with no work-log card or `/api/work-logs` requests, `GET /api/dashboard/summary?x=1` returns 400 for each role, and `GET /api/dashboard/summary` without a session returns 401.
+- **What Must NOT Happen**: Must **NOT** create, edit, or delete any database records, and must **NOT** hit login rate limits or account lockouts.

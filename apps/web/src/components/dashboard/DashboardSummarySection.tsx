@@ -62,7 +62,7 @@ export function DashboardSummarySection({
         <h2 className="text-sm font-semibold tracking-wide uppercase text-muted-foreground">
           {t('dashboard.summary.sectionTitle')}
         </h2>
-        <Card className="border-destructive/40">
+        <Card className="border-destructive/40" data-testid="dashboard-summary-error">
           <CardHeader className="pb-2">
             <div className="flex items-center gap-2 text-destructive">
               <AlertCircle className="h-4 w-4 shrink-0" />
@@ -100,7 +100,7 @@ export function DashboardSummarySection({
   const cards = buildDashboardSummaryCards(data, authoritativeWorkLogStatus);
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3" data-testid="dashboard-summary-section">
       <h2 className="text-sm font-semibold tracking-wide uppercase text-muted-foreground">
         {t('dashboard.summary.sectionTitle')}
       </h2>
@@ -126,6 +126,7 @@ export function DashboardSummarySection({
           return (
             <Card
               key={card.id}
+              data-testid={`dashboard-card-${card.id}`}
               role={isClickable ? 'button' : undefined}
               tabIndex={isClickable ? 0 : undefined}
               onClick={isClickable ? () => navigate(card.to!) : undefined}

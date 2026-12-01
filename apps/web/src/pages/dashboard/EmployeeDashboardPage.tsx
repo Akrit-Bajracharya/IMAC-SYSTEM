@@ -122,7 +122,7 @@ export function EmployeeDashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="dashboard-page">
       {/* Header Greeting */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
@@ -149,7 +149,7 @@ export function EmployeeDashboardPage() {
       <div className={isViewer ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
         {/* Today's Work Log Card */}
         {!isViewer && (
-          <Card className="flex flex-col justify-between">
+          <Card className="flex flex-col justify-between" data-testid="dashboard-worklog-card">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -232,7 +232,7 @@ export function EmployeeDashboardPage() {
         )}
 
         {/* My Projects Card */}
-        <Card className="flex flex-col justify-between">
+        <Card className="flex flex-col justify-between" data-testid="dashboard-projects-card">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">

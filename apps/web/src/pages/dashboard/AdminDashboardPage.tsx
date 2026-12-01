@@ -125,7 +125,7 @@ export function AdminDashboardPage() {
   ];
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" data-testid="dashboard-page">
       {/* Header Greeting */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight">
@@ -150,7 +150,7 @@ export function AdminDashboardPage() {
       {/* Main Grid: Work Log Card & Projects Card (Projects hidden for hr_admin) */}
       <div className={isHrAdmin ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
         {/* Today's Work Log Card */}
-        <Card className="flex flex-col justify-between">
+        <Card className="flex flex-col justify-between" data-testid="dashboard-worklog-card">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">
@@ -233,7 +233,7 @@ export function AdminDashboardPage() {
 
         {/* My Projects Card (excluded for hr_admin per Step 20b Amendment B) */}
         {!isHrAdmin && (
-          <Card className="flex flex-col justify-between">
+          <Card className="flex flex-col justify-between" data-testid="dashboard-projects-card">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
               <CardTitle className="text-base font-semibold flex items-center gap-2">

@@ -9,3 +9,7 @@ uploads/
 *.tsbuildinfo
 .demo-manifest.txt
 apps/api/.demo-manifest.txt
+backups/
+playwright-report/
+test-results/
+e2e/.auth/
