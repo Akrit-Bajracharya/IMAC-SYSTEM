@@ -49,6 +49,13 @@ export const ADMIN_ONLY_ACTIONS = [
   'work_log.exported',
   'work_log.edited_after_submit',
   'time_log.removed',
+  'leave_type.created',
+  'leave_type.updated',
+  'holiday.created',
+  'holiday.updated',
+  'holiday.deleted',
+  'leave_balance.allocated',
+  'leave_balance.adjusted',
 ] as const;
 
 export const ALL_KNOWN_ACTIONS = [
@@ -74,6 +81,9 @@ export const ADMIN_ONLY_ENTITY_TYPES = [
   'WorkRole',
   'EmployeeWorkRole',
   'WorkLogDay',
+  'LeaveType',
+  'LeaveBalance',
+  'Holiday',
 ] as const;
 
 export const ALL_KNOWN_ENTITY_TYPES = [

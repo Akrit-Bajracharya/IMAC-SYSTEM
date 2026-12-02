@@ -52,6 +52,7 @@
     "workLogHistory": "Work Log History",
     "workLogExport": "Export Logs",
     "leave": "Leave",
+    "leavePolicies": "Leave Policies",
     "overtime": "Overtime",
     "projects": "Projects",
     "notifications": "Notifications"
@@ -185,6 +186,119 @@
     }
   },
   "admin": {
+    "leave": {
+      "pageTitle": "Leave Policy Foundation",
+      "pageSubtitle": "Configure leave types, public holidays, and employee leave balances.",
+      "yearLabel": "Kathmandu Year",
+      "tabs": {
+        "types": "Leave Types",
+        "holidays": "Holidays",
+        "balances": "Employee Balances"
+      },
+      "accrualModes": {
+        "annual_upfront": "Annual Upfront",
+        "monthly": "Monthly",
+        "none": "None"
+      },
+      "types": {
+        "title": "Leave Types",
+        "create": "Add Leave Type",
+        "createTitle": "Create Leave Type",
+        "editTitle": "Edit Leave Type",
+        "modalDesc": "All leave rules are stored as editable data.",
+        "empty": "No leave types configured yet.",
+        "paid": "Paid",
+        "unpaid": "Unpaid",
+        "halfDayAllowed": "Half-day allowed",
+        "halfDayDisallowed": "Full-day only",
+        "negativeAllowed": "Negative balance allowed",
+        "negativeBlocked": "Refuse negative balance",
+        "docAfterDays": "Document after {{days}}d",
+        "deactivate": "Deactivate",
+        "activate": "Activate",
+        "columns": {
+          "code": "Code",
+          "name": "Name",
+          "allowance": "Annual Allowance",
+          "accrual": "Accrual",
+          "carryOver": "Carry-Over Max",
+          "rules": "Rules",
+          "status": "Status"
+        },
+        "fields": {
+          "code": "Code (A-Z, 0-9, _)",
+          "name": "Display Name",
+          "annualAllowance": "Annual Allowance (days)",
+          "carryOverMax": "Carry-Over Max (days)",
+          "accrualMode": "Accrual Mode",
+          "requiresDocAfter": "Require Document After (days)",
+          "paid": "Paid leave",
+          "allowsHalfDay": "Allows half-day",
+          "preventNegative": "Refuse negative remaining balance",
+          "active": "Active"
+        }
+      },
+      "holidays": {
+        "title": "Holidays ({{year}})",
+        "create": "Add Holiday",
+        "createTitle": "Add Holiday",
+        "editTitle": "Edit Holiday",
+        "modalDesc": "Specify the calendar date and holiday name.",
+        "deleteTitle": "Delete Holiday",
+        "deleteDesc": "Remove \"{{name}}\" ({{date}}) from the holiday calendar?",
+        "empty": "No holidays configured for {{year}}.",
+        "optionalLabel": "Optional",
+        "publicLabel": "Public Holiday",
+        "columns": {
+          "date": "Date",
+          "name": "Holiday Name",
+          "type": "Type"
+        },
+        "fields": {
+          "optional": "Optional holiday"
+        }
+      },
+      "balances": {
+        "title": "Employee Leave Balances ({{year}})",
+        "allEmployees": "All Employees",
+        "allTypes": "All Leave Types",
+        "allocate": "Allocate Balance",
+        "allocateTitle": "Allocate Annual Balance ({{year}})",
+        "allocateDesc": "Set the allocated allowance for an employee and leave type.",
+        "adjust": "Adjust",
+        "adjustTitle": "Adjust Balance ({{year}})",
+        "directionLabel": "Adjustment",
+        "directionAdd": "Add (+)",
+        "directionDeduct": "Deduct (-)",
+        "amountLabel": "Amount (steps of 0.5)",
+        "reasonLabel": "Reason (required, max 200 chars)",
+        "reasonPlaceholder": "e.g. Carry-over correction from previous year",
+        "empty": "No leave balances recorded for {{year}}.",
+        "columns": {
+          "employee": "Employee",
+          "leaveType": "Leave Type",
+          "allocated": "Allocated",
+          "adjusted": "Adjusted",
+          "used": "Used",
+          "remaining": "Remaining"
+        }
+      },
+      "notifications": {
+        "typeCreated": "Leave type created successfully.",
+        "typeUpdated": "Leave type updated successfully.",
+        "holidayCreated": "Holiday added successfully.",
+        "holidayUpdated": "Holiday updated successfully.",
+        "holidayDeleted": "Holiday deleted successfully.",
+        "balanceAllocated": "Leave balance allocated successfully.",
+        "balanceAdjusted": "Leave balance adjusted successfully."
+      },
+      "errors": {
+        "generic": "Operation failed. Please check your input and try again.",
+        "loadTypes": "Failed to load leave types.",
+        "loadHolidays": "Failed to load holidays.",
+        "loadBalances": "Failed to load leave balances."
+      }
+    },
     "users": {
       "pageTitle": "User & Employee Administration",
       "pageSubtitle": "Manage staff accounts, employee profiles, access roles, and credentials.",

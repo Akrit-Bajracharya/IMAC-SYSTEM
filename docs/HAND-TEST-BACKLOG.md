@@ -1559,3 +1559,29 @@ The demo seed provisions 6 role-aligned test accounts in the `imac_demo` databas
   - `globalSetup` logs in once per role (5 logins total) and saves `storageState` under `e2e/.auth/`.
   - All 5 role smoke specs pass with zero `pageerror` or `console.error` events, `demo_admin` shows 6 active users and 4 projects, `demo_hr` shows no project/task/audit/settings links or `/api/projects` requests, `demo_viewer` shows only My Projects and Unread Notifications cards with no work-log card or `/api/work-logs` requests, `GET /api/dashboard/summary?x=1` returns 400 for each role, and `GET /api/dashboard/summary` without a session returns 401.
 - **What Must NOT Happen**: Must **NOT** create, edit, or delete any database records, and must **NOT** hit login rate limits or account lockouts.
+
+## Step 13: Leave Policy Foundation (`apps/api`, `apps/web`)
+
+### TEST-13-01: Leave Types, Holidays, and Balance Adjustment (`system_admin` / `hr_admin`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `system_admin` (`demo_admin`) and `hr_admin` (`demo_hr`)
+- **Test Steps**:
+  1. Navigate to `/admin/leave-policies` against `imac_demo`.
+  2. Create a leave type (e.g. `STUDY_LEAVE`, `annualAllowanceDays = 5.5`, `carryOverMaxDays = 1.5`, `preventNegativeBalance = true`), then deactivate and reactivate it.
+  3. Add, edit, and delete a holiday in the Holidays tab.
+  4. Allocate a balance and apply a half-day (`+0.5` / `-0.5`) balance adjustment with a plain-text reason in the Employee Balances tab.
+  5. Log in as `demo_admin` and inspect `/admin/audit-log` for `leave_type.*`, `holiday.*`, and `leave_balance.*` entries.
+- **Expected Result**:
+  - All CRUD operations succeed, deactivated leave types remain listed as inactive (never deleted), `LeaveBalance.used` stays read-only, negative remaining balance is blocked when `preventNegativeBalance = true` and allowed/displayed in red when `false`, and every mutation creates an allow-listed audit entry with reason, old value, and new value.
+- **What Must NOT Happen**: Must **NOT** allow negative carry-over > annual allowance, non-0.5 step values, unknown fields, or deletion of leave types.
+
+### TEST-13-02: Non-Admin Leave Policies Refusal & Self-Only Reads (`demo_pm`, `demo_dev`, `demo_viewer`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `project_manager` (`demo_pm`), `employee` (`demo_dev`), `viewer` (`demo_viewer`)
+- **Test Steps**:
+  1. Attempt to navigate directly to `/admin/leave-policies` in the browser.
+  2. Call `GET /api/leave/balances/my` and `GET /api/leave/holidays?year=2026`.
+  3. Attempt to pass `?userId=...` to `/api/leave/balances/my` or call `/api/admin/leave/types`.
+- **Expected Result**:
+  - `/admin/leave-policies` shows the forbidden/unauthorized page; `GET /api/leave/balances/my` returns only the caller's balances (or `200 { items: [] }` if no profile); `GET /api/leave/holidays` returns holidays for the requested Kathmandu year; `/api/admin/leave/*` returns `403 forbidden`; extra query params return `400 validation_error`.
+- **What Must NOT Happen**: Non-admins must **NOT** view `/admin/leave-policies`, adjust balances, or read another employee's balances.

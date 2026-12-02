@@ -309,6 +309,41 @@ describe('Permissions - can() policy matrix', () => {
     });
   });
 
+  describe('leave foundation permissions across all 5 system roles (Step 13)', () => {
+    const adminLeaveActions: Action[] = [
+      'leaveType:read',
+      'leaveType:manage',
+      'holiday:manage',
+      'leaveBalance:readAll',
+      'leaveBalance:adjust',
+    ];
+
+    it('grants admin leave policy actions ONLY to system_admin and hr_admin', () => {
+      for (const role of ['system_admin', 'hr_admin'] as const) {
+        const u = createUserWithRole(role);
+        for (const action of adminLeaveActions) {
+          expect(can(u, action), `${role} must have ${action}`).toBe(true);
+        }
+      }
+
+      for (const role of ['project_manager', 'employee', 'viewer'] as const) {
+        const u = createUserWithRole(role);
+        for (const action of adminLeaveActions) {
+          expect(can(u, action), `${role} must NOT have ${action}`).toBe(false);
+        }
+      }
+    });
+
+    it('grants holiday:read and leaveBalance:readOwn to all 5 system roles', () => {
+      const allRoles = ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'] as const;
+      for (const role of allRoles) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'holiday:read'), `${role} must have holiday:read`).toBe(true);
+        expect(can(u, 'leaveBalance:readOwn'), `${role} must have leaveBalance:readOwn`).toBe(true);
+      }
+    });
+  });
+
   describe('unrecognized action fallback', () => {
     const admin = createUserWithRole('system_admin');
 

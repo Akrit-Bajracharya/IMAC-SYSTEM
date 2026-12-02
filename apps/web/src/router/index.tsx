@@ -14,6 +14,7 @@ import { UsersListPage } from '../pages/admin/UsersListPage.js';
 import { WorkRolesPage } from '../pages/admin/WorkRolesPage.js';
 import { EmployeeWorkRolesPage } from '../pages/admin/EmployeeWorkRolesPage.js';
 import { WorkLogSettingsPage } from '../pages/admin/WorkLogSettingsPage.js';
+import { LeavePoliciesPage } from '../pages/admin/LeavePoliciesPage.js';
 import { AuditLogPage } from '../pages/admin/AuditLogPage.js';
 import { NotificationsPage } from '../pages/notifications/NotificationsPage.js';
 import { getNotificationsRedirectPath } from '../lib/notificationsHelpers.js';
@@ -200,6 +201,10 @@ export const routes: RouteObject[] = [
               {
                 path: 'work-log/export',
                 element: <WorkLogExportPage />,
+              },
+              {
+                path: 'leave-policies',
+                element: <LeavePoliciesPage />,
               },
               {
                 path: 'notifications',

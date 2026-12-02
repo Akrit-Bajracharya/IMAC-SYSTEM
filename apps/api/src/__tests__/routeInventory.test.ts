@@ -466,4 +466,30 @@ describe('Step 10d: Route Inventory Test Suite', () => {
       expect(res.body.error).toBe('unauthenticated');
     });
   });
+
+  describe('Leave Policy Foundation Route Inventory & Security Guards (Step 13)', () => {
+    const leaveRoutes: Array<{ method: 'get' | 'post' | 'patch' | 'delete'; path: string }> = [
+      { method: 'get', path: '/api/admin/leave/types' },
+      { method: 'post', path: '/api/admin/leave/types' },
+      { method: 'patch', path: `/api/admin/leave/types/${validProjectId}` },
+      { method: 'get', path: '/api/admin/leave/holidays' },
+      { method: 'post', path: '/api/admin/leave/holidays' },
+      { method: 'patch', path: `/api/admin/leave/holidays/${validProjectId}` },
+      { method: 'delete', path: `/api/admin/leave/holidays/${validProjectId}` },
+      { method: 'get', path: '/api/admin/leave/balances' },
+      { method: 'post', path: '/api/admin/leave/balances/allocate' },
+      { method: 'post', path: '/api/admin/leave/balances/adjust' },
+      { method: 'get', path: '/api/leave/balances/my' },
+      { method: 'get', path: '/api/leave/holidays' },
+    ];
+
+    for (const route of leaveRoutes) {
+      it(`returns 401 for unauthenticated ${route.method.toUpperCase()} ${route.path}`, async () => {
+        const req = (request(app) as any)[route.method](route.path);
+        const res = await req.send({});
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('unauthenticated');
+      });
+    }
+  });
 });

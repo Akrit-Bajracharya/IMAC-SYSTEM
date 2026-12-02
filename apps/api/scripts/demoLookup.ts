@@ -3,7 +3,7 @@
  *
  * Shared helper for looking up demo record IDs across IMAC Operations System models.
  * Used identically by demoStatus.ts and demoRemove.ts to guarantee consistent identification
- * of demo-owned records (including tasks assigned to demo users).
+ * of demo-owned records (including tasks assigned to demo users and demo leave policies).
  */
 
 export interface DemoRecordIds {
@@ -13,6 +13,8 @@ export interface DemoRecordIds {
   demoProjectIds: string[];
   demoTaskIds: string[];
   demoWorkLogDayIds: string[];
+  demoLeaveTypeIds: string[];
+  demoHolidayIds: string[];
 }
 
 export interface DemoLookupClient {
@@ -34,14 +36,17 @@ export interface DemoLookupClient {
   workLogDay: {
     findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
   };
+  leaveType?: {
+    findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
+  };
+  holiday?: {
+    findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
+  };
 }
 
 /**
- * Queries all demo record IDs across user, profile, work role, project, task, and work log models.
- * Guaranteed to identify demo tasks consistently:
- * - Tasks belonging to demo projects
- * - Tasks created by demo users
- * - Tasks assigned to demo users
+ * Queries all demo record IDs across user, profile, work role, project, task, work log,
+ * leave type, and holiday models.
  */
 export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoRecordIds> {
   const demoUsers = await client.user.findMany({
@@ -96,6 +101,22 @@ export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoR
   });
   const demoWorkLogDayIds = demoWorkLogDays.map((d) => d.id);
 
+  const demoLeaveTypes = client.leaveType
+    ? await client.leaveType.findMany({
+        where: { code: { startsWith: 'DEMO_' } },
+        select: { id: true },
+      })
+    : [];
+  const demoLeaveTypeIds = demoLeaveTypes.map((lt) => lt.id);
+
+  const demoHolidays = client.holiday
+    ? await client.holiday.findMany({
+        where: { name: { startsWith: '[DEMO] ' } },
+        select: { id: true },
+      })
+    : [];
+  const demoHolidayIds = demoHolidays.map((h) => h.id);
+
   return {
     demoUserIds,
     demoProfileIds,
@@ -103,5 +124,7 @@ export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoR
     demoProjectIds,
     demoTaskIds,
     demoWorkLogDayIds,
+    demoLeaveTypeIds,
+    demoHolidayIds,
   };
 }

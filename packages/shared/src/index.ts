@@ -7,3 +7,4 @@ export * from './schemas/project.js';
 export * from './schemas/task.js';
 export * from './schemas/timeLog.js';
 export * from './schemas/projectMessage.js';
+export * from './schemas/leave.js';

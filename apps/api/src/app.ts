@@ -20,6 +20,8 @@ import { projectsRouter } from './routes/projects.js';
 import { auditLogsRouter } from './routes/auditLogs.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { dashboardRouter } from './routes/dashboard.js';
+import { adminLeaveRouter } from './routes/admin/leave.js';
+import { leaveRouter } from './routes/leave.js';
 
 export interface AppOptions {
   /** Disable CSRF protection entirely (use only in automated tests). */
@@ -151,8 +153,10 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/admin/settings', csrfMiddleware, adminSettingsRouter); // SEC-01 (was unprotected)
   app.use('/api/admin/work-roles', csrfMiddleware, adminWorkRolesRouter);
   app.use('/api/admin/work-logs', csrfMiddleware, adminWorkLogsRouter);
+  app.use('/api/admin/leave', csrfMiddleware, adminLeaveRouter);
   app.use('/api/work-roles', workRolesRouter);
   app.use('/api/work-logs', csrfMiddleware, workLogsRouter);
+  app.use('/api/leave', csrfMiddleware, leaveRouter);
   app.use('/api/employees', employeesRouter);
   app.use('/api/directory', employeesRouter);
   app.use('/api/projects', csrfMiddleware, projectsRouter);

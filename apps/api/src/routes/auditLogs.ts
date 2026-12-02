@@ -28,6 +28,9 @@ export const ADMIN_ONLY_ENTITY_TYPES = [
   'WorkRole',
   'EmployeeWorkRole',
   'WorkLogDay',
+  'LeaveType',
+  'LeaveBalance',
+  'Holiday',
 ] as const;
 
 export const ALL_KNOWN_ENTITY_TYPES = [
@@ -84,6 +87,13 @@ export const ADMIN_ONLY_ACTIONS = [
   'work_log.exported',
   'work_log.edited_after_submit',
   'time_log.removed', // TimeLog deletion is admin-only per Amendment A and Step 19a-fix Item 2
+  'leave_type.created',
+  'leave_type.updated',
+  'holiday.created',
+  'holiday.updated',
+  'holiday.deleted',
+  'leave_balance.allocated',
+  'leave_balance.adjusted',
 ] as const;
 
 export const ALL_KNOWN_ACTIONS = [
@@ -132,6 +142,28 @@ export const SYSTEM_ADMIN_ALLOW_LIST = new Set([
   'failedLoginCount',
   'scope',
   'rowCount',
+  'code',
+  'paid',
+  'annualAllowanceDays',
+  'accrualMode',
+  'carryOverMaxDays',
+  'requiresDocumentAfterDays',
+  'allowsHalfDay',
+  'preventNegativeBalance',
+  'active',
+  'date',
+  'year',
+  'optional',
+  'employeeProfileId',
+  'leaveTypeId',
+  'leaveTypeCode',
+  'leaveTypeName',
+  'allocated',
+  'used',
+  'adjusted',
+  'delta',
+  'remaining',
+  'adjustmentReason',
 ]);
 
 export const PROJECT_MANAGER_ALLOW_LIST = new Set([

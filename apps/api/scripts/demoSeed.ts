@@ -19,11 +19,15 @@ import * as fs from 'fs';
 import * as path from 'path';
 import { hashPassword } from '../src/services/password.js';
 import {
+  DEMO_LEAVE_BALANCES,
+  DEMO_LEAVE_TYPES,
   DEMO_USERS,
   DEMO_WORK_ROLES,
+  getDemoHolidays,
   getDemoProjects,
   getDemoWorkLogs,
 } from './demoDataDefs.js';
+import { getKathmanduYear, parseCalendarDateUtc } from '../src/services/leave.js';
 import {
   assertConnectedToDemoDatabase,
   getKathmanduOffsetDate,
@@ -58,8 +62,20 @@ async function main() {
     const existingDemoProject = await prisma.project.findFirst({
       where: { name: { startsWith: '[DEMO] ' } },
     });
+    const existingDemoLeaveType = await prisma.leaveType.findFirst({
+      where: { code: { startsWith: 'DEMO_' } },
+    });
+    const existingDemoHoliday = await prisma.holiday.findFirst({
+      where: { name: { startsWith: '[DEMO] ' } },
+    });
 
-    if (existingDemoUser || existingDemoRole || existingDemoProject) {
+    if (
+      existingDemoUser ||
+      existingDemoRole ||
+      existingDemoProject ||
+      existingDemoLeaveType ||
+      existingDemoHoliday
+    ) {
       console.error(
         'DEMO SEED REFUSED: Existing demo data detected in database. Run npm run demo:remove first.'
       );
@@ -446,6 +462,58 @@ async function main() {
               },
             });
             recordId('WorkLogEntry', entry.id);
+          }
+        }
+
+        // 5. Create Placeholder Leave Types, Holidays, and Initial Balances
+        const leaveTypeMap = new Map<string, string>(); // code -> id
+        const currentKtmYear = getKathmanduYear();
+
+        for (const ltDef of DEMO_LEAVE_TYPES) {
+          const lt = await tx.leaveType.create({
+            data: {
+              code: ltDef.code,
+              name: ltDef.name,
+              paid: ltDef.paid,
+              annualAllowanceDays: ltDef.annualAllowanceDays,
+              accrualMode: ltDef.accrualMode,
+              carryOverMaxDays: ltDef.carryOverMaxDays,
+              requiresDocumentAfterDays: ltDef.requiresDocumentAfterDays,
+              allowsHalfDay: ltDef.allowsHalfDay,
+              preventNegativeBalance: ltDef.preventNegativeBalance,
+              active: ltDef.active,
+            },
+          });
+          leaveTypeMap.set(lt.code, lt.id);
+          recordId('LeaveType', lt.id);
+        }
+
+        for (const hDef of getDemoHolidays(currentKtmYear)) {
+          const holiday = await tx.holiday.create({
+            data: {
+              date: parseCalendarDateUtc(hDef.dateStr),
+              name: hDef.name,
+              optional: hDef.optional,
+            },
+          });
+          recordId('Holiday', holiday.id);
+        }
+
+        for (const balDef of DEMO_LEAVE_BALANCES) {
+          const profileId = profileMap.get(balDef.username);
+          const leaveTypeId = leaveTypeMap.get(balDef.leaveTypeCode);
+          if (profileId && leaveTypeId) {
+            const bal = await tx.leaveBalance.create({
+              data: {
+                employeeProfileId: profileId,
+                leaveTypeId,
+                year: currentKtmYear,
+                allocated: balDef.allocated,
+                used: balDef.used,
+                adjusted: balDef.adjusted,
+              },
+            });
+            recordId('LeaveBalance', bal.id);
           }
         }
       },

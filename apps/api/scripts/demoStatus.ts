@@ -43,6 +43,8 @@ async function main() {
       demoProjectIds,
       demoTaskIds,
       demoWorkLogDayIds,
+      demoLeaveTypeIds,
+      demoHolidayIds,
     } = await findDemoRecordIds(prisma);
 
     const counts: Record<string, number> = {
@@ -52,6 +54,8 @@ async function main() {
       Project: demoProjectIds.length,
       Task: demoTaskIds.length,
       WorkLogDay: demoWorkLogDayIds.length,
+      LeaveType: demoLeaveTypeIds.length,
+      Holiday: demoHolidayIds.length,
     };
 
     counts['AvailabilityStatus'] = await prisma.availabilityStatus.count({
@@ -147,6 +151,15 @@ async function main() {
 
     counts['Notification'] = await prisma.notification.count({
       where: { userId: { in: demoUserIds } },
+    });
+
+    counts['LeaveBalance'] = await prisma.leaveBalance.count({
+      where: {
+        OR: [
+          { employeeProfileId: { in: demoProfileIds } },
+          { leaveTypeId: { in: demoLeaveTypeIds } },
+        ],
+      },
     });
 
     console.log('--- IMAC DEMO DATA STATUS ---');

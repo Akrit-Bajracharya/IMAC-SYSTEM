@@ -573,3 +573,60 @@ export type DashboardSummaryResponse =
   | HrAdminDashboardSummary
   | ViewerDashboardSummary;
 
+export type LeaveAccrualMode = 'annual_upfront' | 'monthly' | 'none';
+
+export interface LeaveType {
+  id: string;
+  code: string;
+  name: string;
+  paid: boolean;
+  annualAllowanceDays: number;
+  accrualMode: LeaveAccrualMode;
+  carryOverMaxDays: number;
+  requiresDocumentAfterDays: number | null;
+  allowsHalfDay: boolean;
+  preventNegativeBalance: boolean;
+  active: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface Holiday {
+  id: string;
+  date: string;
+  name: string;
+  optional: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface LeaveBalance {
+  id: string;
+  employeeProfileId: string;
+  leaveTypeId: string;
+  year: number;
+  allocated: number;
+  used: number;
+  adjusted: number;
+  remaining: number;
+  createdAt: string;
+  updatedAt: string;
+  leaveType?: LeaveType;
+}
+
+export interface AdminLeaveBalance extends LeaveBalance {
+  employeeProfile: {
+    id: string;
+    employeeCode: string;
+    department: string | null;
+    jobTitle: string | null;
+    user: {
+      id: string;
+      username: string;
+      displayName: string;
+      systemRole: SystemRole;
+      isActive: boolean;
+    };
+  };
+}
+

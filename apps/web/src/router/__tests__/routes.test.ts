@@ -48,10 +48,11 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
   });
 
   describe('2. Specific Required Work Log and Settings Routes', () => {
-    it('resolves Daily Log, History, Export, Settings and Audit Log links under Admin', () => {
+    it('resolves Daily Log, History, Export, Leave Policies, Settings and Audit Log links under Admin', () => {
       matchConcreteRoute('/admin/work-log');
       matchConcreteRoute('/admin/work-log/history');
       matchConcreteRoute('/admin/work-log/export');
+      matchConcreteRoute('/admin/leave-policies');
       matchConcreteRoute('/admin/settings');
       matchConcreteRoute('/admin/audit-log');
       matchConcreteRoute('/admin/notifications');
@@ -166,6 +167,30 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
 
       const element = employeeRoute?.element as any;
       expect(element.props.allowedRoles).toEqual(['employee', 'project_manager', 'viewer']);
+    });
+
+    it('restricts /admin/leave-policies to system_admin and hr_admin only (Amendment F)', () => {
+      const rootRoute = routes.find((r) => r.path === '/');
+      const adminRoute = rootRoute?.children?.find((r) => r.path === 'admin');
+      const adminElement = adminRoute?.element as any;
+      const adminAllowedRoles: string[] = adminElement.props.allowedRoles;
+
+      expect(adminAllowedRoles).toEqual(['system_admin', 'hr_admin']);
+      expect(adminAllowedRoles).not.toContain('project_manager');
+      expect(adminAllowedRoles).not.toContain('employee');
+      expect(adminAllowedRoles).not.toContain('viewer');
+
+      // Concrete route exists under /admin
+      const adminMatch = matchConcreteRoute('/admin/leave-policies');
+      expect(adminMatch.route.path).toBe('leave-policies');
+
+      // Visible in AdminLayout for both system_admin and hr_admin
+      expect(getAdminNavItems(true).find((i) => i.to === '/admin/leave-policies')?.visible).toBe(true);
+      expect(getAdminNavItems(false).find((i) => i.to === '/admin/leave-policies')?.visible).toBe(true);
+
+      // Not registered under /employee (resolves to catch-all '*')
+      const empMatches = matchRoutes(routes, '/employee/leave-policies');
+      expect(empMatches![empMatches!.length - 1]!.route.path).toBe('*');
     });
   });
 

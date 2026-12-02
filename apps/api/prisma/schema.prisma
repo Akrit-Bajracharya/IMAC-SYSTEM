@@ -62,6 +62,7 @@ model EmployeeProfile {
 
   workRoles          EmployeeWorkRole[]
   workLogDays        WorkLogDay[]
+  leaveBalances      LeaveBalance[]
 }
 
 model WorkRole {
@@ -372,5 +373,61 @@ model Notification {
 
   @@index([userId])
   @@index([userId, readAt, createdAt])
+}
+
+// ── Leave Policy Foundation (Step 13) ─────────────────────────────────────────
+
+enum LeaveAccrualMode {
+  annual_upfront
+  monthly
+  none
+}
+
+model LeaveType {
+  id                        String           @id @default(uuid())
+  code                      String           @unique
+  name                      String
+  paid                      Boolean          @default(true)
+  annualAllowanceDays       Decimal          @db.Decimal(6, 2)
+  accrualMode               LeaveAccrualMode @default(annual_upfront)
+  carryOverMaxDays          Decimal          @db.Decimal(6, 2) @default(0)
+  requiresDocumentAfterDays Int?
+  allowsHalfDay             Boolean          @default(true)
+  preventNegativeBalance    Boolean          @default(false)
+  active                    Boolean          @default(true)
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+
+  balances                  LeaveBalance[]
+}
+
+model LeaveBalance {
+  id                String          @id @default(uuid())
+  employeeProfileId String
+  employeeProfile   EmployeeProfile @relation(fields: [employeeProfileId], references: [id], onDelete: Cascade)
+  leaveTypeId       String
+  leaveType         LeaveType       @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  year              Int
+  allocated         Decimal         @db.Decimal(6, 2) @default(0)
+  used              Decimal         @db.Decimal(6, 2) @default(0)
+  adjusted          Decimal         @db.Decimal(6, 2) @default(0)
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  @@unique([employeeProfileId, leaveTypeId, year])
+  @@index([leaveTypeId])
+  @@index([year])
+}
+
+model Holiday {
+  id        String   @id @default(uuid())
+  date      DateTime @db.Date
+  name      String
+  optional  Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@unique([date, name])
+  @@index([date])
 }
 

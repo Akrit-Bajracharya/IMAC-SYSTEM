@@ -40,7 +40,14 @@ export type Action =
   | 'message:pin'
   | 'notification:read'
   | 'notification:update'
-  | 'dashboard:read';
+  | 'dashboard:read'
+  | 'leaveType:read'
+  | 'leaveType:manage'
+  | 'holiday:read'
+  | 'holiday:manage'
+  | 'leaveBalance:readOwn'
+  | 'leaveBalance:readAll'
+  | 'leaveBalance:adjust';
 
 export function can(user: AuthUser, action: Action): boolean {
   const role = user.systemRole;
@@ -113,7 +120,16 @@ export function can(user: AuthUser, action: Action): boolean {
 
     case 'user:read':
     case 'user:update':
+    case 'leaveType:read':
+    case 'leaveType:manage':
+    case 'holiday:manage':
+    case 'leaveBalance:readAll':
+    case 'leaveBalance:adjust':
       return role === 'system_admin' || role === 'hr_admin';
+
+    case 'holiday:read':
+    case 'leaveBalance:readOwn':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'].includes(role);
 
     default:
       return false;

@@ -1181,3 +1181,97 @@ export function getDemoWorkLogs(): DemoWorkLogDayDef[] {
 export const DEMO_PROJECTS = getDemoProjects();
 export const DEMO_WORK_LOG_DAYS = getDemoWorkLogs();
 
+// ── Placeholder Leave Types, Holidays, and Balances (Demo Seed Only) ──────────
+
+export interface DemoLeaveTypeDef {
+  code: string;
+  name: string;
+  paid: boolean;
+  annualAllowanceDays: number;
+  accrualMode: 'annual_upfront' | 'monthly' | 'none';
+  carryOverMaxDays: number;
+  requiresDocumentAfterDays: number | null;
+  allowsHalfDay: boolean;
+  preventNegativeBalance: boolean;
+  active: boolean;
+}
+
+export const DEMO_LEAVE_TYPES: DemoLeaveTypeDef[] = [
+  {
+    code: 'DEMO_ANNUAL',
+    name: 'Annual Leave (Demo Placeholder)',
+    paid: true,
+    annualAllowanceDays: 18,
+    accrualMode: 'monthly',
+    carryOverMaxDays: 6,
+    requiresDocumentAfterDays: null,
+    allowsHalfDay: true,
+    preventNegativeBalance: true,
+    active: true,
+  },
+  {
+    code: 'DEMO_SICK',
+    name: 'Sick Leave (Demo Placeholder)',
+    paid: true,
+    annualAllowanceDays: 12,
+    accrualMode: 'annual_upfront',
+    carryOverMaxDays: 0,
+    requiresDocumentAfterDays: 3,
+    allowsHalfDay: true,
+    preventNegativeBalance: false,
+    active: true,
+  },
+  {
+    code: 'DEMO_UNPAID',
+    name: 'Unpaid Leave (Demo Placeholder)',
+    paid: false,
+    annualAllowanceDays: 30,
+    accrualMode: 'none',
+    carryOverMaxDays: 0,
+    requiresDocumentAfterDays: null,
+    allowsHalfDay: true,
+    preventNegativeBalance: false,
+    active: true,
+  },
+];
+
+export interface DemoHolidayDef {
+  dateStr: string;
+  name: string;
+  optional: boolean;
+}
+
+export function getDemoHolidays(year: number): DemoHolidayDef[] {
+  return [
+    {
+      dateStr: `${year}-01-01`,
+      name: '[DEMO] New Year Placeholder Holiday',
+      optional: false,
+    },
+    {
+      dateStr: `${year}-05-01`,
+      name: '[DEMO] Labour Day Placeholder Holiday',
+      optional: true,
+    },
+  ];
+}
+
+export interface DemoLeaveBalanceDef {
+  username: string;
+  leaveTypeCode: string;
+  allocated: number;
+  used: number;
+  adjusted: number;
+}
+
+export const DEMO_LEAVE_BALANCES: DemoLeaveBalanceDef[] = [
+  { username: 'demo_pm', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 1.5 },
+  { username: 'demo_pm', leaveTypeCode: 'DEMO_SICK', allocated: 12, used: 0, adjusted: 0 },
+  { username: 'demo_dev', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 0 },
+  { username: 'demo_dev', leaveTypeCode: 'DEMO_SICK', allocated: 12, used: 0, adjusted: 0.5 },
+  { username: 'demo_designer', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 0 },
+  { username: 'demo_hr', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 0 },
+  { username: 'demo_viewer', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 0 },
+];
+
+
