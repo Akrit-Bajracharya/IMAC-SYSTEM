@@ -3,6 +3,9 @@ import { z } from 'zod';
 export const LEAVE_ACCRUAL_MODES = ['annual_upfront', 'monthly', 'none'] as const;
 export type LeaveAccrualMode = (typeof LEAVE_ACCRUAL_MODES)[number];
 
+export const LEAVE_REQUEST_STATUSES = ['pending', 'approved', 'rejected', 'cancelled'] as const;
+export type LeaveRequestStatus = (typeof LEAVE_REQUEST_STATUSES)[number];
+
 export const LEAVE_CODE_REGEX = /^[A-Z0-9_]{2,30}$/;
 
 /**
@@ -193,3 +196,66 @@ export type CreateHolidayInput = z.infer<typeof createHolidaySchema>;
 export type UpdateHolidayInput = z.infer<typeof updateHolidaySchema>;
 export type AllocateLeaveBalanceInput = z.infer<typeof allocateLeaveBalanceSchema>;
 export type AdjustLeaveBalanceInput = z.infer<typeof adjustLeaveBalanceSchema>;
+
+export const createLeaveRequestSchema = z
+  .object({
+    leaveTypeId: z.string().uuid('Valid leaveTypeId is required'),
+    startDate: z
+      .string()
+      .trim()
+      .refine(isValidCalendarDateString, {
+        message: 'Start date must be a valid YYYY-MM-DD calendar date (2000-2100)',
+      }),
+    endDate: z
+      .string()
+      .trim()
+      .refine(isValidCalendarDateString, {
+        message: 'End date must be a valid YYYY-MM-DD calendar date (2000-2100)',
+      }),
+    startHalf: z.boolean().optional().default(false),
+    endHalf: z.boolean().optional().default(false),
+    reason: z
+      .string()
+      .trim()
+      .min(1, 'Reason is required')
+      .max(500, 'Reason must be at most 500 characters')
+      .refine((val) => !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(val), {
+        message: 'Reason must be plain text without control characters',
+      }),
+  })
+  .strict()
+  .refine((data) => data.endDate >= data.startDate, {
+    message: 'End date must be on or after start date',
+    path: ['endDate'],
+  });
+
+export const approveLeaveRequestSchema = z
+  .object({
+    decisionNote: z
+      .string()
+      .trim()
+      .max(200, 'Decision note must be at most 200 characters')
+      .refine((val) => !/[\u0000-\u001F\u007F]/.test(val), {
+        message: 'Decision note must be single-line plain text without control characters',
+      })
+      .nullable()
+      .optional(),
+  })
+  .strict();
+
+export const rejectLeaveRequestSchema = z
+  .object({
+    decisionNote: z
+      .string()
+      .trim()
+      .min(1, 'Rejection note is required')
+      .max(200, 'Decision note must be at most 200 characters')
+      .refine((val) => !/[\u0000-\u001F\u007F]/.test(val), {
+        message: 'Decision note must be single-line plain text without control characters',
+      }),
+  })
+  .strict();
+
+export type CreateLeaveRequestInput = z.infer<typeof createLeaveRequestSchema>;
+export type ApproveLeaveRequestInput = z.infer<typeof approveLeaveRequestSchema>;
+export type RejectLeaveRequestInput = z.infer<typeof rejectLeaveRequestSchema>;

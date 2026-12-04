@@ -24,13 +24,19 @@ import {
   DEMO_USERS,
   DEMO_WORK_ROLES,
   getDemoHolidays,
+  getDemoLeaveRequests,
   getDemoProjects,
   getDemoWorkLogs,
 } from './demoDataDefs.js';
-import { getKathmanduYear, parseCalendarDateUtc } from '../src/services/leave.js';
+import {
+  computeLeaveRequestDays,
+  getKathmanduYear,
+  parseCalendarDateUtc,
+} from '../src/services/leave.js';
 import {
   assertConnectedToDemoDatabase,
   getKathmanduOffsetDate,
+  getKathmanduToday,
   resolveOffsetDate,
   validateDemoEnvironment,
   validateDependencyGraph,
@@ -194,6 +200,20 @@ async function main() {
             },
           });
           recordId('AvailabilityStatus', availability.id);
+        }
+
+        // 1b. Wire managerUserId links after all demo users exist
+        for (const userDef of DEMO_USERS) {
+          if (userDef.managerUsername) {
+            const managerUserId = userMap.get(userDef.managerUsername);
+            const profileId = profileMap.get(userDef.username);
+            if (managerUserId && profileId) {
+              await tx.employeeProfile.update({
+                where: { id: profileId },
+                data: { managerUserId },
+              });
+            }
+          }
         }
 
         // 2. Create Work Roles and Assignments
@@ -514,6 +534,75 @@ async function main() {
               },
             });
             recordId('LeaveBalance', bal.id);
+          }
+        }
+
+        // 6. Create Sample Leave Requests (pending, approved future, rejected)
+        const ktmTodayStr = getKathmanduToday();
+        const demoHolidaysList = getDemoHolidays(currentKtmYear).filter((h) => !h.optional);
+        const nonOptionalHolidaySet = new Set(demoHolidaysList.map((h) => h.dateStr));
+        const leaveTypeByCode = new Map(DEMO_LEAVE_TYPES.map((lt) => [lt.code, lt]));
+
+        for (const reqDef of getDemoLeaveRequests(ktmTodayStr)) {
+          const profileId = profileMap.get(reqDef.username);
+          const leaveTypeId = leaveTypeMap.get(reqDef.leaveTypeCode);
+          const ltMeta = leaveTypeByCode.get(reqDef.leaveTypeCode);
+          if (!profileId || !leaveTypeId || !ltMeta) continue;
+
+          const daysRes = computeLeaveRequestDays({
+            startDateStr: reqDef.startDateStr,
+            endDateStr: reqDef.endDateStr,
+            startHalf: reqDef.startHalf,
+            endHalf: reqDef.endHalf,
+            allowsHalfDay: ltMeta.allowsHalfDay,
+            workingDaysPerWeek: 5,
+            holidayDates: nonOptionalHolidaySet,
+          });
+          if (!daysRes.ok) continue;
+
+          const decidedByUserId = reqDef.decidedByUsername
+            ? userMap.get(reqDef.decidedByUsername) ?? null
+            : null;
+
+          const leaveReq = await tx.leaveRequest.create({
+            data: {
+              employeeProfileId: profileId,
+              leaveTypeId,
+              startDate: parseCalendarDateUtc(reqDef.startDateStr),
+              endDate: parseCalendarDateUtc(reqDef.endDateStr),
+              startHalf: reqDef.startHalf,
+              endHalf: reqDef.endHalf,
+              days: daysRes.days,
+              reason: reqDef.reason,
+              status: reqDef.status,
+              decidedByUserId,
+              decidedAt: decidedByUserId ? new Date() : null,
+              decisionNote: reqDef.decisionNote ?? null,
+            },
+          });
+          recordId('LeaveRequest', leaveReq.id);
+
+          if (reqDef.status === 'approved') {
+            await tx.leaveBalance.upsert({
+              where: {
+                employeeProfileId_leaveTypeId_year: {
+                  employeeProfileId: profileId,
+                  leaveTypeId,
+                  year: currentKtmYear,
+                },
+              },
+              create: {
+                employeeProfileId: profileId,
+                leaveTypeId,
+                year: currentKtmYear,
+                allocated: 0,
+                used: daysRes.days,
+                adjusted: 0,
+              },
+              update: {
+                used: { increment: daysRes.days },
+              },
+            });
           }
         }
       },

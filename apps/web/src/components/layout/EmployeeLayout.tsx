@@ -9,6 +9,7 @@ import {
   FileSpreadsheet,
   Clock,
   LogOut,
+  CalendarCheck,
   CalendarDays,
   Bell,
 } from 'lucide-react';
@@ -22,6 +23,7 @@ export function EmployeeLayout() {
   const { t } = useTranslation();
   const { user, logout } = useAuth();
   const location = useLocation();
+  const isViewer = user?.systemRole === 'viewer';
 
   const navItems = [
     {
@@ -68,10 +70,17 @@ export function EmployeeLayout() {
     },
     {
       to: '/employee/leave',
-      label: t('nav.leave'),
+      label: t('nav.myLeave'),
       icon: CalendarDays,
+      end: true,
+      visible: !isViewer,
+    },
+    {
+      to: '/employee/leave-approvals',
+      label: t('nav.leaveApprovals'),
+      icon: CalendarCheck,
       end: false,
-      visible: false, // Phase 4 Leave
+      visible: !isViewer,
     },
     {
       to: '/employee/overtime',
@@ -167,12 +176,17 @@ export function EmployeeLayout() {
   );
 }
 
-export const getEmployeeNavItems = () => [
-  { to: '/employee', end: true, visible: true },
-  { to: '/employee/projects', end: false, visible: true },
-  { to: '/employee/directory', end: false, visible: true },
-  { to: '/employee/work-log', end: true, visible: true },
-  { to: '/employee/work-log/history', end: false, visible: true },
-  { to: '/employee/work-log/export', end: false, visible: true },
-  { to: '/employee/notifications', end: false, visible: true },
-];
+export const getEmployeeNavItems = (systemRole = 'employee') => {
+  const isViewer = systemRole === 'viewer';
+  return [
+    { to: '/employee', end: true, visible: true },
+    { to: '/employee/projects', end: false, visible: true },
+    { to: '/employee/directory', end: false, visible: true },
+    { to: '/employee/work-log', end: true, visible: true },
+    { to: '/employee/work-log/history', end: false, visible: true },
+    { to: '/employee/work-log/export', end: false, visible: true },
+    { to: '/employee/notifications', end: false, visible: true },
+    { to: '/employee/leave', end: true, visible: !isViewer },
+    { to: '/employee/leave-approvals', end: false, visible: !isViewer },
+  ];
+};

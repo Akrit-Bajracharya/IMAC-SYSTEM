@@ -9,6 +9,10 @@ export const NOTIFICATION_TYPES = {
   MESSAGE_CONVERTED_TO_TASK: 'message.converted_to_task',
   PROJECT_MEMBER_ADDED: 'project.member_added',
   WORK_LOG_REMINDER: 'work_log.reminder',
+  LEAVE_REQUEST_SUBMITTED: 'leave_request.submitted',
+  LEAVE_REQUEST_APPROVED: 'leave_request.approved',
+  LEAVE_REQUEST_REJECTED: 'leave_request.rejected',
+  LEAVE_REQUEST_CANCELLED: 'leave_request.cancelled',
 } as const;
 
 export type KnownNotificationType =

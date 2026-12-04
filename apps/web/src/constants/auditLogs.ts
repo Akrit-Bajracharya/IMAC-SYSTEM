@@ -56,6 +56,10 @@ export const ADMIN_ONLY_ACTIONS = [
   'holiday.deleted',
   'leave_balance.allocated',
   'leave_balance.adjusted',
+  'leave_request.submitted',
+  'leave_request.approved',
+  'leave_request.rejected',
+  'leave_request.cancelled',
 ] as const;
 
 export const ALL_KNOWN_ACTIONS = [
@@ -84,6 +88,7 @@ export const ADMIN_ONLY_ENTITY_TYPES = [
   'LeaveType',
   'LeaveBalance',
   'Holiday',
+  'LeaveRequest',
 ] as const;
 
 export const ALL_KNOWN_ENTITY_TYPES = [

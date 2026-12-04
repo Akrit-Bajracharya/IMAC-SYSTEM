@@ -47,7 +47,13 @@ export type Action =
   | 'holiday:manage'
   | 'leaveBalance:readOwn'
   | 'leaveBalance:readAll'
-  | 'leaveBalance:adjust';
+  | 'leaveBalance:adjust'
+  | 'leaveType:readActive'
+  | 'leaveRequest:readOwn'
+  | 'leaveRequest:create'
+  | 'leaveRequest:cancelOwn'
+  | 'leaveRequest:readApprovals'
+  | 'leaveRequest:decide';
 
 export function can(user: AuthUser, action: Action): boolean {
   const role = user.systemRole;
@@ -130,6 +136,15 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'holiday:read':
     case 'leaveBalance:readOwn':
       return ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'].includes(role);
+
+    // Step 14: Leave requests & approvals (viewer excluded; handler enforces manager/admin + non-self on decide)
+    case 'leaveType:readActive':
+    case 'leaveRequest:readOwn':
+    case 'leaveRequest:create':
+    case 'leaveRequest:cancelOwn':
+    case 'leaveRequest:readApprovals':
+    case 'leaveRequest:decide':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
 
     default:
       return false;

@@ -36,6 +36,7 @@ export interface DemoUserDef {
   workingDaysPerWeek: number;
   availability: Availability;
   availabilityMessage?: string;
+  managerUsername?: string;
 }
 
 export const DEMO_USERS: DemoUserDef[] = [
@@ -88,6 +89,7 @@ export const DEMO_USERS: DemoUserDef[] = [
     workingDaysPerWeek: 5,
     availability: Availability.working_remotely,
     availabilityMessage: 'WFH Lalitpur - On call for gateway issues',
+    managerUsername: 'demo_pm',
   },
   {
     username: 'demo_designer',
@@ -100,6 +102,7 @@ export const DEMO_USERS: DemoUserDef[] = [
     standardShiftHours: 8,
     workingDaysPerWeek: 5,
     availability: Availability.available,
+    managerUsername: 'demo_pm',
   },
   {
     username: 'demo_viewer',
@@ -1273,5 +1276,91 @@ export const DEMO_LEAVE_BALANCES: DemoLeaveBalanceDef[] = [
   { username: 'demo_hr', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 0 },
   { username: 'demo_viewer', leaveTypeCode: 'DEMO_ANNUAL', allocated: 18, used: 0, adjusted: 0 },
 ];
+
+export interface DemoLeaveRequestDef {
+  username: string;
+  leaveTypeCode: string;
+  startDateStr: string;
+  endDateStr: string;
+  startHalf: boolean;
+  endHalf: boolean;
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decidedByUsername?: string;
+  decisionNote?: string;
+}
+
+function addDaysToYmd(ymd: string, days: number): string {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dt = new Date(Date.UTC(y!, m! - 1, d!));
+  dt.setUTCDate(dt.getUTCDate() + days);
+  return dt.toISOString().slice(0, 10);
+}
+
+function isWeekdayYmd(ymd: string): boolean {
+  const [y, m, d] = ymd.split('-').map(Number);
+  const dow = new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay();
+  return dow >= 1 && dow <= 5;
+}
+
+export function getDemoLeaveRequests(ktmTodayStr: string): DemoLeaveRequestDef[] {
+  const yearPrefix = ktmTodayStr.slice(0, 4);
+
+  // Pick a future weekday in the same year if available, else fall back within last 10 days
+  const findWeekday = (startOffset: number, step: number): string => {
+    for (let i = 0; i < 20; i++) {
+      const candidate = addDaysToYmd(ktmTodayStr, startOffset + i * step);
+      if (candidate.startsWith(yearPrefix) && isWeekdayYmd(candidate)) {
+        return candidate;
+      }
+    }
+    return ktmTodayStr;
+  };
+
+  const pendingDate = findWeekday(3, 1);
+  const approvedDate = findWeekday(5, 1);
+  const rejectedDate = findWeekday(-5, -1);
+
+  return [
+    {
+      username: 'demo_dev',
+      leaveTypeCode: 'DEMO_ANNUAL',
+      startDateStr: pendingDate,
+      endDateStr: pendingDate,
+      startHalf: false,
+      endHalf: false,
+      reason: 'Family appointment in Lalitpur',
+      status: 'pending',
+    },
+    {
+      username: 'demo_designer',
+      leaveTypeCode: 'DEMO_ANNUAL',
+      startDateStr: approvedDate,
+      endDateStr: approvedDate,
+      startHalf: true,
+      endHalf: false,
+      reason: 'Morning dental checkup',
+      status: approvedDate > ktmTodayStr ? 'approved' : 'pending',
+      ...(approvedDate > ktmTodayStr
+        ? {
+            decidedByUsername: 'demo_pm',
+            decisionNote: 'Approved for morning session.',
+          }
+        : {}),
+    },
+    {
+      username: 'demo_dev',
+      leaveTypeCode: 'DEMO_SICK',
+      startDateStr: rejectedDate,
+      endDateStr: rejectedDate,
+      startHalf: false,
+      endHalf: false,
+      reason: 'Short personal errand',
+      status: 'rejected',
+      decidedByUsername: 'demo_pm',
+      decisionNote: 'Please use Annual Leave for personal errands.',
+    },
+  ];
+}
 
 

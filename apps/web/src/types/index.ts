@@ -630,3 +630,44 @@ export interface AdminLeaveBalance extends LeaveBalance {
   };
 }
 
+export type LeaveRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface LeaveRequestItem {
+  id: string;
+  employeeProfileId: string;
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  startHalf: boolean;
+  endHalf: boolean;
+  days: number;
+  reason: string;
+  status: LeaveRequestStatus;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  leaveType?: LeaveType;
+  decidedByUser?: {
+    id: string;
+    displayName: string;
+    username: string;
+  } | null;
+  employeeProfile?: {
+    id: string;
+    userId: string;
+    employeeCode: string;
+    department: string | null;
+    jobTitle: string | null;
+    user: {
+      id: string;
+      username: string;
+      displayName: string;
+      systemRole: SystemRole;
+      isActive: boolean;
+    };
+  };
+  canDecide?: boolean;
+}
+

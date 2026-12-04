@@ -1,5 +1,5 @@
-import type { LeaveAccrualMode } from '@imac/shared';
-import { getKathmanduDateTime } from './workLogReminder.js';
+import type { LeaveAccrualMode, LeaveRequestStatus } from '@imac/shared';
+import { getKathmanduDateTime, isWorkingDayForProfile } from './workLogReminder.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -226,5 +226,242 @@ export function formatLeaveBalance<
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
     ...(row.leaveType ? { leaveType: formatLeaveType(row.leaveType) } : {}),
+  };
+}
+
+export function addCalendarDays(dateStr: string, deltaDays: number): string {
+  const [y, m, d] = dateStr.split('-').map((n) => parseInt(n, 10));
+  const dt = new Date(Date.UTC(y!, m! - 1, d!));
+  dt.setUTCDate(dt.getUTCDate() + deltaDays);
+  return dt.toISOString().slice(0, 10);
+}
+
+export function addCalendarYears(dateStr: string, deltaYears: number): string {
+  const [y, m, d] = dateStr.split('-').map((n) => parseInt(n, 10));
+  const targetYear = y! + deltaYears;
+  const maxDayInMonth = new Date(Date.UTC(targetYear, m!, 0)).getUTCDate();
+  const clampedDay = Math.min(d!, maxDayInMonth);
+  const dt = new Date(Date.UTC(targetYear, m! - 1, clampedDay));
+  return dt.toISOString().slice(0, 10);
+}
+
+export const MAX_LEAVE_PAST_DAYS = 30;
+export const MAX_LEAVE_FUTURE_YEARS = 1;
+
+export function validateLeaveRequestDateWindow(
+  startDateStr: string,
+  endDateStr: string,
+  now: Date = new Date()
+): { ok: true; ktmTodayStr: string } | { ok: false; error: string; message: string } {
+  if (endDateStr < startDateStr) {
+    return {
+      ok: false,
+      error: 'validation_error',
+      message: 'End date must be on or after start date',
+    };
+  }
+
+  // Amendment G: refuse cross-year requests so balances remain exact per calendar year
+  if (startDateStr.slice(0, 4) !== endDateStr.slice(0, 4)) {
+    return {
+      ok: false,
+      error: 'cross_year_not_allowed',
+      message: 'Leave requests cannot span across calendar years; please split your request by year',
+    };
+  }
+
+  const ktmTodayStr = getKathmanduDateTime(now).dateStr;
+  const minDateStr = addCalendarDays(ktmTodayStr, -MAX_LEAVE_PAST_DAYS);
+  const maxDateStr = addCalendarYears(ktmTodayStr, MAX_LEAVE_FUTURE_YEARS);
+
+  if (startDateStr < minDateStr) {
+    return {
+      ok: false,
+      error: 'date_out_of_range',
+      message: `Start date cannot be older than ${MAX_LEAVE_PAST_DAYS} days in the past (Asia/Kathmandu)`,
+    };
+  }
+
+  if (endDateStr > maxDateStr) {
+    return {
+      ok: false,
+      error: 'date_out_of_range',
+      message: 'End date cannot be more than 1 year ahead (Asia/Kathmandu)',
+    };
+  }
+
+  return { ok: true, ktmTodayStr };
+}
+
+export function computeLeaveRequestDays(params: {
+  startDateStr: string;
+  endDateStr: string;
+  startHalf: boolean;
+  endHalf: boolean;
+  allowsHalfDay: boolean;
+  workingDaysPerWeek: number;
+  holidayDates: Set<string>;
+}): { ok: true; days: number } | { ok: false; error: string; message: string } {
+  const {
+    startDateStr,
+    endDateStr,
+    startHalf,
+    endHalf,
+    allowsHalfDay,
+    workingDaysPerWeek,
+    holidayDates,
+  } = params;
+
+  if (endDateStr < startDateStr) {
+    return {
+      ok: false,
+      error: 'validation_error',
+      message: 'End date must be on or after start date',
+    };
+  }
+
+  if ((startHalf || endHalf) && !allowsHalfDay) {
+    return {
+      ok: false,
+      error: 'half_day_not_allowed',
+      message: 'Half-day requests are not allowed for this leave type',
+    };
+  }
+
+  if (startDateStr === endDateStr && startHalf && endHalf) {
+    return {
+      ok: false,
+      error: 'validation_error',
+      message: 'Cannot select both start and end half-day on a single day',
+    };
+  }
+
+  let workingDaysCount = 0;
+  let startIsWorking = false;
+  let endIsWorking = false;
+
+  let current = startDateStr;
+  while (current <= endDateStr) {
+    const [y, m, d] = current.split('-').map((n) => parseInt(n, 10));
+    const dayOfWeek = new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay();
+    const isWorking =
+      isWorkingDayForProfile(dayOfWeek, workingDaysPerWeek) && !holidayDates.has(current);
+
+    if (isWorking) {
+      workingDaysCount += 1;
+      if (current === startDateStr) startIsWorking = true;
+      if (current === endDateStr) endIsWorking = true;
+    }
+
+    current = addCalendarDays(current, 1);
+  }
+
+  if (startHalf && !startIsWorking) {
+    return {
+      ok: false,
+      error: 'validation_error',
+      message: 'Start half-day can only be selected when the start date is a working day',
+    };
+  }
+
+  if (endHalf && !endIsWorking) {
+    return {
+      ok: false,
+      error: 'validation_error',
+      message: 'End half-day can only be selected when the end date is a working day',
+    };
+  }
+
+  const hundredths =
+    workingDaysCount * 100 - (startHalf ? 50 : 0) - (endHalf ? 50 : 0);
+
+  if (hundredths <= 0) {
+    return {
+      ok: false,
+      error: 'zero_working_days',
+      message: 'Leave request must include at least one working half-day',
+    };
+  }
+
+  return { ok: true, days: fromHundredths(hundredths) };
+}
+
+export function isUserEligibleLeaveApprover(params: {
+  actorUserId: string;
+  actorSystemRole: string;
+  actorIsActive: boolean;
+  requesterUserId: string;
+  managerUserId: string | null | undefined;
+}): boolean {
+  if (!params.actorIsActive) return false;
+  if (params.actorUserId === params.requesterUserId) return false;
+  if (params.actorSystemRole === 'system_admin' || params.actorSystemRole === 'hr_admin') {
+    return true;
+  }
+  if (params.actorSystemRole === 'viewer') {
+    return false;
+  }
+  return Boolean(params.managerUserId && params.managerUserId === params.actorUserId);
+}
+
+export function formatLeaveRequest<
+  T extends {
+    id: string;
+    employeeProfileId: string;
+    leaveTypeId: string;
+    startDate: Date;
+    endDate: Date;
+    startHalf: boolean;
+    endHalf: boolean;
+    days: unknown;
+    reason: string;
+    status: LeaveRequestStatus | string;
+    decidedByUserId: string | null;
+    decidedAt: Date | null;
+    decisionNote: string | null;
+    createdAt: Date;
+    updatedAt: Date;
+    leaveType?: Parameters<typeof formatLeaveType>[0];
+    decidedByUser?: {
+      id: string;
+      displayName: string;
+      username: string;
+    } | null;
+    employeeProfile?: {
+      id: string;
+      userId: string;
+      employeeCode: string;
+      department: string | null;
+      jobTitle: string | null;
+      user: {
+        id: string;
+        username: string;
+        displayName: string;
+        systemRole: string;
+        isActive: boolean;
+      };
+    };
+  },
+>(row: T, extra?: { canDecide?: boolean }) {
+  return {
+    id: row.id,
+    employeeProfileId: row.employeeProfileId,
+    leaveTypeId: row.leaveTypeId,
+    startDate: row.startDate.toISOString().slice(0, 10),
+    endDate: row.endDate.toISOString().slice(0, 10),
+    startHalf: row.startHalf,
+    endHalf: row.endHalf,
+    days: fromHundredths(toHundredths(row.days)),
+    reason: row.reason,
+    status: row.status as LeaveRequestStatus,
+    decidedByUserId: row.decidedByUserId,
+    decidedAt: row.decidedAt,
+    decisionNote: row.decisionNote,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+    ...(row.leaveType ? { leaveType: formatLeaveType(row.leaveType) } : {}),
+    ...(row.decidedByUser !== undefined ? { decidedByUser: row.decidedByUser } : {}),
+    ...(row.employeeProfile ? { employeeProfile: row.employeeProfile } : {}),
+    ...(extra?.canDecide !== undefined ? { canDecide: extra.canDecide } : {}),
   };
 }

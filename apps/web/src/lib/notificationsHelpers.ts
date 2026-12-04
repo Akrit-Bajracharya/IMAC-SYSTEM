@@ -147,6 +147,15 @@ export function notificationText(item: NotificationItem, t: TranslateFn): string
   const taskTitle = safePayloadStr(payload['taskTitle']);
   const projectName = safePayloadStr(payload['projectName']);
   const status = safePayloadStr(payload['toStatus']) ?? safePayloadStr(payload['status']);
+  const leaveTypeCode = safePayloadStr(payload['leaveTypeCode']);
+  const startDate = safePayloadStr(payload['startDate']);
+  const endDate = safePayloadStr(payload['endDate']);
+  const leaveDates =
+    startDate && endDate
+      ? startDate === endDate
+        ? startDate
+        : `${startDate} – ${endDate}`
+      : startDate ?? endDate;
 
   switch (item.type) {
     case NOTIFICATION_TYPES.TASK_ASSIGNED:
@@ -211,12 +220,70 @@ export function notificationText(item: NotificationItem, t: TranslateFn): string
         defaultValue: 'Reminder: please submit your daily work log',
       });
 
+    case NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED:
+      if (leaveTypeCode && leaveDates) {
+        return t('notifications.types.leaveRequestSubmitted', {
+          leaveTypeCode,
+          dates: leaveDates,
+          defaultValue: 'New {{leaveTypeCode}} leave request submitted ({{dates}})',
+        });
+      }
+      return t('notifications.types.leaveRequestSubmittedGeneric', {
+        defaultValue: 'A new leave request was submitted for approval',
+      });
+
+    case NOTIFICATION_TYPES.LEAVE_REQUEST_APPROVED:
+      if (leaveTypeCode && leaveDates) {
+        return t('notifications.types.leaveRequestApproved', {
+          leaveTypeCode,
+          dates: leaveDates,
+          defaultValue: 'Your {{leaveTypeCode}} leave request ({{dates}}) was approved',
+        });
+      }
+      return t('notifications.types.leaveRequestApprovedGeneric', {
+        defaultValue: 'Your leave request was approved',
+      });
+
+    case NOTIFICATION_TYPES.LEAVE_REQUEST_REJECTED:
+      if (leaveTypeCode && leaveDates) {
+        return t('notifications.types.leaveRequestRejected', {
+          leaveTypeCode,
+          dates: leaveDates,
+          defaultValue: 'Your {{leaveTypeCode}} leave request ({{dates}}) was rejected',
+        });
+      }
+      return t('notifications.types.leaveRequestRejectedGeneric', {
+        defaultValue: 'Your leave request was rejected',
+      });
+
+    case NOTIFICATION_TYPES.LEAVE_REQUEST_CANCELLED:
+      if (leaveTypeCode && leaveDates) {
+        return t('notifications.types.leaveRequestCancelled', {
+          leaveTypeCode,
+          dates: leaveDates,
+          defaultValue: 'A {{leaveTypeCode}} leave request ({{dates}}) was cancelled',
+        });
+      }
+      return t('notifications.types.leaveRequestCancelledGeneric', {
+        defaultValue: 'A leave request was cancelled',
+      });
+
     default:
       return t('notifications.types.fallback', {
         defaultValue: 'You have a new notification',
       });
   }
 }
+
+const LEAVE_APPROVER_NOTIFICATION_TYPES = new Set<string>([
+  NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
+  NOTIFICATION_TYPES.LEAVE_REQUEST_CANCELLED,
+]);
+
+const LEAVE_REQUESTER_NOTIFICATION_TYPES = new Set<string>([
+  NOTIFICATION_TYPES.LEAVE_REQUEST_APPROVED,
+  NOTIFICATION_TYPES.LEAVE_REQUEST_REJECTED,
+]);
 
 const TASK_NOTIFICATION_TYPES = new Set<string>([
   NOTIFICATION_TYPES.TASK_ASSIGNED,
@@ -242,6 +309,15 @@ export function notificationLink(
   const rawProjectId = item.projectId ?? payload['projectId'];
   const rawEntityId = item.entityId;
   const rawPayloadTaskId = payload['taskId'];
+  const rawLeaveRequestId = payload['leaveRequestId'];
+
+  if (
+    rawLeaveRequestId !== undefined &&
+    rawLeaveRequestId !== null &&
+    !isValidUuid(rawLeaveRequestId)
+  ) {
+    return null;
+  }
 
   // If a projectId value is provided at all, it must be a valid UUID
   if (
@@ -302,6 +378,24 @@ export function notificationLink(
       return `/projects/${resolvedProjectId}`;
     }
     return null;
+  }
+
+  if (LEAVE_APPROVER_NOTIFICATION_TYPES.has(item.type)) {
+    const leaveReqId = entityId ?? (isValidUuid(rawLeaveRequestId) ? rawLeaveRequestId : null);
+    if (!leaveReqId) return null;
+    if (role === 'system_admin' || role === 'hr_admin') {
+      return '/admin/leave-approvals';
+    }
+    return '/employee/leave-approvals';
+  }
+
+  if (LEAVE_REQUESTER_NOTIFICATION_TYPES.has(item.type)) {
+    const leaveReqId = entityId ?? (isValidUuid(rawLeaveRequestId) ? rawLeaveRequestId : null);
+    if (!leaveReqId) return null;
+    if (role === 'system_admin' || role === 'hr_admin') {
+      return '/admin/leave';
+    }
+    return '/employee/leave';
   }
 
   return null;

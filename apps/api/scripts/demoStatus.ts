@@ -45,6 +45,7 @@ async function main() {
       demoWorkLogDayIds,
       demoLeaveTypeIds,
       demoHolidayIds,
+      demoLeaveRequestIds,
     } = await findDemoRecordIds(prisma);
 
     const counts: Record<string, number> = {
@@ -56,6 +57,7 @@ async function main() {
       WorkLogDay: demoWorkLogDayIds.length,
       LeaveType: demoLeaveTypeIds.length,
       Holiday: demoHolidayIds.length,
+      LeaveRequest: demoLeaveRequestIds.length,
     };
 
     counts['AvailabilityStatus'] = await prisma.availabilityStatus.count({

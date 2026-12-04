@@ -112,6 +112,9 @@ describe('notificationsHelpers', () => {
             taskTitle: 'Fix login redirect',
             projectName: 'IMAC Core',
             toStatus: 'in_progress',
+            leaveTypeCode: 'ANNUAL',
+            startDate: '2026-12-10',
+            endDate: '2026-12-11',
           },
         });
         const text = notificationText(item, mockT);
@@ -153,6 +156,26 @@ describe('notificationsHelpers', () => {
         type: NOTIFICATION_TYPES.WORK_LOG_REMINDER,
         payload: {},
         expected: 'Reminder: please submit your daily work log',
+      },
+      {
+        type: NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
+        payload: { leaveTypeCode: 'ANNUAL', startDate: '2026-12-10', endDate: '2026-12-11' },
+        expected: 'New ANNUAL leave request submitted (2026-12-10 – 2026-12-11)',
+      },
+      {
+        type: NOTIFICATION_TYPES.LEAVE_REQUEST_APPROVED,
+        payload: { leaveTypeCode: 'SICK', startDate: '2026-12-10', endDate: '2026-12-10' },
+        expected: 'Your SICK leave request (2026-12-10) was approved',
+      },
+      {
+        type: NOTIFICATION_TYPES.LEAVE_REQUEST_REJECTED,
+        payload: { leaveTypeCode: 'ANNUAL', startDate: '2026-12-10', endDate: '2026-12-12' },
+        expected: 'Your ANNUAL leave request (2026-12-10 – 2026-12-12) was rejected',
+      },
+      {
+        type: NOTIFICATION_TYPES.LEAVE_REQUEST_CANCELLED,
+        payload: { leaveTypeCode: 'ANNUAL', startDate: '2026-12-15', endDate: '2026-12-15' },
+        expected: 'A ANNUAL leave request (2026-12-15) was cancelled',
       },
       {
         type: 'some.unknown.future.type',
@@ -251,6 +274,50 @@ describe('notificationsHelpers', () => {
         }),
         role: 'employee',
         expected: null,
+      },
+      {
+        name: 'leave_request.submitted for hr_admin -> /admin/leave-approvals',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
+          entityType: 'LeaveRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'hr_admin',
+        expected: '/admin/leave-approvals',
+      },
+      {
+        name: 'leave_request.submitted for project_manager -> /employee/leave-approvals',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
+          entityType: 'LeaveRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'project_manager',
+        expected: '/employee/leave-approvals',
+      },
+      {
+        name: 'leave_request.approved for employee -> /employee/leave',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.LEAVE_REQUEST_APPROVED,
+          entityType: 'LeaveRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'employee',
+        expected: '/employee/leave',
+      },
+      {
+        name: 'leave_request.rejected for system_admin -> /admin/leave',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.LEAVE_REQUEST_REJECTED,
+          entityType: 'LeaveRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'system_admin',
+        expected: '/admin/leave',
       },
       {
         name: 'unknown type -> null (no link)',

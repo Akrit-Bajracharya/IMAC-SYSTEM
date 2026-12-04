@@ -52,21 +52,43 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/admin/work-log');
       matchConcreteRoute('/admin/work-log/history');
       matchConcreteRoute('/admin/work-log/export');
+      matchConcreteRoute('/admin/leave');
+      matchConcreteRoute('/admin/leave-approvals');
       matchConcreteRoute('/admin/leave-policies');
       matchConcreteRoute('/admin/settings');
       matchConcreteRoute('/admin/audit-log');
       matchConcreteRoute('/admin/notifications');
     });
 
-    it('resolves Daily Log, History, Export and Notifications links under Employee', () => {
+    it('resolves Daily Log, History, Export, Leave, Leave Approvals and Notifications links under Employee', () => {
       matchConcreteRoute('/employee/work-log');
       matchConcreteRoute('/employee/work-log/history');
       matchConcreteRoute('/employee/work-log/export');
+      matchConcreteRoute('/employee/leave');
+      matchConcreteRoute('/employee/leave-approvals');
       matchConcreteRoute('/employee/notifications');
     });
 
-    it('resolves top-level /notifications redirect', () => {
+    it('resolves top-level /notifications, /leave, and /leave-approvals redirects', () => {
       matchConcreteRoute('/notifications');
+      matchConcreteRoute('/leave');
+      matchConcreteRoute('/leave-approvals');
+    });
+
+    it('hides leave and leave-approvals sidebar items for viewer, and shows them for employee and project_manager (Amendments D & H)', () => {
+      const viewerNav = getEmployeeNavItems('viewer');
+      expect(viewerNav.find((i) => i.to === '/employee/leave')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(false);
+
+      for (const role of ['employee', 'project_manager'] as const) {
+        const nav = getEmployeeNavItems(role);
+        expect(nav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
+        expect(nav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(true);
+      }
+
+      const adminNav = getAdminNavItems(true);
+      expect(adminNav.find((i) => i.to === '/admin/leave')?.visible).toBe(true);
+      expect(adminNav.find((i) => i.to === '/admin/leave-approvals')?.visible).toBe(true);
     });
   });
 

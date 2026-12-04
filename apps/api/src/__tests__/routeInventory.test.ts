@@ -481,6 +481,13 @@ describe('Step 10d: Route Inventory Test Suite', () => {
       { method: 'post', path: '/api/admin/leave/balances/adjust' },
       { method: 'get', path: '/api/leave/balances/my' },
       { method: 'get', path: '/api/leave/holidays' },
+      { method: 'get', path: '/api/leave/types' },
+      { method: 'get', path: '/api/leave/requests/my' },
+      { method: 'post', path: '/api/leave/requests' },
+      { method: 'post', path: `/api/leave/requests/${validProjectId}/cancel` },
+      { method: 'get', path: '/api/leave/requests/approvals' },
+      { method: 'post', path: `/api/leave/requests/${validProjectId}/approve` },
+      { method: 'post', path: `/api/leave/requests/${validProjectId}/reject` },
     ];
 
     for (const route of leaveRoutes) {

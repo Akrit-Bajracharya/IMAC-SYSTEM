@@ -344,6 +344,33 @@ describe('Permissions - can() policy matrix', () => {
     });
   });
 
+  describe('leave request permissions across all 5 system roles (Step 14)', () => {
+    const leaveRequestActions: Action[] = [
+      'leaveType:readActive',
+      'leaveRequest:readOwn',
+      'leaveRequest:create',
+      'leaveRequest:cancelOwn',
+      'leaveRequest:readApprovals',
+      'leaveRequest:decide',
+    ];
+
+    it('grants leave request actions to system_admin, hr_admin, project_manager, and employee', () => {
+      for (const role of ['system_admin', 'hr_admin', 'project_manager', 'employee'] as const) {
+        const u = createUserWithRole(role);
+        for (const action of leaveRequestActions) {
+          expect(can(u, action), `${role} must have ${action}`).toBe(true);
+        }
+      }
+    });
+
+    it('denies ALL leave request actions to viewer (Amendment D)', () => {
+      const viewer = createUserWithRole('viewer');
+      for (const action of leaveRequestActions) {
+        expect(can(viewer, action), `viewer must NOT have ${action}`).toBe(false);
+      }
+    });
+  });
+
   describe('unrecognized action fallback', () => {
     const admin = createUserWithRole('system_admin');
 

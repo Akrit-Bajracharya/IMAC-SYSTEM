@@ -15,6 +15,8 @@ import { WorkRolesPage } from '../pages/admin/WorkRolesPage.js';
 import { EmployeeWorkRolesPage } from '../pages/admin/EmployeeWorkRolesPage.js';
 import { WorkLogSettingsPage } from '../pages/admin/WorkLogSettingsPage.js';
 import { LeavePoliciesPage } from '../pages/admin/LeavePoliciesPage.js';
+import { MyLeavePage } from '../pages/leave/MyLeavePage.js';
+import { LeaveApprovalsPage } from '../pages/leave/LeaveApprovalsPage.js';
 import { AuditLogPage } from '../pages/admin/AuditLogPage.js';
 import { NotificationsPage } from '../pages/notifications/NotificationsPage.js';
 import { getNotificationsRedirectPath } from '../lib/notificationsHelpers.js';
@@ -91,6 +93,17 @@ function NotificationsRedirect() {
   return <Navigate to={getNotificationsRedirectPath(user.systemRole)} replace />;
 }
 
+function LeaveRedirect({ subpath = '' }: { subpath?: string }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <Spinner />;
+  if (!user) return <Navigate to="/login" replace />;
+  const base = ['system_admin', 'hr_admin'].includes(user.systemRole)
+    ? '/admin'
+    : '/employee';
+  const target = subpath ? `${base}/${subpath}` : `${base}/leave`;
+  return <Navigate to={target} replace />;
+}
+
 export const routes: RouteObject[] = [
   {
     path: '/login',
@@ -144,6 +157,14 @@ export const routes: RouteObject[] = [
       {
         path: 'notifications',
         element: <NotificationsRedirect />,
+      },
+      {
+        path: 'leave',
+        element: <LeaveRedirect />,
+      },
+      {
+        path: 'leave-approvals',
+        element: <LeaveRedirect subpath="leave-approvals" />,
       },
       {
         path: 'admin',
@@ -201,6 +222,14 @@ export const routes: RouteObject[] = [
               {
                 path: 'work-log/export',
                 element: <WorkLogExportPage />,
+              },
+              {
+                path: 'leave',
+                element: <MyLeavePage />,
+              },
+              {
+                path: 'leave-approvals',
+                element: <LeaveApprovalsPage />,
               },
               {
                 path: 'leave-policies',
@@ -280,6 +309,14 @@ export const routes: RouteObject[] = [
               {
                 path: 'work-log/export',
                 element: <WorkLogExportPage />,
+              },
+              {
+                path: 'leave',
+                element: <MyLeavePage />,
+              },
+              {
+                path: 'leave-approvals',
+                element: <LeaveApprovalsPage />,
               },
               {
                 path: 'notifications',

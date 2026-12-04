@@ -22,6 +22,10 @@ export const NOTIFICATION_PAYLOAD_ALLOW_LIST = new Set<string>([
   'priority',
   'roleName',
   'date',
+  'leaveRequestId',
+  'leaveTypeCode',
+  'startDate',
+  'endDate',
 ]);
 
 /**

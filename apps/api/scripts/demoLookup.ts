@@ -15,6 +15,7 @@ export interface DemoRecordIds {
   demoWorkLogDayIds: string[];
   demoLeaveTypeIds: string[];
   demoHolidayIds: string[];
+  demoLeaveRequestIds: string[];
 }
 
 export interface DemoLookupClient {
@@ -40,6 +41,9 @@ export interface DemoLookupClient {
     findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
   };
   holiday?: {
+    findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
+  };
+  leaveRequest?: {
     findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
   };
 }
@@ -117,6 +121,20 @@ export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoR
     : [];
   const demoHolidayIds = demoHolidays.map((h) => h.id);
 
+  const demoLeaveRequests = client.leaveRequest
+    ? await client.leaveRequest.findMany({
+        where: {
+          OR: [
+            { employeeProfileId: { in: demoProfileIds } },
+            { leaveTypeId: { in: demoLeaveTypeIds } },
+            { decidedByUserId: { in: demoUserIds } },
+          ],
+        },
+        select: { id: true },
+      })
+    : [];
+  const demoLeaveRequestIds = demoLeaveRequests.map((lr) => lr.id);
+
   return {
     demoUserIds,
     demoProfileIds,
@@ -126,5 +144,6 @@ export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoR
     demoWorkLogDayIds,
     demoLeaveTypeIds,
     demoHolidayIds,
+    demoLeaveRequestIds,
   };
 }

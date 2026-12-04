@@ -31,6 +31,7 @@ export const ADMIN_ONLY_ENTITY_TYPES = [
   'LeaveType',
   'LeaveBalance',
   'Holiday',
+  'LeaveRequest',
 ] as const;
 
 export const ALL_KNOWN_ENTITY_TYPES = [
@@ -94,6 +95,10 @@ export const ADMIN_ONLY_ACTIONS = [
   'holiday.deleted',
   'leave_balance.allocated',
   'leave_balance.adjusted',
+  'leave_request.submitted',
+  'leave_request.approved',
+  'leave_request.rejected',
+  'leave_request.cancelled',
 ] as const;
 
 export const ALL_KNOWN_ACTIONS = [
@@ -164,6 +169,12 @@ export const SYSTEM_ADMIN_ALLOW_LIST = new Set([
   'delta',
   'remaining',
   'adjustmentReason',
+  'endDate',
+  'startHalf',
+  'endHalf',
+  'days',
+  'decidedByUserId',
+  'decidedAt',
 ]);
 
 export const PROJECT_MANAGER_ALLOW_LIST = new Set([

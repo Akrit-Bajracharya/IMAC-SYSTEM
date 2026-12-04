@@ -44,6 +44,7 @@ model User {
   projectMessages     ProjectMessage[]     @relation("ProjectMessageAuthor")
   timeLogs            TimeLog[]            @relation("TimeLogUser")
   notifications       Notification[]
+  decidedLeaveRequests LeaveRequest[]      @relation("LeaveRequestDecider")
 }
 
 model EmployeeProfile {
@@ -63,6 +64,7 @@ model EmployeeProfile {
   workRoles          EmployeeWorkRole[]
   workLogDays        WorkLogDay[]
   leaveBalances      LeaveBalance[]
+  leaveRequests      LeaveRequest[]
 }
 
 model WorkRole {
@@ -399,6 +401,7 @@ model LeaveType {
   updatedAt                 DateTime         @updatedAt
 
   balances                  LeaveBalance[]
+  leaveRequests             LeaveRequest[]
 }
 
 model LeaveBalance {
@@ -429,5 +432,41 @@ model Holiday {
 
   @@unique([date, name])
   @@index([date])
+}
+
+// ── Leave Requests & Approval (Step 14) ───────────────────────────────────────
+
+enum LeaveRequestStatus {
+  pending
+  approved
+  rejected
+  cancelled
+}
+
+model LeaveRequest {
+  id                String             @id @default(uuid())
+  employeeProfileId String
+  employeeProfile   EmployeeProfile    @relation(fields: [employeeProfileId], references: [id], onDelete: Cascade)
+  leaveTypeId       String
+  leaveType         LeaveType          @relation(fields: [leaveTypeId], references: [id], onDelete: Restrict)
+  startDate         DateTime           @db.Date
+  endDate           DateTime           @db.Date
+  startHalf         Boolean            @default(false)
+  endHalf           Boolean            @default(false)
+  days              Decimal            @db.Decimal(6, 2)
+  reason            String
+  status            LeaveRequestStatus @default(pending)
+  decidedByUserId   String?
+  decidedByUser     User?              @relation("LeaveRequestDecider", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+  decidedAt         DateTime?
+  decisionNote      String?
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+
+  @@index([employeeProfileId, status])
+  @@index([employeeProfileId, startDate, endDate])
+  @@index([status, createdAt])
+  @@index([leaveTypeId])
+  @@index([decidedByUserId])
 }
 

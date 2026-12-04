@@ -4,6 +4,8 @@ import type {
   Holiday,
   LeaveAccrualMode,
   LeaveBalance,
+  LeaveRequestItem,
+  LeaveRequestStatus,
   LeaveType,
 } from '../types/index.js';
 
@@ -138,4 +140,81 @@ export async function fetchPublicHolidays(
     year !== undefined ? { params: { year } } : undefined
   );
   return res.data;
+}
+
+export interface CreateLeaveRequestPayload {
+  leaveTypeId: string;
+  startDate: string;
+  endDate: string;
+  startHalf: boolean;
+  endHalf: boolean;
+  reason: string;
+}
+
+export interface MyLeaveRequestsResponse {
+  hasProfile: boolean;
+  hasEligibleApprover: boolean;
+  workingDaysPerWeek: number | null;
+  items: LeaveRequestItem[];
+}
+
+export async function fetchActiveLeaveTypes(): Promise<LeaveType[]> {
+  const res = await apiClient.get<{ items: LeaveType[] }>('/leave/types');
+  return res.data.items;
+}
+
+export async function fetchMyLeaveRequests(params?: {
+  status?: LeaveRequestStatus;
+  year?: number;
+}): Promise<MyLeaveRequestsResponse> {
+  const res = await apiClient.get<MyLeaveRequestsResponse>('/leave/requests/my', {
+    params,
+  });
+  return res.data;
+}
+
+export async function createLeaveRequest(
+  data: CreateLeaveRequestPayload
+): Promise<LeaveRequestItem> {
+  const res = await apiClient.post<{ request: LeaveRequestItem }>('/leave/requests', data);
+  return res.data.request;
+}
+
+export async function cancelLeaveRequest(id: string): Promise<LeaveRequestItem> {
+  const res = await apiClient.post<{ request: LeaveRequestItem }>(
+    `/leave/requests/${id}/cancel`
+  );
+  return res.data.request;
+}
+
+export async function fetchLeaveApprovals(
+  status: LeaveRequestStatus | 'all' = 'pending'
+): Promise<LeaveRequestItem[]> {
+  const res = await apiClient.get<{ items: LeaveRequestItem[] }>(
+    '/leave/requests/approvals',
+    { params: { status } }
+  );
+  return res.data.items;
+}
+
+export async function approveLeaveRequest(
+  id: string,
+  decisionNote?: string | null
+): Promise<LeaveRequestItem> {
+  const res = await apiClient.post<{ request: LeaveRequestItem }>(
+    `/leave/requests/${id}/approve`,
+    decisionNote && decisionNote.trim().length > 0 ? { decisionNote: decisionNote.trim() } : {}
+  );
+  return res.data.request;
+}
+
+export async function rejectLeaveRequest(
+  id: string,
+  decisionNote: string
+): Promise<LeaveRequestItem> {
+  const res = await apiClient.post<{ request: LeaveRequestItem }>(
+    `/leave/requests/${id}/reject`,
+    { decisionNote: decisionNote.trim() }
+  );
+  return res.data.request;
 }

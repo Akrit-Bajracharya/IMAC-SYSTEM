@@ -156,6 +156,7 @@ describe('Step 17c: Notification Triggers & Constants Sync (Mock-Based)', () => 
         path.resolve(__dirname, '../routes/tasks.ts'),
         path.resolve(__dirname, '../routes/messages.ts'),
         path.resolve(__dirname, '../routes/projects.ts'),
+        path.resolve(__dirname, '../routes/leave.ts'),
       ];
 
       const usedKeys = new Set<string>();
