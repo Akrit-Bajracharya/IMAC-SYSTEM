@@ -48,6 +48,7 @@ async function main() {
       demoLeaveTypeIds,
       demoHolidayIds,
       demoLeaveRequestIds,
+      demoOvertimeRequestIds,
     } = await findDemoRecordIds(prisma);
 
     console.log('Executing demo removal in strict child-to-parent reverse order inside transaction...');
@@ -74,6 +75,12 @@ async function main() {
           where: { id: { in: demoWorkLogDayIds } },
         });
         deletionCounts['WorkLogDay'] = delWorkLogDays.count;
+
+        // 20. OvertimeRequest (child of EmployeeProfile, User)
+        const delOvertimeRequests = await tx.overtimeRequest.deleteMany({
+          where: { id: { in: demoOvertimeRequestIds } },
+        });
+        deletionCounts['OvertimeRequest'] = delOvertimeRequests.count;
 
         // 2a. LeaveRequest (child of EmployeeProfile, LeaveType, User)
         const delLeaveRequests = await tx.leaveRequest.deleteMany({

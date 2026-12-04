@@ -499,4 +499,25 @@ describe('Step 10d: Route Inventory Test Suite', () => {
       });
     }
   });
+
+  describe('Overtime Request Route Inventory & Security Guards (Step 15)', () => {
+    const overtimeRoutes: Array<{ method: 'get' | 'post'; path: string }> = [
+      { method: 'get', path: '/api/overtime/policy' },
+      { method: 'get', path: '/api/overtime/requests/my' },
+      { method: 'post', path: '/api/overtime/requests' },
+      { method: 'get', path: '/api/overtime/requests/approvals' },
+      { method: 'post', path: `/api/overtime/requests/${validProjectId}/approve` },
+      { method: 'post', path: `/api/overtime/requests/${validProjectId}/reject` },
+      { method: 'post', path: `/api/overtime/requests/${validProjectId}/cancel` },
+    ];
+
+    for (const route of overtimeRoutes) {
+      it(`returns 401 for unauthenticated ${route.method.toUpperCase()} ${route.path}`, async () => {
+        const req = (request(app) as any)[route.method](route.path);
+        const res = await req.send({});
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('unauthenticated');
+      });
+    }
+  });
 });

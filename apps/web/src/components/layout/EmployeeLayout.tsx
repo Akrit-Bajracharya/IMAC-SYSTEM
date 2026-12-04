@@ -8,6 +8,7 @@ import {
   Calendar,
   FileSpreadsheet,
   Clock,
+  CheckSquare,
   LogOut,
   CalendarCheck,
   CalendarDays,
@@ -84,10 +85,17 @@ export function EmployeeLayout() {
     },
     {
       to: '/employee/overtime',
-      label: t('nav.overtime'),
+      label: t('nav.myOvertime'),
       icon: Clock,
+      end: true,
+      visible: !isViewer,
+    },
+    {
+      to: '/employee/overtime-approvals',
+      label: t('nav.overtimeApprovals'),
+      icon: CheckSquare,
       end: false,
-      visible: false, // Phase 5 Overtime
+      visible: !isViewer,
     },
   ];
 
@@ -188,5 +196,7 @@ export const getEmployeeNavItems = (systemRole = 'employee') => {
     { to: '/employee/notifications', end: false, visible: true },
     { to: '/employee/leave', end: true, visible: !isViewer },
     { to: '/employee/leave-approvals', end: false, visible: !isViewer },
+    { to: '/employee/overtime', end: true, visible: !isViewer },
+    { to: '/employee/overtime-approvals', end: false, visible: !isViewer },
   ];
 };

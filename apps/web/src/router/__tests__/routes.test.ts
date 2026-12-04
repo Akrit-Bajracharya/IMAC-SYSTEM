@@ -55,6 +55,8 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/admin/leave');
       matchConcreteRoute('/admin/leave-approvals');
       matchConcreteRoute('/admin/leave-policies');
+      matchConcreteRoute('/admin/overtime');
+      matchConcreteRoute('/admin/overtime-approvals');
       matchConcreteRoute('/admin/settings');
       matchConcreteRoute('/admin/audit-log');
       matchConcreteRoute('/admin/notifications');
@@ -66,29 +68,39 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/employee/work-log/export');
       matchConcreteRoute('/employee/leave');
       matchConcreteRoute('/employee/leave-approvals');
+      matchConcreteRoute('/employee/overtime');
+      matchConcreteRoute('/employee/overtime-approvals');
       matchConcreteRoute('/employee/notifications');
     });
 
-    it('resolves top-level /notifications, /leave, and /leave-approvals redirects', () => {
+    it('resolves top-level /notifications, /leave, /leave-approvals, /overtime, and /overtime-approvals redirects', () => {
       matchConcreteRoute('/notifications');
       matchConcreteRoute('/leave');
       matchConcreteRoute('/leave-approvals');
+      matchConcreteRoute('/overtime');
+      matchConcreteRoute('/overtime-approvals');
     });
 
-    it('hides leave and leave-approvals sidebar items for viewer, and shows them for employee and project_manager (Amendments D & H)', () => {
+    it('hides leave and overtime sidebar items for viewer, and shows them for employee, project_manager, and admin', () => {
       const viewerNav = getEmployeeNavItems('viewer');
       expect(viewerNav.find((i) => i.to === '/employee/leave')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/overtime')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(false);
 
       for (const role of ['employee', 'project_manager'] as const) {
         const nav = getEmployeeNavItems(role);
         expect(nav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
         expect(nav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(true);
+        expect(nav.find((i) => i.to === '/employee/overtime')?.visible).toBe(true);
+        expect(nav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(true);
       }
 
       const adminNav = getAdminNavItems(true);
       expect(adminNav.find((i) => i.to === '/admin/leave')?.visible).toBe(true);
       expect(adminNav.find((i) => i.to === '/admin/leave-approvals')?.visible).toBe(true);
+      expect(adminNav.find((i) => i.to === '/admin/overtime')?.visible).toBe(true);
+      expect(adminNav.find((i) => i.to === '/admin/overtime-approvals')?.visible).toBe(true);
     });
   });
 

@@ -25,6 +25,7 @@ import {
   DEMO_WORK_ROLES,
   getDemoHolidays,
   getDemoLeaveRequests,
+  getDemoOvertimeRequests,
   getDemoProjects,
   getDemoWorkLogs,
 } from './demoDataDefs.js';
@@ -604,6 +605,31 @@ async function main() {
               },
             });
           }
+        }
+
+        // 7. Create Sample Overtime Requests (works with zero overtime.* SystemSetting rows)
+        for (const otDef of getDemoOvertimeRequests(ktmTodayStr)) {
+          const profileId = profileMap.get(otDef.username);
+          if (!profileId) continue;
+
+          const decidedByUserId = otDef.decidedByUsername
+            ? userMap.get(otDef.decidedByUsername) ?? null
+            : null;
+
+          const otReq = await tx.overtimeRequest.create({
+            data: {
+              employeeProfileId: profileId,
+              workDate: parseCalendarDateUtc(otDef.workDateStr),
+              hours: otDef.hours,
+              compensation: otDef.compensation,
+              reason: otDef.reason,
+              status: otDef.status,
+              decidedByUserId,
+              decidedAt: decidedByUserId ? new Date() : null,
+              decisionNote: otDef.decisionNote ?? null,
+            },
+          });
+          recordId('OvertimeRequest', otReq.id);
         }
       },
       {

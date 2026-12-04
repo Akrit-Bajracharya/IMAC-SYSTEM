@@ -26,6 +26,10 @@ export const NOTIFICATION_PAYLOAD_ALLOW_LIST = new Set<string>([
   'leaveTypeCode',
   'startDate',
   'endDate',
+  'overtimeRequestId',
+  'workDate',
+  'hours',
+  'compensation',
 ]);
 
 /**

@@ -22,6 +22,7 @@ import { notificationsRouter } from './routes/notifications.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { adminLeaveRouter } from './routes/admin/leave.js';
 import { leaveRouter } from './routes/leave.js';
+import { overtimeRouter } from './routes/overtime.js';
 
 export interface AppOptions {
   /** Disable CSRF protection entirely (use only in automated tests). */
@@ -157,6 +158,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/work-roles', workRolesRouter);
   app.use('/api/work-logs', csrfMiddleware, workLogsRouter);
   app.use('/api/leave', csrfMiddleware, leaveRouter);
+  app.use('/api/overtime', csrfMiddleware, overtimeRouter);
   app.use('/api/employees', employeesRouter);
   app.use('/api/directory', employeesRouter);
   app.use('/api/projects', csrfMiddleware, projectsRouter);

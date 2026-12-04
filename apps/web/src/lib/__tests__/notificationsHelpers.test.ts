@@ -115,6 +115,9 @@ describe('notificationsHelpers', () => {
             leaveTypeCode: 'ANNUAL',
             startDate: '2026-12-10',
             endDate: '2026-12-11',
+            workDate: '2026-12-10',
+            hours: 2,
+            compensation: 'paid',
           },
         });
         const text = notificationText(item, mockT);
@@ -176,6 +179,26 @@ describe('notificationsHelpers', () => {
         type: NOTIFICATION_TYPES.LEAVE_REQUEST_CANCELLED,
         payload: { leaveTypeCode: 'ANNUAL', startDate: '2026-12-15', endDate: '2026-12-15' },
         expected: 'A ANNUAL leave request (2026-12-15) was cancelled',
+      },
+      {
+        type: NOTIFICATION_TYPES.OVERTIME_REQUEST_SUBMITTED,
+        payload: { workDate: '2026-12-10', hours: 2.5, compensation: 'paid' },
+        expected: 'New overtime request submitted (2.5h on 2026-12-10)',
+      },
+      {
+        type: NOTIFICATION_TYPES.OVERTIME_REQUEST_APPROVED,
+        payload: { workDate: '2026-12-10', hours: 2, compensation: 'compensatory' },
+        expected: 'Your overtime request (2h on 2026-12-10) was approved',
+      },
+      {
+        type: NOTIFICATION_TYPES.OVERTIME_REQUEST_REJECTED,
+        payload: { workDate: '2026-12-10', hours: 3, compensation: 'paid' },
+        expected: 'Your overtime request (3h on 2026-12-10) was rejected',
+      },
+      {
+        type: NOTIFICATION_TYPES.OVERTIME_REQUEST_CANCELLED,
+        payload: { workDate: '2026-12-15', hours: 1.5, compensation: 'paid' },
+        expected: 'An overtime request (1.5h on 2026-12-15) was cancelled',
       },
       {
         type: 'some.unknown.future.type',
@@ -318,6 +341,50 @@ describe('notificationsHelpers', () => {
         }),
         role: 'system_admin',
         expected: '/admin/leave',
+      },
+      {
+        name: 'overtime_request.submitted for hr_admin -> /admin/overtime-approvals',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.OVERTIME_REQUEST_SUBMITTED,
+          entityType: 'OvertimeRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'hr_admin',
+        expected: '/admin/overtime-approvals',
+      },
+      {
+        name: 'overtime_request.submitted for project_manager -> /employee/overtime-approvals',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.OVERTIME_REQUEST_SUBMITTED,
+          entityType: 'OvertimeRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'project_manager',
+        expected: '/employee/overtime-approvals',
+      },
+      {
+        name: 'overtime_request.approved for employee -> /employee/overtime',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.OVERTIME_REQUEST_APPROVED,
+          entityType: 'OvertimeRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'employee',
+        expected: '/employee/overtime',
+      },
+      {
+        name: 'overtime_request.rejected for system_admin -> /admin/overtime',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.OVERTIME_REQUEST_REJECTED,
+          entityType: 'OvertimeRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'system_admin',
+        expected: '/admin/overtime',
       },
       {
         name: 'unknown type -> null (no link)',

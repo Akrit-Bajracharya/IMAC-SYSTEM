@@ -13,6 +13,10 @@ export const NOTIFICATION_TYPES = {
   LEAVE_REQUEST_APPROVED: 'leave_request.approved',
   LEAVE_REQUEST_REJECTED: 'leave_request.rejected',
   LEAVE_REQUEST_CANCELLED: 'leave_request.cancelled',
+  OVERTIME_REQUEST_SUBMITTED: 'overtime_request.submitted',
+  OVERTIME_REQUEST_APPROVED: 'overtime_request.approved',
+  OVERTIME_REQUEST_REJECTED: 'overtime_request.rejected',
+  OVERTIME_REQUEST_CANCELLED: 'overtime_request.cancelled',
 } as const;
 
 export type KnownNotificationType =

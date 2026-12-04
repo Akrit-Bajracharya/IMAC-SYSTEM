@@ -156,6 +156,12 @@ export function notificationText(item: NotificationItem, t: TranslateFn): string
         ? startDate
         : `${startDate} – ${endDate}`
       : startDate ?? endDate;
+  const otWorkDate = safePayloadStr(payload['workDate']);
+  const rawOtHours = payload['hours'];
+  const otHours =
+    typeof rawOtHours === 'number' && Number.isFinite(rawOtHours)
+      ? String(rawOtHours)
+      : safePayloadStr(rawOtHours);
 
   switch (item.type) {
     case NOTIFICATION_TYPES.TASK_ASSIGNED:
@@ -268,12 +274,70 @@ export function notificationText(item: NotificationItem, t: TranslateFn): string
         defaultValue: 'A leave request was cancelled',
       });
 
+    case NOTIFICATION_TYPES.OVERTIME_REQUEST_SUBMITTED:
+      if (otWorkDate && otHours) {
+        return t('notifications.types.overtimeRequestSubmitted', {
+          workDate: otWorkDate,
+          hours: otHours,
+          defaultValue: 'New overtime request submitted ({{hours}}h on {{workDate}})',
+        });
+      }
+      return t('notifications.types.overtimeRequestSubmittedGeneric', {
+        defaultValue: 'A new overtime request was submitted for approval',
+      });
+
+    case NOTIFICATION_TYPES.OVERTIME_REQUEST_APPROVED:
+      if (otWorkDate && otHours) {
+        return t('notifications.types.overtimeRequestApproved', {
+          workDate: otWorkDate,
+          hours: otHours,
+          defaultValue: 'Your overtime request ({{hours}}h on {{workDate}}) was approved',
+        });
+      }
+      return t('notifications.types.overtimeRequestApprovedGeneric', {
+        defaultValue: 'Your overtime request was approved',
+      });
+
+    case NOTIFICATION_TYPES.OVERTIME_REQUEST_REJECTED:
+      if (otWorkDate && otHours) {
+        return t('notifications.types.overtimeRequestRejected', {
+          workDate: otWorkDate,
+          hours: otHours,
+          defaultValue: 'Your overtime request ({{hours}}h on {{workDate}}) was rejected',
+        });
+      }
+      return t('notifications.types.overtimeRequestRejectedGeneric', {
+        defaultValue: 'Your overtime request was rejected',
+      });
+
+    case NOTIFICATION_TYPES.OVERTIME_REQUEST_CANCELLED:
+      if (otWorkDate && otHours) {
+        return t('notifications.types.overtimeRequestCancelled', {
+          workDate: otWorkDate,
+          hours: otHours,
+          defaultValue: 'An overtime request ({{hours}}h on {{workDate}}) was cancelled',
+        });
+      }
+      return t('notifications.types.overtimeRequestCancelledGeneric', {
+        defaultValue: 'An overtime request was cancelled',
+      });
+
     default:
       return t('notifications.types.fallback', {
         defaultValue: 'You have a new notification',
       });
   }
 }
+
+const OVERTIME_APPROVER_NOTIFICATION_TYPES = new Set<string>([
+  NOTIFICATION_TYPES.OVERTIME_REQUEST_SUBMITTED,
+  NOTIFICATION_TYPES.OVERTIME_REQUEST_CANCELLED,
+]);
+
+const OVERTIME_REQUESTER_NOTIFICATION_TYPES = new Set<string>([
+  NOTIFICATION_TYPES.OVERTIME_REQUEST_APPROVED,
+  NOTIFICATION_TYPES.OVERTIME_REQUEST_REJECTED,
+]);
 
 const LEAVE_APPROVER_NOTIFICATION_TYPES = new Set<string>([
   NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
@@ -310,11 +374,20 @@ export function notificationLink(
   const rawEntityId = item.entityId;
   const rawPayloadTaskId = payload['taskId'];
   const rawLeaveRequestId = payload['leaveRequestId'];
+  const rawOvertimeRequestId = payload['overtimeRequestId'];
 
   if (
     rawLeaveRequestId !== undefined &&
     rawLeaveRequestId !== null &&
     !isValidUuid(rawLeaveRequestId)
+  ) {
+    return null;
+  }
+
+  if (
+    rawOvertimeRequestId !== undefined &&
+    rawOvertimeRequestId !== null &&
+    !isValidUuid(rawOvertimeRequestId)
   ) {
     return null;
   }
@@ -396,6 +469,26 @@ export function notificationLink(
       return '/admin/leave';
     }
     return '/employee/leave';
+  }
+
+  if (OVERTIME_APPROVER_NOTIFICATION_TYPES.has(item.type)) {
+    const otReqId =
+      entityId ?? (isValidUuid(rawOvertimeRequestId) ? rawOvertimeRequestId : null);
+    if (!otReqId) return null;
+    if (role === 'system_admin' || role === 'hr_admin') {
+      return '/admin/overtime-approvals';
+    }
+    return '/employee/overtime-approvals';
+  }
+
+  if (OVERTIME_REQUESTER_NOTIFICATION_TYPES.has(item.type)) {
+    const otReqId =
+      entityId ?? (isValidUuid(rawOvertimeRequestId) ? rawOvertimeRequestId : null);
+    if (!otReqId) return null;
+    if (role === 'system_admin' || role === 'hr_admin') {
+      return '/admin/overtime';
+    }
+    return '/employee/overtime';
   }
 
   return null;

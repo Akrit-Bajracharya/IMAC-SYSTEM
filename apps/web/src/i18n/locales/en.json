@@ -56,6 +56,8 @@
     "leaveApprovals": "Leave Approvals",
     "leavePolicies": "Leave Policies",
     "overtime": "Overtime",
+    "myOvertime": "My Overtime",
+    "overtimeApprovals": "Overtime Approvals",
     "projects": "Projects",
     "notifications": "Notifications"
   },
@@ -522,13 +524,22 @@
       "editWindowTitle": "Employee Edit Window in Hours (worklog.editWindowHours)",
       "editWindowDesc": "The number of hours after submission during which an employee may still update or edit entries.",
       "editWindowPlaceholder": "e.g. 24",
+      "overtimeTitle": "Overtime Policy Limits (Placeholder Defaults Awaiting HR)",
+      "overtimeDesc": "Configure daily/weekly overtime hour caps (0.25h steps) and submission date bounds.",
+      "overtimeDailyMaxLabel": "Daily Maximum Hours (overtime.dailyMaxHours)",
+      "overtimeWeeklyMaxLabel": "Weekly Maximum Hours (overtime.weeklyMaxHours)",
+      "overtimeMaxDaysPastLabel": "Max Days Past (overtime.maxDaysPast)",
+      "overtimeMaxDaysAheadLabel": "Max Days Ahead (overtime.maxDaysAhead)",
       "saveSettings": "Save Policy Settings",
       "savingSettings": "Saving Settings...",
       "notifications": {
-        "saved": "Work log policy settings updated successfully."
+        "saved": "System policy settings updated successfully."
       },
       "errors": {
         "invalidEditWindow": "Edit window must be a positive whole number greater than 0.",
+        "invalidOvertimeHours": "Daily (0.25–24h) and weekly (0.25–168h) overtime limits must be in 0.25-hour steps.",
+        "weeklyBelowDaily": "Weekly maximum overtime hours cannot be less than daily maximum hours.",
+        "invalidOvertimeDays": "Overtime days back/ahead must be whole numbers between 0 and 366.",
         "saveFailed": "Failed to save settings. Please try again."
       }
     },
@@ -1248,6 +1259,14 @@
       "leaveRequestRejectedGeneric": "Your leave request was rejected",
       "leaveRequestCancelled": "A {{leaveTypeCode}} leave request ({{dates}}) was cancelled",
       "leaveRequestCancelledGeneric": "A leave request was cancelled",
+      "overtimeRequestSubmitted": "New overtime request submitted ({{hours}}h on {{workDate}})",
+      "overtimeRequestSubmittedGeneric": "A new overtime request was submitted for approval",
+      "overtimeRequestApproved": "Your overtime request ({{hours}}h on {{workDate}}) was approved",
+      "overtimeRequestApprovedGeneric": "Your overtime request was approved",
+      "overtimeRequestRejected": "Your overtime request ({{hours}}h on {{workDate}}) was rejected",
+      "overtimeRequestRejectedGeneric": "Your overtime request was rejected",
+      "overtimeRequestCancelled": "An overtime request ({{hours}}h on {{workDate}}) was cancelled",
+      "overtimeRequestCancelledGeneric": "An overtime request was cancelled",
       "fallback": "You have a new notification"
     },
     "errors": {
@@ -1361,6 +1380,90 @@
       "notFound": "Leave request or leave type was not found.",
       "validation": "Please check your leave request details and try again.",
       "generic": "Could not complete the leave request action. Please try again."
+    }
+  },
+  "overtime": {
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "compensation": {
+      "paid": "Paid",
+      "compensatory": "Compensatory"
+    },
+    "my": {
+      "title": "My Overtime",
+      "subtitle": "Submit overtime requests, view policy limits, and track approval status.",
+      "viewerTitle": "Overtime Requests Unavailable",
+      "viewerDesc": "Viewer accounts have read-only access and cannot submit or manage overtime requests.",
+      "noProfileTitle": "No Employee Profile Assigned",
+      "noProfileDesc": "Your account does not have an employee profile yet, so overtime requests cannot be submitted. Contact HR or a system administrator.",
+      "noApproverWarning": "No active manager or HR/system administrator is currently available to approve your request. You can still submit this request, and it will remain pending until an approver is configured.",
+      "compensationNotice": "Compensation type (Paid or Compensatory) is recorded for tracking only. Payroll calculations and compensatory leave balances are not generated in this step.",
+      "policyLimits": "Policy caps: max {{daily}}h/day, {{weekly}}h/week (Mon–Sun), window {{past}}d past to {{ahead}}d ahead.",
+      "formTitle": "Request Overtime",
+      "workDate": "Work Date",
+      "hours": "Hours (0.25 increments)",
+      "compensationLabel": "Compensation Type",
+      "reason": "Reason",
+      "reasonPlaceholder": "Describe the overtime work performed or planned (up to 500 characters)...",
+      "reasonHint": "{{count}}/500 characters",
+      "submit": "Submit Overtime Request",
+      "submitting": "Submitting...",
+      "submitSuccess": "Overtime request submitted successfully.",
+      "requestsTitle": "My Overtime Requests",
+      "requestsEmpty": "You have not submitted any overtime requests yet.",
+      "filterAll": "All",
+      "loggedComparison": "Logged: {{workLog}}h work log / {{timeLog}}h project time",
+      "cancelButton": "Cancel Request",
+      "cancelTitle": "Cancel Overtime Request",
+      "cancelPendingDesc": "Are you sure you want to cancel this pending overtime request?",
+      "cancelApprovedDesc": "Are you sure you want to cancel this approved upcoming overtime request?",
+      "cancelSuccess": "Overtime request cancelled.",
+      "decidedBy": "Decided by {{name}}",
+      "decisionNoteLabel": "Decision note",
+      "loadMore": "Load More"
+    },
+    "approvals": {
+      "title": "Overtime Approvals",
+      "subtitle": "Review and decide overtime requests from your team.",
+      "filterLabel": "Status",
+      "allStatuses": "All Statuses",
+      "emptyPending": "No pending overtime requests awaiting your approval.",
+      "emptyFiltered": "No overtime requests match the selected status filter.",
+      "approve": "Approve",
+      "reject": "Reject",
+      "ownRequestNote": "Own request (cannot self-approve)",
+      "approveDialogTitle": "Approve Overtime Request",
+      "approveDialogDesc": "Approve {{hours}}h of {{compensation}} overtime on {{workDate}}?",
+      "rejectDialogTitle": "Reject Overtime Request",
+      "rejectDialogDesc": "Please provide a clear reason for rejecting this overtime request (required, up to 200 characters).",
+      "decisionNote": "Decision Note",
+      "decisionNoteOptional": "Decision Note (Optional)",
+      "decisionNotePlaceholder": "Add an optional note (up to 200 characters)...",
+      "rejectNotePlaceholder": "Explain why this request is rejected (up to 200 characters)...",
+      "rejectNoteRequired": "A rejection note is required.",
+      "approveSuccess": "Overtime request approved.",
+      "rejectSuccess": "Overtime request rejected.",
+      "confirmApprove": "Confirm Approval",
+      "confirmReject": "Confirm Rejection"
+    },
+    "errors": {
+      "onApprovedLeave": "Overtime cannot be requested for a date covered by approved leave.",
+      "duplicateDate": "An active pending or approved overtime request already exists for this date.",
+      "dailyLimitExceeded": "Requested hours exceed the configured daily overtime maximum.",
+      "weeklyLimitExceeded": "Total pending and approved hours for this week exceed the weekly overtime maximum.",
+      "dateOutOfRange": "Work date is outside the allowed submission window.",
+      "noProfile": "An employee profile is required to submit an overtime request.",
+      "selfApproval": "You cannot approve or reject your own overtime request.",
+      "cannotCancelStarted": "Approved overtime for today or a past date cannot be cancelled.",
+      "conflict": "This overtime request was already updated. Please refresh and try again.",
+      "forbidden": "You do not have permission to perform this overtime action.",
+      "notFound": "Overtime request was not found.",
+      "validation": "Please check your overtime request details and try again.",
+      "generic": "Could not complete the overtime request action. Please try again."
     }
   }
 }

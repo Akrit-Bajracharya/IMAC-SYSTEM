@@ -459,6 +459,7 @@ export function validateDependencyGraph(
 export const DEMO_DELETION_ORDER = [
   'WorkLogEntry',
   'WorkLogDay',
+  'OvertimeRequest',
   'LeaveRequest',
   'LeaveBalance',
   'LeaveType',
@@ -483,6 +484,8 @@ export const DEMO_DELETION_ORDER = [
 ] as const;
 
 export const PARENT_CHILD_RELATIONS: Array<{ child: string; parent: string }> = [
+  { child: 'OvertimeRequest', parent: 'EmployeeProfile' },
+  { child: 'OvertimeRequest', parent: 'User' },
   { child: 'LeaveRequest', parent: 'EmployeeProfile' },
   { child: 'LeaveRequest', parent: 'LeaveType' },
   { child: 'LeaveRequest', parent: 'User' },

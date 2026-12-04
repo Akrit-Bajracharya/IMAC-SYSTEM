@@ -371,6 +371,32 @@ describe('Permissions - can() policy matrix', () => {
     });
   });
 
+  describe('overtime request permissions across all 5 system roles (Step 15)', () => {
+    const overtimeActions: Action[] = [
+      'overtime:readOwn',
+      'overtime:create',
+      'overtime:cancelOwn',
+      'overtime:readApprovals',
+      'overtime:decide',
+    ];
+
+    it('grants overtime actions to system_admin, hr_admin, project_manager, and employee', () => {
+      for (const role of ['system_admin', 'hr_admin', 'project_manager', 'employee'] as const) {
+        const u = createUserWithRole(role);
+        for (const action of overtimeActions) {
+          expect(can(u, action), `${role} must have ${action}`).toBe(true);
+        }
+      }
+    });
+
+    it('denies ALL overtime actions to viewer', () => {
+      const viewer = createUserWithRole('viewer');
+      for (const action of overtimeActions) {
+        expect(can(viewer, action), `viewer must NOT have ${action}`).toBe(false);
+      }
+    });
+  });
+
   describe('unrecognized action fallback', () => {
     const admin = createUserWithRole('system_admin');
 

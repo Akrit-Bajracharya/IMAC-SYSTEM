@@ -17,6 +17,8 @@ import { WorkLogSettingsPage } from '../pages/admin/WorkLogSettingsPage.js';
 import { LeavePoliciesPage } from '../pages/admin/LeavePoliciesPage.js';
 import { MyLeavePage } from '../pages/leave/MyLeavePage.js';
 import { LeaveApprovalsPage } from '../pages/leave/LeaveApprovalsPage.js';
+import { MyOvertimePage } from '../pages/overtime/MyOvertimePage.js';
+import { OvertimeApprovalsPage } from '../pages/overtime/OvertimeApprovalsPage.js';
 import { AuditLogPage } from '../pages/admin/AuditLogPage.js';
 import { NotificationsPage } from '../pages/notifications/NotificationsPage.js';
 import { getNotificationsRedirectPath } from '../lib/notificationsHelpers.js';
@@ -104,6 +106,17 @@ function LeaveRedirect({ subpath = '' }: { subpath?: string }) {
   return <Navigate to={target} replace />;
 }
 
+function OvertimeRedirect({ subpath = '' }: { subpath?: string }) {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <Spinner />;
+  if (!user) return <Navigate to="/login" replace />;
+  const base = ['system_admin', 'hr_admin'].includes(user.systemRole)
+    ? '/admin'
+    : '/employee';
+  const target = subpath ? `${base}/${subpath}` : `${base}/overtime`;
+  return <Navigate to={target} replace />;
+}
+
 export const routes: RouteObject[] = [
   {
     path: '/login',
@@ -165,6 +178,14 @@ export const routes: RouteObject[] = [
       {
         path: 'leave-approvals',
         element: <LeaveRedirect subpath="leave-approvals" />,
+      },
+      {
+        path: 'overtime',
+        element: <OvertimeRedirect />,
+      },
+      {
+        path: 'overtime-approvals',
+        element: <OvertimeRedirect subpath="overtime-approvals" />,
       },
       {
         path: 'admin',
@@ -230,6 +251,14 @@ export const routes: RouteObject[] = [
               {
                 path: 'leave-approvals',
                 element: <LeaveApprovalsPage />,
+              },
+              {
+                path: 'overtime',
+                element: <MyOvertimePage />,
+              },
+              {
+                path: 'overtime-approvals',
+                element: <OvertimeApprovalsPage />,
               },
               {
                 path: 'leave-policies',
@@ -317,6 +346,14 @@ export const routes: RouteObject[] = [
               {
                 path: 'leave-approvals',
                 element: <LeaveApprovalsPage />,
+              },
+              {
+                path: 'overtime',
+                element: <MyOvertimePage />,
+              },
+              {
+                path: 'overtime-approvals',
+                element: <OvertimeApprovalsPage />,
               },
               {
                 path: 'notifications',

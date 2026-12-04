@@ -60,6 +60,10 @@ export const ADMIN_ONLY_ACTIONS = [
   'leave_request.approved',
   'leave_request.rejected',
   'leave_request.cancelled',
+  'overtime_request.submitted',
+  'overtime_request.approved',
+  'overtime_request.rejected',
+  'overtime_request.cancelled',
 ] as const;
 
 export const ALL_KNOWN_ACTIONS = [
@@ -89,6 +93,7 @@ export const ADMIN_ONLY_ENTITY_TYPES = [
   'LeaveBalance',
   'Holiday',
   'LeaveRequest',
+  'OvertimeRequest',
 ] as const;
 
 export const ALL_KNOWN_ENTITY_TYPES = [

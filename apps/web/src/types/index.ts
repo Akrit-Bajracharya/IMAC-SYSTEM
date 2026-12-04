@@ -671,3 +671,50 @@ export interface LeaveRequestItem {
   canDecide?: boolean;
 }
 
+export type OvertimeCompensation = 'paid' | 'compensatory';
+export type OvertimeRequestStatus = 'pending' | 'approved' | 'rejected' | 'cancelled';
+
+export interface OvertimePolicy {
+  dailyMaxHours: number;
+  weeklyMaxHours: number;
+  maxDaysPast: number;
+  maxDaysAhead: number;
+}
+
+export interface OvertimeRequestItem {
+  id: string;
+  employeeProfileId: string;
+  workDate: string;
+  hours: number;
+  reason: string;
+  compensation: OvertimeCompensation;
+  status: OvertimeRequestStatus;
+  decidedByUserId: string | null;
+  decidedAt: string | null;
+  decisionNote: string | null;
+  createdAt: string;
+  updatedAt: string;
+  workLogHours?: number;
+  timeLogHours?: number;
+  decidedByUser?: {
+    id: string;
+    displayName: string;
+    username: string;
+  } | null;
+  employeeProfile?: {
+    id: string;
+    userId: string;
+    employeeCode: string;
+    department: string | null;
+    jobTitle: string | null;
+    user: {
+      id: string;
+      username: string;
+      displayName: string;
+      systemRole: SystemRole;
+      isActive: boolean;
+    };
+  };
+  canDecide?: boolean;
+}
+

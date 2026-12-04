@@ -18,6 +18,7 @@ import {
   resolveWorkLogErrorInfo,
   shouldHydrateSettings,
 } from '../../lib/workLogReviewHelpers.js';
+import { isQuarterHourStep } from '../../lib/overtimeHelpers.js';
 import { Button } from '../../components/ui/button.js';
 import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
@@ -42,6 +43,10 @@ export function WorkLogSettingsPage() {
   const [requiresApproval, setRequiresApproval] = useState<string>('true');
   const [mismatchHandling, setMismatchHandling] = useState<'block' | 'warn' | 'allow'>('warn');
   const [editWindowHours, setEditWindowHours] = useState<string>('24');
+  const [otDailyMaxHours, setOtDailyMaxHours] = useState<string>('4');
+  const [otWeeklyMaxHours, setOtWeeklyMaxHours] = useState<string>('12');
+  const [otMaxDaysPast, setOtMaxDaysPast] = useState<string>('30');
+  const [otMaxDaysAhead, setOtMaxDaysAhead] = useState<string>('7');
 
   // Hydration and user modification tracking
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
@@ -85,6 +90,18 @@ export function WorkLogSettingsPage() {
         if (windowItem) {
           setEditWindowHours(windowItem.value);
         }
+
+        const otDailyItem = settings.find((s) => s.key === 'overtime.dailyMaxHours');
+        if (otDailyItem) setOtDailyMaxHours(otDailyItem.value);
+
+        const otWeeklyItem = settings.find((s) => s.key === 'overtime.weeklyMaxHours');
+        if (otWeeklyItem) setOtWeeklyMaxHours(otWeeklyItem.value);
+
+        const otPastItem = settings.find((s) => s.key === 'overtime.maxDaysPast');
+        if (otPastItem) setOtMaxDaysPast(otPastItem.value);
+
+        const otAheadItem = settings.find((s) => s.key === 'overtime.maxDaysAhead');
+        if (otAheadItem) setOtMaxDaysAhead(otAheadItem.value);
       }
       setIsHydrated(true);
       setIsDirty(false);
@@ -106,12 +123,58 @@ export function WorkLogSettingsPage() {
         throw new Error('invalid_edit_window');
       }
 
-      // Execute all setting updates
+      const dailyNum = Number(otDailyMaxHours.trim());
+      const weeklyNum = Number(otWeeklyMaxHours.trim());
+      if (
+        !Number.isFinite(dailyNum) ||
+        dailyNum < 0.25 ||
+        dailyNum > 24 ||
+        !isQuarterHourStep(dailyNum) ||
+        !Number.isFinite(weeklyNum) ||
+        weeklyNum < 0.25 ||
+        weeklyNum > 168 ||
+        !isQuarterHourStep(weeklyNum)
+      ) {
+        throw new Error('invalid_overtime_hours');
+      }
+      if (Math.round(weeklyNum * 100) < Math.round(dailyNum * 100)) {
+        throw new Error('weekly_below_daily');
+      }
+
+      const trimmedPast = otMaxDaysPast.trim();
+      const trimmedAhead = otMaxDaysAhead.trim();
+      const pastNum = parseInt(trimmedPast, 10);
+      const aheadNum = parseInt(trimmedAhead, 10);
+      if (
+        !/^\d+$/.test(trimmedPast) ||
+        !/^\d+$/.test(trimmedAhead) ||
+        pastNum < 0 ||
+        pastNum > 366 ||
+        aheadNum < 0 ||
+        aheadNum > 366
+      ) {
+        throw new Error('invalid_overtime_days');
+      }
+
+      const existingDailyRaw = settings.find((s) => s.key === 'overtime.dailyMaxHours')?.value ?? '4';
+      const existingDailyNum = Number(existingDailyRaw);
+
       await Promise.all([
         updateSetting('worklog.requiresApproval', requiresApproval),
         updateSetting('worklog.mismatchHandling', mismatchHandling),
         updateSetting('worklog.editWindowHours', trimmedHours),
+        updateSetting('overtime.maxDaysPast', trimmedPast),
+        updateSetting('overtime.maxDaysAhead', trimmedAhead),
       ]);
+
+      // Update weekly/daily caps in safe order so weeklyMax >= dailyMax always holds
+      if (!Number.isFinite(existingDailyNum) || weeklyNum >= existingDailyNum) {
+        await updateSetting('overtime.weeklyMaxHours', String(weeklyNum));
+        await updateSetting('overtime.dailyMaxHours', String(dailyNum));
+      } else {
+        await updateSetting('overtime.dailyMaxHours', String(dailyNum));
+        await updateSetting('overtime.weeklyMaxHours', String(weeklyNum));
+      }
     },
     onSuccess: () => {
       setFormError(null);
@@ -120,12 +183,25 @@ export function WorkLogSettingsPage() {
       setIsDirty(false);
       setIsHydrated(false);
       queryClient.invalidateQueries({ queryKey: ['admin', 'settings'] });
+      queryClient.invalidateQueries({ queryKey: ['overtime'] });
       setTimeout(() => setSuccessBanner(null), 5000);
     },
     onError: (err: any) => {
       // Resolve error code and use translated message
       if (err instanceof Error && err.message === 'invalid_edit_window') {
         setFormError(t('admin.settings.errors.invalidEditWindow'));
+        return;
+      }
+      if (err instanceof Error && err.message === 'invalid_overtime_hours') {
+        setFormError(t('admin.settings.errors.invalidOvertimeHours'));
+        return;
+      }
+      if (err instanceof Error && err.message === 'weekly_below_daily') {
+        setFormError(t('admin.settings.errors.weeklyBelowDaily'));
+        return;
+      }
+      if (err instanceof Error && err.message === 'invalid_overtime_days') {
+        setFormError(t('admin.settings.errors.invalidOvertimeDays'));
         return;
       }
       const errInfo = resolveWorkLogErrorInfo(err);
@@ -492,6 +568,110 @@ export function WorkLogSettingsPage() {
               <span className="text-[11px] text-muted-foreground block">
                 Must be a positive whole number greater than 0 (standard default: 24 hours).
               </span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 4. Overtime Policy Settings */}
+        <Card>
+          <CardHeader className="pb-3 border-b">
+            <div className="flex items-center gap-2">
+              <Clock className="w-5 h-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base font-semibold">
+                  {t('admin.settings.overtimeTitle')}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {t('admin.settings.overtimeDesc')}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="ot-daily-max" className="text-xs font-semibold">
+                  {t('admin.settings.overtimeDailyMaxLabel')}
+                </Label>
+                <Input
+                  id="ot-daily-max"
+                  type="number"
+                  min="0.25"
+                  max="24"
+                  step="0.25"
+                  value={otDailyMaxHours}
+                  onChange={(e) => {
+                    setOtDailyMaxHours(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  disabled={saveMutation.isPending}
+                  className="text-xs font-mono"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="ot-weekly-max" className="text-xs font-semibold">
+                  {t('admin.settings.overtimeWeeklyMaxLabel')}
+                </Label>
+                <Input
+                  id="ot-weekly-max"
+                  type="number"
+                  min="0.25"
+                  max="168"
+                  step="0.25"
+                  value={otWeeklyMaxHours}
+                  onChange={(e) => {
+                    setOtWeeklyMaxHours(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  disabled={saveMutation.isPending}
+                  className="text-xs font-mono"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="ot-max-past" className="text-xs font-semibold">
+                  {t('admin.settings.overtimeMaxDaysPastLabel')}
+                </Label>
+                <Input
+                  id="ot-max-past"
+                  type="number"
+                  min="0"
+                  max="366"
+                  step="1"
+                  value={otMaxDaysPast}
+                  onChange={(e) => {
+                    setOtMaxDaysPast(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  disabled={saveMutation.isPending}
+                  className="text-xs font-mono"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="ot-max-ahead" className="text-xs font-semibold">
+                  {t('admin.settings.overtimeMaxDaysAheadLabel')}
+                </Label>
+                <Input
+                  id="ot-max-ahead"
+                  type="number"
+                  min="0"
+                  max="366"
+                  step="1"
+                  value={otMaxDaysAhead}
+                  onChange={(e) => {
+                    setOtMaxDaysAhead(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  disabled={saveMutation.isPending}
+                  className="text-xs font-mono"
+                  required
+                />
+              </div>
             </div>
           </CardContent>
         </Card>

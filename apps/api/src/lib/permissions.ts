@@ -53,7 +53,12 @@ export type Action =
   | 'leaveRequest:create'
   | 'leaveRequest:cancelOwn'
   | 'leaveRequest:readApprovals'
-  | 'leaveRequest:decide';
+  | 'leaveRequest:decide'
+  | 'overtime:readOwn'
+  | 'overtime:create'
+  | 'overtime:cancelOwn'
+  | 'overtime:readApprovals'
+  | 'overtime:decide';
 
 export function can(user: AuthUser, action: Action): boolean {
   const role = user.systemRole;
@@ -144,6 +149,14 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'leaveRequest:cancelOwn':
     case 'leaveRequest:readApprovals':
     case 'leaveRequest:decide':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
+
+    // Step 15: Overtime requests & approvals (viewer excluded; handler enforces manager/admin + non-self on decide)
+    case 'overtime:readOwn':
+    case 'overtime:create':
+    case 'overtime:cancelOwn':
+    case 'overtime:readApprovals':
+    case 'overtime:decide':
       return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
 
     default:

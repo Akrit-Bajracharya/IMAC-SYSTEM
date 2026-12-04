@@ -1363,4 +1363,48 @@ export function getDemoLeaveRequests(ktmTodayStr: string): DemoLeaveRequestDef[]
   ];
 }
 
+export interface DemoOvertimeRequestDef {
+  username: string;
+  workDateStr: string;
+  hours: number;
+  compensation: 'paid' | 'compensatory';
+  reason: string;
+  status: 'pending' | 'approved' | 'rejected';
+  decidedByUsername?: string;
+  decisionNote?: string;
+}
+
+export function getDemoOvertimeRequests(ktmTodayStr: string): DemoOvertimeRequestDef[] {
+  return [
+    {
+      username: 'demo_dev',
+      workDateStr: addDaysToYmd(ktmTodayStr, -2),
+      hours: 2.5,
+      compensation: 'paid',
+      reason: 'Emergency SMS gateway failover deployment after shift',
+      status: 'pending',
+    },
+    {
+      username: 'demo_designer',
+      workDateStr: addDaysToYmd(ktmTodayStr, 2),
+      hours: 1.5,
+      compensation: 'compensatory',
+      reason: 'Pre-scheduled accessibility review session with field coordinators',
+      status: 'approved',
+      decidedByUsername: 'demo_pm',
+      decisionNote: 'Approved for release readiness.',
+    },
+    {
+      username: 'demo_dev',
+      workDateStr: addDaysToYmd(ktmTodayStr, -4),
+      hours: 3.0,
+      compensation: 'paid',
+      reason: 'Database index tuning investigation',
+      status: 'rejected',
+      decidedByUsername: 'demo_pm',
+      decisionNote: 'Covered within regular sprint capacity.',
+    },
+  ];
+}
+
 

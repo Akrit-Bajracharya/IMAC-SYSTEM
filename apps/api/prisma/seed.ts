@@ -78,6 +78,26 @@ const DEFAULT_SETTINGS = [
     description: 'Whether overtime hours logged require manager approval',
   },
   {
+    key: 'overtime.dailyMaxHours',
+    value: '4',
+    description: 'Placeholder daily maximum overtime hours per request (awaiting HR)',
+  },
+  {
+    key: 'overtime.weeklyMaxHours',
+    value: '12',
+    description: 'Placeholder weekly maximum overtime hours (Monday-Sunday, awaiting HR)',
+  },
+  {
+    key: 'overtime.maxDaysPast',
+    value: '30',
+    description: 'Maximum days in the past an overtime request may be submitted (awaiting HR)',
+  },
+  {
+    key: 'overtime.maxDaysAhead',
+    value: '7',
+    description: 'Maximum days ahead an overtime request may be submitted (awaiting HR)',
+  },
+  {
     key: 'leave.autoSetAvailability',
     value: 'true',
     description: 'Whether approved leave automatically updates employee availability',
