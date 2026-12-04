@@ -293,6 +293,80 @@ describe('User & Employee Administration and Directory Tests', () => {
       expect(res.body.employeeProfile.jobTitle).toBe('Staff Engineer');
     });
 
+    it('Step 17: accepts unchanged/empty-cleared profile payload (startDate, null department/jobTitle, empty managerUserId) while refusing self/inactive manager and unknown strict keys', async () => {
+      const app = createApp({ csrfDisabled: true });
+      const activeMgrId = '11111111-1111-4111-8111-111111111111';
+      const inactiveMgrId = '22222222-2222-4222-8222-222222222222';
+
+      vi.mocked(db.session.findUnique).mockResolvedValue(mockHrSession as any);
+      vi.mocked(db.session.update).mockResolvedValue(mockHrSession as any);
+      (db.user.findUnique as any).mockImplementation(async (args: any) => {
+        if (args?.where?.id === mockEmployeeUser.id) {
+          return { ...mockEmployeeUser, employeeProfile: mockEmployeeProfile } as any;
+        }
+        if (args?.where?.id === activeMgrId) {
+          return { id: activeMgrId, isActive: true } as any;
+        }
+        if (args?.where?.id === inactiveMgrId) {
+          return { id: inactiveMgrId, isActive: false } as any;
+        }
+        return null;
+      });
+      vi.mocked(db.employeeProfile.upsert).mockResolvedValue({
+        ...mockEmployeeProfile,
+        department: null,
+        jobTitle: null,
+        startDate: null,
+        managerUserId: null,
+      } as any);
+
+      // 1. Previously failed with 400 when department/jobTitle were null or startDate/managerUserId were empty strings
+      const clearedRes = await request(app)
+        .patch(`/api/admin/users/${mockEmployeeUser.id}/profile`)
+        .set('Cookie', [`IMAC_SESSION=${mockHrSession.id}`])
+        .send({
+          employeeCode: mockEmployeeProfile.employeeCode,
+          department: null,
+          jobTitle: null,
+          startDate: '',
+          standardShiftHours: 8,
+          workingDaysPerWeek: 5,
+          managerUserId: '',
+        });
+      expect(clearedRes.status).toBe(200);
+
+      // 2. Saving exact unchanged YYYY-MM-DD startDate + active UUID managerUserId succeeds
+      const unchangedRes = await request(app)
+        .patch(`/api/admin/users/${mockEmployeeUser.id}/profile`)
+        .set('Cookie', [`IMAC_SESSION=${mockHrSession.id}`])
+        .send({
+          employeeCode: mockEmployeeProfile.employeeCode,
+          department: 'Engineering',
+          jobTitle: 'Backend Engineer',
+          startDate: '2026-01-15',
+          standardShiftHours: 8,
+          workingDaysPerWeek: 5,
+          managerUserId: activeMgrId,
+        });
+      expect(unchangedRes.status).toBe(200);
+
+      // 3. Refuses assigning self as manager (if UUID) or inactive/unknown manager
+      const inactiveMgrRes = await request(app)
+        .patch(`/api/admin/users/${mockEmployeeUser.id}/profile`)
+        .set('Cookie', [`IMAC_SESSION=${mockHrSession.id}`])
+        .send({ managerUserId: inactiveMgrId });
+      expect(inactiveMgrRes.status).toBe(400);
+      expect(inactiveMgrRes.body.error).toBe('validation_error');
+
+      // 4. Strict schema rejects unknown keys
+      const unknownKeyRes = await request(app)
+        .patch(`/api/admin/users/${mockEmployeeUser.id}/profile`)
+        .set('Cookie', [`IMAC_SESSION=${mockHrSession.id}`])
+        .send({ unexpectedField: 'x' });
+      expect(unknownKeyRes.status).toBe(400);
+      expect(unknownKeyRes.body.error).toBe('validation_error');
+    });
+
     it('deactivating a user revokes all active sessions for that user', async () => {
       const app = createApp({ csrfDisabled: true });
       vi.mocked(db.session.findUnique).mockResolvedValue(mockAdminSession as any);

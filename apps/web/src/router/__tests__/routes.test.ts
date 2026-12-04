@@ -141,16 +141,80 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
   });
 
   describe('4. Role Protection & Redirect Resolution (Amendment 3)', () => {
-    it('routes system_admin to /admin/projects and other roles to /employee/projects', () => {
+    it('routes system_admin to /admin/projects, hr_admin to /admin, and employee/pm/viewer to /employee/projects', () => {
       expect(getProjectsRedirectPath('system_admin')).toBe('/admin/projects');
       expect(getProjectsRedirectPath('system_admin', 'proj-123')).toBe('/admin/projects/proj-123');
 
-      expect(getProjectsRedirectPath('hr_admin')).toBe('/employee/projects');
+      expect(getProjectsRedirectPath('hr_admin')).toBe('/admin');
+      expect(getProjectsRedirectPath('hr_admin', 'proj-123')).toBe('/admin');
       expect(getProjectsRedirectPath('project_manager')).toBe('/employee/projects');
       expect(getProjectsRedirectPath('employee')).toBe('/employee/projects');
       expect(getProjectsRedirectPath('viewer')).toBe('/employee/projects');
 
       expect(getProjectsRedirectPath('employee', 'proj-456')).toBe('/employee/projects/proj-456');
+    });
+
+    it('Step 17: verifies for ALL 5 roles every visible nav item resolves to a route that role is allowed to open', () => {
+      function isRoleAllowedOnPath(role: string, pathname: string): boolean {
+        const matches = matchRoutes(routes, pathname);
+        if (!matches || matches.length === 0) return false;
+        const leaf = matches[matches.length - 1]!;
+        if (leaf.route.path === '*') return false;
+
+        for (const m of matches) {
+          const allowedRoles = (m.route.element as any)?.props?.allowedRoles as
+            | string[]
+            | undefined;
+          if (allowedRoles && !allowedRoles.includes(role)) {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      // Admin roles
+      for (const role of ['system_admin', 'hr_admin'] as const) {
+        const navItems = getAdminNavItems(role === 'system_admin').filter(
+          (i) => i.visible !== false
+        );
+        expect(navItems.length).toBeGreaterThan(0);
+        for (const item of navItems) {
+          expect(
+            isRoleAllowedOnPath(role, item.to),
+            `Role ${role} sees nav item "${item.to}" but is NOT allowed to open its route`
+          ).toBe(true);
+        }
+      }
+
+      // Non-admin roles
+      for (const role of ['project_manager', 'employee', 'viewer'] as const) {
+        const navItems = getEmployeeNavItems(role).filter((i) => i.visible !== false);
+        expect(navItems.length).toBeGreaterThan(0);
+        for (const item of navItems) {
+          expect(
+            isRoleAllowedOnPath(role, item.to),
+            `Role ${role} sees nav item "${item.to}" but is NOT allowed to open its route`
+          ).toBe(true);
+        }
+      }
+
+      // Negative checks: hr_admin does not see & cannot open projects, work-roles, settings, audit-log, or /employee/projects
+      const hrNav = getAdminNavItems(false);
+      expect(hrNav.find((i) => i.to === '/admin/projects')?.visible).toBe(false);
+      expect(hrNav.find((i) => i.to === '/admin/work-roles')?.visible).toBe(false);
+      expect(hrNav.find((i) => i.to === '/admin/settings')?.visible).toBe(false);
+      expect(hrNav.find((i) => i.to === '/admin/audit-log')?.visible).toBe(false);
+      expect(isRoleAllowedOnPath('hr_admin', '/admin/projects')).toBe(false);
+      expect(isRoleAllowedOnPath('hr_admin', '/admin/work-roles')).toBe(false);
+      expect(isRoleAllowedOnPath('hr_admin', '/employee/projects')).toBe(false);
+
+      // Viewer does not see & cannot open work-log, leave, or overtime routes
+      const viewerNav = getEmployeeNavItems('viewer');
+      expect(viewerNav.find((i) => i.to === '/employee/work-log')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/work-log/history')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/work-log/export')?.visible).toBe(false);
+      expect(isRoleAllowedOnPath('viewer', '/employee/work-log')).toBe(false);
+      expect(isRoleAllowedOnPath('viewer', '/employee/leave')).toBe(false);
     });
 
     it('strictly restricts /admin branch to system_admin and hr_admin, excluding non-admins', () => {

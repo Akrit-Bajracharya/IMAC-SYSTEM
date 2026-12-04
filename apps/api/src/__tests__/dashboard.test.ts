@@ -197,6 +197,7 @@ describe('Step 20a: Dashboard Summary API', () => {
     expect(res.body).toEqual({
       role: 'employee',
       isWorkingDay: true,
+      hasEmployeeProfile: true,
       myOpenTasks: 5,
       myOverdueTasks: 2,
       tasksDueNext7Days: 3,
@@ -276,6 +277,7 @@ describe('Step 20a: Dashboard Summary API', () => {
     expect(res.body).toEqual({
       role: 'project_manager',
       isWorkingDay: true,
+      hasEmployeeProfile: true,
       myOpenTasks: 4,
       myOverdueTasks: 1,
       tasksDueNext7Days: 2,
@@ -332,6 +334,7 @@ describe('Step 20a: Dashboard Summary API', () => {
     expect(res.body).toEqual({
       role: 'system_admin',
       isWorkingDay: true,
+      hasEmployeeProfile: true,
       activeUsersByRole: {
         system_admin: 1,
         hr_admin: 0,
@@ -391,6 +394,7 @@ describe('Step 20a: Dashboard Summary API', () => {
     expect(res.body).toEqual({
       role: 'hr_admin',
       isWorkingDay: true,
+      hasEmployeeProfile: true,
       activeEmployees: 15,
       submittedToday: 11,
       notSubmittedToday: 4,
@@ -419,6 +423,13 @@ describe('Step 20a: Dashboard Summary API', () => {
         },
       },
     });
+
+    // When caller has no EmployeeProfile, hr_admin summary reports hasEmployeeProfile: false cleanly
+    (db.employeeProfile.findUnique as any).mockResolvedValueOnce(null);
+    const noProfRes = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
+    expect(noProfRes.status).toBe(200);
+    expect(noProfRes.body.hasEmployeeProfile).toBe(false);
+    assertOnlyNumbersBooleansAndKnownEnums(noProfRes.body);
     expect(res.body.submittedToday + res.body.notSubmittedToday).toBe(
       res.body.activeEmployees
     );

@@ -15,8 +15,8 @@ export interface CreateAdminUserInput {
 }
 
 export interface UpdateEmployeeProfileInput {
-  department?: string;
-  jobTitle?: string;
+  department?: string | null;
+  jobTitle?: string | null;
   startDate?: string | null;
   standardShiftHours?: number;
   workingDaysPerWeek?: number;

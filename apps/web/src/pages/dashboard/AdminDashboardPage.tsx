@@ -51,19 +51,27 @@ export function AdminDashboardPage() {
     enabled: Boolean(user?.id),
   });
 
-  // 1. Fetch Today's Work Log
+  // 1. Fetch Today's Work Log (only when user has an EmployeeProfile)
+  const hasEmployeeProfile =
+    summaryQuery.data && summaryQuery.data.role !== 'viewer'
+      ? summaryQuery.data.hasEmployeeProfile
+      : undefined;
+
   const {
     data: logData,
     isLoading: isLoadingLog,
     error: logError,
+    refetch: refetchLog,
   } = useQuery<WorkLogDayResponse>({
     queryKey: ['work-log', 'by-date', today],
     queryFn: () => fetchWorkLogByDate(today),
     retry: false,
+    enabled: Boolean(user) && hasEmployeeProfile === true,
   });
 
-  const isProfileNotFound =
-    logError && getWorkLogErrorInfo(logError).code === 'profile_not_found';
+  const isNoEmployeeProfile =
+    hasEmployeeProfile === false ||
+    Boolean(logError && getWorkLogErrorInfo(logError).code === 'profile_not_found');
 
   // 2. Fetch First 5 Projects (disabled for hr_admin per Step 20b Amendment B)
   const {
@@ -163,13 +171,13 @@ export function AdminDashboardPage() {
             </div>
           </CardHeader>
           <CardContent className="space-y-4 flex-1 flex flex-col justify-between">
-            {isLoadingLog ? (
+            {summaryQuery.isLoading || isLoadingLog ? (
               <div className="flex items-center justify-center p-8 text-muted-foreground">
                 <RefreshCw className="h-5 w-5 animate-spin mr-2" />
                 <span className="text-xs">{t('common.loading')}</span>
               </div>
-            ) : isProfileNotFound ? (
-              <div className="rounded-lg p-4 bg-muted/30 border text-xs space-y-1.5">
+            ) : isNoEmployeeProfile ? (
+              <div className="rounded-lg p-4 bg-muted/30 border text-xs space-y-1.5" data-testid="dashboard-worklog-noprofile">
                 <div className="font-semibold flex items-center gap-1.5 text-foreground">
                   <ShieldAlert className="h-4 w-4 text-primary" />
                   {t('dashboard.noProfileTitle')}
@@ -178,19 +186,32 @@ export function AdminDashboardPage() {
                   {t('dashboard.noProfileDesc')}
                 </p>
               </div>
-            ) : logError ? (
-              <div className="rounded-lg p-4 bg-destructive/10 border border-destructive/20 text-xs space-y-1.5">
+            ) : summaryQuery.error || logError ? (
+              <div className="rounded-lg p-4 bg-destructive/10 border border-destructive/20 text-xs space-y-2">
                 <div className="font-semibold flex items-center gap-1.5 text-destructive">
                   <AlertCircle className="h-4 w-4" />
-                  {getWorkLogErrorInfo(logError).code === 'network_error'
+                  {getWorkLogErrorInfo(logError ?? summaryQuery.error).code === 'network_error'
                     ? t('common.networkError')
                     : t('dashboard.logLoadError')}
                 </div>
                 <p className="text-muted-foreground leading-relaxed">
-                  {getWorkLogErrorInfo(logError).code === 'network_error'
+                  {getWorkLogErrorInfo(logError ?? summaryQuery.error).code === 'network_error'
                     ? t('common.networkErrorDesc')
                     : t('dashboard.logLoadErrorDesc')}
                 </p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    if (summaryQuery.error) void summaryQuery.refetch();
+                    else void refetchLog();
+                  }}
+                  className="gap-1.5"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {t('common.retry')}
+                </Button>
               </div>
             ) : (
               <div className="space-y-3">

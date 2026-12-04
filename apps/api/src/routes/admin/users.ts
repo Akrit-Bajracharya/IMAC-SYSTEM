@@ -85,6 +85,19 @@ adminUsersRouter.post(
       });
     }
 
+    if (managerUserId) {
+      const manager = await db.user.findUnique({
+        where: { id: managerUserId },
+        select: { id: true, isActive: true },
+      });
+      if (!manager || !manager.isActive) {
+        return res.status(400).json({
+          error: 'validation_error',
+          message: 'Selected manager must be an active user',
+        });
+      }
+    }
+
     const temporaryPassword = generateTempPassword();
     const passwordHash = await hashPassword(temporaryPassword);
 
@@ -401,8 +414,8 @@ adminUsersRouter.patch(
       employeeCode,
       managerUserId,
     } = req.body as {
-      department?: string;
-      jobTitle?: string;
+      department?: string | null;
+      jobTitle?: string | null;
       startDate?: string | null;
       standardShiftHours?: number;
       workingDaysPerWeek?: number;
@@ -418,6 +431,25 @@ adminUsersRouter.patch(
         return res.status(409).json({
           error: 'conflict',
           message: 'Employee code is already taken',
+        });
+      }
+    }
+
+    if (managerUserId) {
+      if (managerUserId === targetId) {
+        return res.status(400).json({
+          error: 'validation_error',
+          message: 'User cannot be assigned as their own manager',
+        });
+      }
+      const manager = await db.user.findUnique({
+        where: { id: managerUserId },
+        select: { id: true, isActive: true },
+      });
+      if (!manager || !manager.isActive) {
+        return res.status(400).json({
+          error: 'validation_error',
+          message: 'Selected manager must be an active user',
         });
       }
     }

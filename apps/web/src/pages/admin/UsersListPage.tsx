@@ -32,6 +32,7 @@ export function UsersListPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const { user: currentUser } = useAuth();
+  const isSystemAdmin = currentUser?.systemRole === 'system_admin';
 
   // Search & Filter state
   const [search, setSearch] = useState('');
@@ -63,7 +64,6 @@ export function UsersListPage() {
     data: users = [],
     isLoading,
     isError,
-    error,
     refetch,
   } = useQuery({
     queryKey: ['admin', 'users'],
@@ -158,10 +158,12 @@ export function UsersListPage() {
             {t('admin.users.pageSubtitle')}
           </p>
         </div>
-        <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-          <Plus className="h-4 w-4" />
-          <span>{t('admin.users.actions.createUser')}</span>
-        </Button>
+        {isSystemAdmin && (
+          <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+            <Plus className="h-4 w-4" />
+            <span>{t('admin.users.actions.createUser')}</span>
+          </Button>
+        )}
       </div>
 
       {/* Success Banner */}
@@ -243,8 +245,20 @@ export function UsersListPage() {
       ) : isError ? (
         <Alert variant="destructive">
           <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            {error instanceof Error ? error.message : t('common.error')}
+          <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
+            <span>{t('admin.users.errors.loadFailed')}</span>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                void refetch();
+              }}
+              className="gap-1.5"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              {t('common.retry')}
+            </Button>
           </AlertDescription>
         </Alert>
       ) : filteredUsers.length === 0 ? (
@@ -260,7 +274,7 @@ export function UsersListPage() {
                 : t('admin.users.states.noMatches')}
             </p>
           </div>
-          {users.length === 0 && (
+          {users.length === 0 && isSystemAdmin && (
             <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
               <Plus className="h-4 w-4" />
               <span>{t('admin.users.actions.createUser')}</span>
@@ -356,37 +370,41 @@ export function UsersListPage() {
                             <Edit2 className="h-4 w-4" />
                           </Button>
 
-                          {/* Work Roles Assignment */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            asChild
-                            title={t('admin.users.actions.assignWorkRoles')}
-                            className="h-8 px-2"
-                          >
-                            <Link to={`/admin/users/${u.id}/work-roles`}>
-                              <Briefcase className="h-4 w-4" />
-                            </Link>
-                          </Button>
+                          {/* Work Roles Assignment (system_admin only) */}
+                          {isSystemAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              asChild
+                              title={t('admin.users.actions.assignWorkRoles')}
+                              className="h-8 px-2"
+                            >
+                              <Link to={`/admin/users/${u.id}/work-roles`}>
+                                <Briefcase className="h-4 w-4" />
+                              </Link>
+                            </Button>
+                          )}
 
-                          {/* Reset Password */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setResettingUser(u)}
-                            disabled={isSelf}
-                            title={
-                              isSelf
-                                ? t('admin.users.tooltips.cannotResetSelf')
-                                : t('admin.users.actions.resetPassword')
-                            }
-                            className="h-8 px-2"
-                          >
-                            <KeyRound className="h-4 w-4" />
-                          </Button>
+                          {/* Reset Password (system_admin only) */}
+                          {isSystemAdmin && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => setResettingUser(u)}
+                              disabled={isSelf}
+                              title={
+                                isSelf
+                                  ? t('admin.users.tooltips.cannotResetSelf')
+                                  : t('admin.users.actions.resetPassword')
+                              }
+                              className="h-8 px-2"
+                            >
+                              <KeyRound className="h-4 w-4" />
+                            </Button>
+                          )}
 
-                          {/* Deactivate / Reactivate */}
-                          {u.isActive ? (
+                          {/* Deactivate / Reactivate (system_admin only) */}
+                          {isSystemAdmin && (u.isActive ? (
                             <Button
                               variant="ghost"
                               size="sm"
@@ -417,7 +435,7 @@ export function UsersListPage() {
                             >
                               <UserCheck className="h-4 w-4" />
                             </Button>
-                          )}
+                          ))}
                         </div>
                       </td>
                     </tr>

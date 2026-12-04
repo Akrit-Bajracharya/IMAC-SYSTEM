@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import {
@@ -14,27 +14,22 @@ import { Input } from '../ui/input.js';
 import { Label } from '../ui/label.js';
 import { Select } from '../ui/select.js';
 import { Alert, AlertDescription } from '../ui/alert.js';
-import type { AdminUser, SystemRole } from '../../types/index.js';
+import { ActiveManagerPicker } from './ActiveManagerPicker.js';
+import type { AdminUser } from '../../types/index.js';
 import { updateEmployeeProfile, updateUserRole } from '../../api/adminUsers.js';
 import { useAuth } from '../../hooks/useAuth.js';
-import { useState } from 'react';
+import {
+  buildProfileUpdatePayload,
+  getProfileModalInitialValues,
+  resolveUserProfileError,
+  type ProfileFormValues,
+} from '../../lib/userProfileHelpers.js';
 
 interface EmployeeProfileModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   user: AdminUser | null;
   onSuccess: () => void;
-}
-
-interface FormValues {
-  systemRole: SystemRole;
-  employeeCode: string;
-  department: string;
-  jobTitle: string;
-  startDate: string;
-  standardShiftHours: number;
-  workingDaysPerWeek: number;
-  managerUserId: string;
 }
 
 export function EmployeeProfileModal({
@@ -55,61 +50,51 @@ export function EmployeeProfileModal({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
-  } = useForm<FormValues>();
+  } = useForm<ProfileFormValues>({
+    defaultValues: {
+      systemRole: 'employee',
+      employeeCode: '',
+      department: '',
+      jobTitle: '',
+      startDate: '',
+      standardShiftHours: 8,
+      workingDaysPerWeek: 5,
+      managerUserId: '',
+    },
+  });
+
+  const selectedManagerId = watch('managerUserId');
 
   useEffect(() => {
-    if (user) {
+    if (open && user) {
       setErrorMsg(null);
-      const profile = user.employeeProfile;
-      const formattedStartDate = profile?.startDate
-        ? new Date(profile.startDate).toISOString().split('T')[0]
-        : '';
-
-      reset({
-        systemRole: user.systemRole,
-        employeeCode: profile?.employeeCode || `EMP-${user.username.toUpperCase()}`,
-        department: profile?.department || '',
-        jobTitle: profile?.jobTitle || '',
-        startDate: formattedStartDate || '',
-        standardShiftHours: profile?.standardShiftHours ?? 8,
-        workingDaysPerWeek: profile?.workingDaysPerWeek ?? 5,
-        managerUserId: profile?.managerUserId || '',
-      });
+      reset(getProfileModalInitialValues(user));
     }
-  }, [user, reset]);
+  }, [open, user, reset]);
 
-  const onSubmit = async (data: FormValues) => {
+  const onSubmit = async (data: ProfileFormValues) => {
     if (!user) return;
     setIsSubmitting(true);
     setErrorMsg(null);
 
     try {
       // 1. Update system role if changed and actor is system admin and not self
-      if (isSystemAdmin && !isEditingSelf && data.systemRole !== user.systemRole) {
+      if (isSystemAdmin && !isEditingSelf && data.systemRole && data.systemRole !== user.systemRole) {
         await updateUserRole(user.id, data.systemRole);
       }
 
-      // 2. Update employee profile
-      await updateEmployeeProfile(user.id, {
-        employeeCode: data.employeeCode.trim() || undefined,
-        department: data.department.trim() || undefined,
-        jobTitle: data.jobTitle.trim() || undefined,
-        startDate: data.startDate || null,
-        standardShiftHours: Number(data.standardShiftHours) || 8,
-        workingDaysPerWeek: Number(data.workingDaysPerWeek) || 5,
-        managerUserId: data.managerUserId.trim() || null,
-      });
+      // 2. Update employee profile with normalized null/date/manager payload
+      const payload = buildProfileUpdatePayload(data, user);
+      await updateEmployeeProfile(user.id, payload);
 
       onSuccess();
       onOpenChange(false);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        t('admin.users.profileModal.errorGeneric', {
-          defaultValue: 'Failed to update employee profile.',
-        });
-      setErrorMsg(msg);
+    } catch (err: unknown) {
+      const resolved = resolveUserProfileError(err);
+      setErrorMsg(t(resolved.messageKey, resolved.defaultMessage));
     } finally {
       setIsSubmitting(false);
     }
@@ -154,16 +139,12 @@ export function EmployeeProfileModal({
               </Select>
               {isEditingSelf && (
                 <p className="text-xs text-muted-foreground">
-                  {t('admin.users.profileModal.selfRoleNote', {
-                    defaultValue: 'You cannot change your own system role.',
-                  })}
+                  {t('admin.users.profileModal.selfRoleNote')}
                 </p>
               )}
               {!isSystemAdmin && (
                 <p className="text-xs text-muted-foreground">
-                  {t('admin.users.profileModal.hrRoleNote', {
-                    defaultValue: 'Only System Admins may change system roles.',
-                  })}
+                  {t('admin.users.profileModal.hrRoleNote')}
                 </p>
               )}
             </div>
@@ -254,15 +235,19 @@ export function EmployeeProfileModal({
               />
             </div>
 
-            {/* Manager User ID */}
+            {/* Manager Searchable Active-User Picker */}
             <div className="space-y-1.5 sm:col-span-2">
-              <Label htmlFor="managerUserId">
+              <Label htmlFor="edit-manager-search">
                 {t('admin.users.fields.managerUserId')}
               </Label>
-              <Input
-                id="managerUserId"
-                {...register('managerUserId')}
-                placeholder="Manager User UUID (optional)"
+              <ActiveManagerPicker
+                inputId="edit-manager-search"
+                value={selectedManagerId || null}
+                excludeUserId={user?.id}
+                disabled={isSubmitting}
+                onChange={(nextId) =>
+                  setValue('managerUserId', nextId ?? '', { shouldDirty: true })
+                }
               />
             </div>
           </div>

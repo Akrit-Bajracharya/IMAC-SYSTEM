@@ -14,8 +14,10 @@ import { Input } from '../ui/input.js';
 import { Label } from '../ui/label.js';
 import { Select } from '../ui/select.js';
 import { Alert, AlertDescription } from '../ui/alert.js';
+import { ActiveManagerPicker } from './ActiveManagerPicker.js';
 import type { AdminUser, SystemRole } from '../../types/index.js';
 import { createAdminUser, type CreateAdminUserInput } from '../../api/adminUsers.js';
+import { resolveUserProfileError } from '../../lib/userProfileHelpers.js';
 
 interface CreateUserModalProps {
   open: boolean;
@@ -49,6 +51,8 @@ export function CreateUserModal({
     register,
     handleSubmit,
     reset,
+    watch,
+    setValue,
     formState: { errors },
   } = useForm<FormValues>({
     defaultValues: {
@@ -87,13 +91,13 @@ export function CreateUserModal({
       reset();
       onOpenChange(false);
       onSuccess(result.user, result.temporaryPassword);
-    } catch (err: any) {
-      const msg =
-        err?.response?.data?.message ||
-        t('admin.users.createModal.errorGeneric', {
-          defaultValue: 'Failed to create user account.',
-        });
-      setErrorMsg(msg);
+    } catch (err: unknown) {
+      const resolved = resolveUserProfileError(err);
+      setErrorMsg(
+        resolved.messageKey === 'admin.users.profileModal.errorGeneric'
+          ? t('admin.users.createModal.errorGeneric')
+          : t(resolved.messageKey, resolved.defaultMessage)
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -256,15 +260,18 @@ export function CreateUserModal({
               />
             </div>
 
-            {/* Manager User ID */}
-            <div className="space-y-1.5">
-              <Label htmlFor="create-managerUserId">
+            {/* Manager Picker */}
+            <div className="space-y-1.5 sm:col-span-2">
+              <Label htmlFor="create-manager-search">
                 {t('admin.users.fields.managerUserId')}
               </Label>
-              <Input
-                id="create-managerUserId"
-                {...register('managerUserId')}
-                placeholder="UUID (optional)"
+              <ActiveManagerPicker
+                inputId="create-manager-search"
+                value={watch('managerUserId') || null}
+                disabled={isSubmitting}
+                onChange={(nextId) =>
+                  setValue('managerUserId', nextId ?? '', { shouldDirty: true })
+                }
               />
             </div>
           </div>

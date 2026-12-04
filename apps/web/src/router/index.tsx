@@ -67,9 +67,13 @@ function WorkLogRedirect({ subpath = '' }: { subpath?: string }) {
 
 
 export function getProjectsRedirectPath(systemRole?: string, subpath = ''): string {
-  const base = systemRole === 'system_admin'
-    ? '/admin/projects'
-    : '/employee/projects';
+  if (systemRole === 'system_admin') {
+    return subpath ? `/admin/projects/${subpath}` : '/admin/projects';
+  }
+  if (systemRole === 'hr_admin') {
+    return '/admin';
+  }
+  const base = '/employee/projects';
   return subpath ? `${base}/${subpath}` : base;
 }
 
@@ -212,28 +216,33 @@ export const routes: RouteObject[] = [
                 element: <UsersListPage />,
               },
               {
-                path: 'users/:userId/work-roles',
-                element: <EmployeeWorkRolesPage />,
-              },
-              {
-                path: 'work-roles',
-                element: <WorkRolesPage />,
-              },
-              {
-                path: 'work-roles/assign/:userId',
-                element: <EmployeeWorkRolesPage />,
-              },
-              {
-                path: 'projects',
-                element: <ProjectListPage />,
-              },
-              {
-                path: 'projects/:id',
-                element: <ProjectDetailPage />,
-              },
-              {
-                path: 'projects/:id/tasks/:taskId',
-                element: <TaskDetailPage />,
+                element: <ProtectedRoute allowedRoles={['system_admin']} />,
+                children: [
+                  {
+                    path: 'users/:userId/work-roles',
+                    element: <EmployeeWorkRolesPage />,
+                  },
+                  {
+                    path: 'work-roles',
+                    element: <WorkRolesPage />,
+                  },
+                  {
+                    path: 'work-roles/assign/:userId',
+                    element: <EmployeeWorkRolesPage />,
+                  },
+                  {
+                    path: 'projects',
+                    element: <ProjectListPage />,
+                  },
+                  {
+                    path: 'projects/:id',
+                    element: <ProjectDetailPage />,
+                  },
+                  {
+                    path: 'projects/:id/tasks/:taskId',
+                    element: <TaskDetailPage />,
+                  },
+                ],
               },
               {
                 path: 'directory',
@@ -347,36 +356,41 @@ export const routes: RouteObject[] = [
                 element: <DirectoryPage />,
               },
               {
-                path: 'work-log',
-                element: <DailyWorkLogPage />,
-              },
-              {
-                path: 'work-log/history',
-                element: <WorkLogHistoryPage />,
-              },
-              {
-                path: 'work-log/export',
-                element: <WorkLogExportPage />,
-              },
-              {
-                path: 'leave',
-                element: <MyLeavePage />,
-              },
-              {
-                path: 'leave-approvals',
-                element: <LeaveApprovalsPage />,
-              },
-              {
-                path: 'leave-calendar',
-                element: <TeamCalendarPage />,
-              },
-              {
-                path: 'overtime',
-                element: <MyOvertimePage />,
-              },
-              {
-                path: 'overtime-approvals',
-                element: <OvertimeApprovalsPage />,
+                element: <ProtectedRoute allowedRoles={['employee', 'project_manager']} />,
+                children: [
+                  {
+                    path: 'work-log',
+                    element: <DailyWorkLogPage />,
+                  },
+                  {
+                    path: 'work-log/history',
+                    element: <WorkLogHistoryPage />,
+                  },
+                  {
+                    path: 'work-log/export',
+                    element: <WorkLogExportPage />,
+                  },
+                  {
+                    path: 'leave',
+                    element: <MyLeavePage />,
+                  },
+                  {
+                    path: 'leave-approvals',
+                    element: <LeaveApprovalsPage />,
+                  },
+                  {
+                    path: 'leave-calendar',
+                    element: <TeamCalendarPage />,
+                  },
+                  {
+                    path: 'overtime',
+                    element: <MyOvertimePage />,
+                  },
+                  {
+                    path: 'overtime-approvals',
+                    element: <OvertimeApprovalsPage />,
+                  },
+                ],
               },
               {
                 path: 'notifications',

@@ -361,6 +361,7 @@
         "passwordReset": "Password reset successfully. A temporary password was generated."
       },
       "errors": {
+        "loadFailed": "Failed to load staff accounts. Please try again.",
         "reactivateFailed": "Failed to reactivate user account.",
         "deactivateFailed": "Failed to deactivate user account."
       },
@@ -374,7 +375,15 @@
         "startDate": "Employment Start Date",
         "standardShiftHours": "Standard Shift Hours",
         "workingDaysPerWeek": "Working Days Per Week",
-        "managerUserId": "Manager User ID"
+        "managerUserId": "Manager"
+      },
+      "managerPicker": {
+        "noneSelected": "No manager assigned",
+        "unknownSelected": "Assigned manager (inactive or unavailable)",
+        "clear": "Clear",
+        "searchPlaceholder": "Search active users by name or username...",
+        "loadError": "Failed to load active staff list.",
+        "noMatches": "No active staff match your search."
       },
       "createModal": {
         "title": "Create New Staff Account",
@@ -388,6 +397,8 @@
         "description": "Update operational parameters and system permissions for {{name}} (@{{username}}).",
         "selfRoleNote": "You cannot change your own system role.",
         "hrRoleNote": "Only System Administrators may change system roles.",
+        "errorConflict": "Employee code is already in use by another staff member.",
+        "errorValidation": "Please check the entered profile details and try again.",
         "errorGeneric": "Failed to update employee profile."
       },
       "confirmDeactivate": {

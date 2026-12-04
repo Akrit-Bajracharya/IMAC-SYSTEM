@@ -1633,3 +1633,53 @@ The demo seed provisions 6 role-aligned test accounts in the `imac_demo` databas
   - Non-admin roles receive the Access Denied / Unauthorized screen and `403 forbidden` on the report endpoints.
 - **What Must NOT Happen**: Reports must **NOT** export or render leave/overtime `reason` text, execute spreadsheet formulas from downloaded CSVs, or allow non-admins to access `/api/admin/*/report`.
 
+---
+
+## Step 17: `hr_admin` Navigation, No-Profile Dashboard Card, and Users Edit Form Fixes (`apps/api`, `apps/web`)
+
+### TEST-17-01: `hr_admin` Sidebar Visibility and `/projects` Redirect
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `hr_admin` (`demo_hr`)
+- **Test Steps**:
+  1. Log in as `demo_hr` and inspect the left sidebar in `AdminLayout`.
+  2. Manually visit `/projects`, `/admin/projects`, `/admin/work-roles`, `/admin/settings`, and `/employee/projects` in the browser address bar.
+- **Expected Result**:
+  - Sidebar hides **Work Roles**, **Projects**, **Settings**, and **Audit Log**.
+  - Visiting `/projects` redirects cleanly to `/admin` (never `/employee/projects`).
+  - Direct visits to `/admin/projects`, `/admin/work-roles`, `/admin/settings`, `/admin/audit-log`, and `/employee/projects` display the Unauthorized screen.
+- **What Must NOT Happen**: `hr_admin` must **NOT** see "Projects" or "Work Roles" in the sidebar, and `/projects` must **NOT** redirect `hr_admin` into a 403/Unauthorized `/employee/projects` screen.
+
+### TEST-17-02: No-Profile Dashboard "Today's Work Log" Card & Network Suppression
+- **Status**: `NOT RUN`
+- **Role to Log In As**: Any user without an `EmployeeProfile` (e.g. `boss` or a newly seeded `hr_admin` without profile)
+- **Test Steps**:
+  1. Log in as an account with no `EmployeeProfile` and open the dashboard (`/admin` or `/employee`).
+  2. Inspect the "Today's Work Log" card and browser DevTools Network tab.
+- **Expected Result**:
+  - The card displays the translated "No Employee Profile Assigned" notice instead of `"Not started yet, 0h / 8h"`.
+  - Zero `GET /api/work-logs/by-date` requests appear in the Network tab.
+- **What Must NOT Happen**: Must **NOT** display `"Not started yet, 0h / 8h"` or fire an unnecessary `404 profile_not_found` request to `/api/work-logs/by-date`.
+
+### TEST-17-03: Users Edit Form — Searchable Active Manager Picker
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `hr_admin` (`demo_hr`) and `system_admin` (`demo_admin`)
+- **Test Steps**:
+  1. Open `/admin/users` and click "Edit Profile & Role" on `demo_dev`.
+  2. Search in the Manager picker by display name and by `@username`, verify `demo_dev` themselves does not appear, select a manager, clear the selection, and re-select.
+- **Expected Result**:
+  - Picker lists active users (display name and `@username`, plain text), excludes the user being edited, allows clearing to "No manager assigned", and saves without manual UUID entry.
+- **What Must NOT Happen**: Must **NOT** show inactive users, must **NOT** allow selecting the user being edited as their own manager, and must **NOT** require typing a raw UUID.
+
+### TEST-17-04: Users Edit Form — Saving Unchanged Profile
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `hr_admin` (`demo_hr`) and `system_admin` (`demo_admin`)
+- **Test Steps**:
+  1. Open `/admin/users` and open "Edit Profile & Role" on a user with an existing `startDate` and/or empty `department`/`jobTitle`/`managerUserId`.
+  2. Without modifying any field, click "Save Changes".
+  3. Re-open, clear `department` and `jobTitle` to empty, and click "Save Changes".
+- **Expected Result**:
+  - Saving with zero changes succeeds with `"Employee profile updated successfully."`.
+  - Clearing optional fields saves cleanly as `null` without validation errors.
+- **What Must NOT Happen**: Must **NOT** fail with `"Failed to update employee profile."` or reject unchanged `startDate` / cleared optional fields.
+
+

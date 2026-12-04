@@ -130,6 +130,7 @@ dashboardRouter.get(
           leaveRequestsAwaitingMyDecision,
           overtimeRequestsAwaitingMyDecision,
           peopleOnApprovedLeaveToday,
+          callerProfile,
         ] = await Promise.all([
           db.employeeProfile.count({
             where: { user: { isActive: true } },
@@ -175,6 +176,10 @@ dashboardRouter.get(
               employeeProfile: { user: { isActive: true } },
             },
           }),
+          db.employeeProfile.findUnique({
+            where: { userId: user.id },
+            select: { id: true },
+          }),
         ]);
 
         const submittedToday = isWorkingDay ? submittedTodayRaw : 0;
@@ -185,6 +190,7 @@ dashboardRouter.get(
         res.json({
           role: 'hr_admin',
           isWorkingDay,
+          hasEmployeeProfile: Boolean(callerProfile),
           activeEmployees,
           submittedToday,
           notSubmittedToday,
@@ -213,6 +219,7 @@ dashboardRouter.get(
           leaveRequestsAwaitingMyDecision,
           overtimeRequestsAwaitingMyDecision,
           peopleOnApprovedLeaveToday,
+          callerProfile,
         ] = await Promise.all([
           db.user.groupBy({
             by: ['systemRole'],
@@ -282,6 +289,10 @@ dashboardRouter.get(
               employeeProfile: { user: { isActive: true } },
             },
           }),
+          db.employeeProfile.findUnique({
+            where: { userId: user.id },
+            select: { id: true },
+          }),
         ]);
 
         const activeUsersByRole = initSystemRoleCounts();
@@ -305,6 +316,7 @@ dashboardRouter.get(
         res.json({
           role: 'system_admin',
           isWorkingDay,
+          hasEmployeeProfile: Boolean(callerProfile),
           activeUsersByRole,
           projectsByStatus,
           overdueTasksAllProjects,
@@ -515,6 +527,7 @@ dashboardRouter.get(
         res.json({
           role: 'project_manager',
           isWorkingDay,
+          hasEmployeeProfile: Boolean(profile),
           myOpenTasks,
           myOverdueTasks,
           tasksDueNext7Days,
@@ -538,6 +551,7 @@ dashboardRouter.get(
       res.json({
         role: 'employee',
         isWorkingDay,
+        hasEmployeeProfile: Boolean(profile),
         myOpenTasks,
         myOverdueTasks,
         tasksDueNext7Days,

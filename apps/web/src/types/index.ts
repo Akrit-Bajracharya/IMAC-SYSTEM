@@ -516,6 +516,7 @@ export type TodayWorkLogStatus = WorkLogStatus | 'missing';
 export interface EmployeeDashboardSummary {
   role: 'employee';
   isWorkingDay: boolean;
+  hasEmployeeProfile?: boolean;
   myOpenTasks: number;
   myOverdueTasks: number;
   tasksDueNext7Days: number;
@@ -532,6 +533,7 @@ export interface EmployeeDashboardSummary {
 export interface ProjectManagerDashboardSummary {
   role: 'project_manager';
   isWorkingDay: boolean;
+  hasEmployeeProfile?: boolean;
   myOpenTasks: number;
   myOverdueTasks: number;
   tasksDueNext7Days: number;
@@ -553,6 +555,7 @@ export interface ProjectManagerDashboardSummary {
 export interface SystemAdminDashboardSummary {
   role: 'system_admin';
   isWorkingDay: boolean;
+  hasEmployeeProfile?: boolean;
   activeUsersByRole: Record<SystemRole, number>;
   projectsByStatus: Record<ProjectStatus, number>;
   overdueTasksAllProjects: number;
@@ -567,6 +570,7 @@ export interface SystemAdminDashboardSummary {
 export interface HrAdminDashboardSummary {
   role: 'hr_admin';
   isWorkingDay: boolean;
+  hasEmployeeProfile?: boolean;
   activeEmployees: number;
   submittedToday: number;
   notSubmittedToday: number;
