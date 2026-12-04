@@ -55,9 +55,12 @@
     "myLeave": "My Leave",
     "leaveApprovals": "Leave Approvals",
     "leavePolicies": "Leave Policies",
+    "teamCalendar": "Team Calendar",
+    "leaveReport": "Leave Report",
     "overtime": "Overtime",
     "myOvertime": "My Overtime",
     "overtimeApprovals": "Overtime Approvals",
+    "overtimeReport": "Overtime Report",
     "projects": "Projects",
     "notifications": "Notifications"
   },
@@ -153,6 +156,7 @@
       "sectionTitle": "Overview",
       "notWorkingDay": "Not a working day",
       "hoursUnit": "{{hours}}h",
+      "daysUnit": "{{days}}d",
       "workLogStatus": {
         "missing": "Not submitted",
         "draft": "Draft",
@@ -180,7 +184,13 @@
         "activeEmployees": "Active Employees",
         "submittedToday": "Submitted Today",
         "notSubmittedToday": "Not Submitted Today",
-        "employeesWithoutWorkRole": "Employees Without Work Role"
+        "employeesWithoutWorkRole": "Employees Without Work Role",
+        "myPendingLeaveRequests": "My Pending Leave Requests",
+        "myApprovedUpcomingLeaveDays": "Approved Upcoming Leave",
+        "myPendingOvertimeRequests": "My Pending Overtime Requests",
+        "leaveRequestsAwaitingMyDecision": "Leave Awaiting My Decision",
+        "overtimeRequestsAwaitingMyDecision": "Overtime Awaiting My Decision",
+        "peopleOnApprovedLeaveToday": "Staff on Leave Today"
       },
       "errors": {
         "network": "Unable to connect to the server. Please check your connection and try again.",
@@ -1464,6 +1474,76 @@
       "notFound": "Overtime request was not found.",
       "validation": "Please check your overtime request details and try again.",
       "generic": "Could not complete the overtime request action. Please try again."
+    }
+  },
+  "calendar": {
+    "title": "Team Calendar",
+    "subtitle": "Approved leave counts and visible team schedules by month (Asia/Kathmandu).",
+    "viewerTitle": "Team Calendar Unavailable",
+    "viewerDesc": "Viewer accounts cannot access the team leave calendar.",
+    "prevMonth": "Previous Month",
+    "nextMonth": "Next Month",
+    "monthLabel": "Month",
+    "holidayBadge": "Holiday",
+    "optionalHolidayBadge": "Optional Holiday",
+    "onLeaveCount": "{{count}} on leave",
+    "noActivity": "No approved leaves or holidays scheduled.",
+    "halfDay": "Half-day",
+    "ownBadge": "You",
+    "visibilityNote": "Admins/HR see all active staff names, managers see direct reports, and staff see their own leave type alongside team leave counts."
+  },
+  "reports": {
+    "leave": {
+      "title": "Leave Report",
+      "subtitle": "Annual leave utilization by type and employee balances (Asia/Kathmandu).",
+      "yearLabel": "Kathmandu Year",
+      "byTypeTitle": "Summary by Leave Type",
+      "byEmployeeTitle": "Employee Used vs Allocated Balances",
+      "downloadTypesCsv": "Download CSV",
+      "downloadEmployeesCsv": "Download CSV",
+      "typeCode": "Code",
+      "typeName": "Leave Type",
+      "paidStatus": "Paid",
+      "activeStatus": "Status",
+      "approvedDays": "Approved Days",
+      "pendingCount": "Pending",
+      "approvedCount": "Approved",
+      "rejectedCount": "Rejected",
+      "cancelledCount": "Cancelled",
+      "employee": "Employee",
+      "department": "Department",
+      "allocated": "Allocated",
+      "adjusted": "Adjusted",
+      "used": "Used",
+      "remaining": "Remaining",
+      "emptyTypes": "No leave types found.",
+      "emptyEmployees": "No employee leave balances recorded for {{year}}."
+    },
+    "overtime": {
+      "title": "Overtime Report",
+      "subtitle": "Approved overtime hours by employee and by week, split by compensation type.",
+      "fromLabel": "From",
+      "toLabel": "To",
+      "rangeHint": "Maximum date span is 366 days.",
+      "invalidRangeClient": "Ensure both dates are set, To is on or after From, and span is at most 366 days.",
+      "paidHours": "Approved Paid Hours",
+      "compensatoryHours": "Approved Compensatory Hours",
+      "totalHours": "Total Approved Hours",
+      "requestCount": "Approved Requests",
+      "byEmployeeTitle": "Approved Overtime by Employee",
+      "byWeekTitle": "Approved Overtime by Week (Mon–Sun)",
+      "downloadEmployeesCsv": "Download CSV",
+      "downloadWeeksCsv": "Download CSV",
+      "employee": "Employee",
+      "department": "Department",
+      "weekRange": "Week",
+      "emptyEmployees": "No approved overtime recorded in this period.",
+      "emptyWeeks": "No weekly overtime totals in this period."
+    },
+    "errors": {
+      "forbidden": "You do not have permission to view this report or calendar.",
+      "validation": "Please verify your selected filters or date range and try again.",
+      "generic": "Could not load the requested data. Please try again."
     }
   }
 }

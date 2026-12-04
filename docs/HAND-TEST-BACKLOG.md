@@ -1585,3 +1585,51 @@ The demo seed provisions 6 role-aligned test accounts in the `imac_demo` databas
 - **Expected Result**:
   - `/admin/leave-policies` shows the forbidden/unauthorized page; `GET /api/leave/balances/my` returns only the caller's balances (or `200 { items: [] }` if no profile); `GET /api/leave/holidays` returns holidays for the requested Kathmandu year; `/api/admin/leave/*` returns `403 forbidden`; extra query params return `400 validation_error`.
 - **What Must NOT Happen**: Non-admins must **NOT** view `/admin/leave-policies`, adjust balances, or read another employee's balances.
+
+---
+
+## Step 16: Leave & Overtime Dashboard Cards, Team Calendar & Reports (`apps/api`, `apps/web`)
+
+### TEST-16-01: Dashboard Leave & Overtime Summary Cards Across All 5 Roles
+- **Status**: `NOT RUN`
+- **Role to Log In As**: All 5 personas (`demo_admin`, `demo_hr`, `demo_pm`, `demo_dev`, `demo_viewer`)
+- **Test Steps**:
+  1. Log in as `demo_dev` and open `/employee`; inspect "My Pending Leave Requests", "Approved Upcoming Leave", and "My Pending Overtime Requests".
+  2. Log in as `demo_pm` and open `/employee`; inspect the personal leave/overtime cards plus "Leave Awaiting My Decision" and "Overtime Awaiting My Decision".
+  3. Log in as `demo_hr` and `demo_admin` and open `/admin`; inspect "Staff on Leave Today", "Leave Awaiting My Decision", and "Overtime Awaiting My Decision".
+  4. Log in as `demo_viewer` and open `/employee`.
+- **Expected Result**:
+  - Numbers reflect live `imac_demo` records (excluding inactive requesters and never counting a user's own pending request as awaiting their own decision).
+  - Clicking cards navigates to the matching Leave/Overtime/Approvals/Calendar pages.
+  - `demo_viewer` dashboard remains completely unchanged (`My Projects` and `Unread Notifications` only).
+- **What Must NOT Happen**: Dashboard summary must **NOT** expose any names, titles, leave reasons, overtime reasons, or non-enum strings.
+
+### TEST-16-02: Team Calendar Visibility, Holiday Dates & Viewer Suppression
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `demo_dev`, `demo_pm`, `demo_hr`, `demo_viewer`
+- **Test Steps**:
+  1. Log in as `demo_dev` and open `/employee/leave-calendar`. Navigate forward/backward between months within `[-12, +12]` months.
+  2. Inspect a date with approved leave from multiple colleagues, including `demo_dev` themselves, and a date with a company holiday.
+  3. Repeat as `demo_pm` (managing `demo_dev`) and `demo_hr`.
+  4. Log in as `demo_viewer`, confirm "Team Calendar" is absent from the sidebar, and manually visit `/employee/leave-calendar` while watching DevTools Network tab.
+- **Expected Result**:
+  - `demo_dev` sees total per-day leave counts, holiday names, and only their own display name + leave type code; other employees' names and leave types are hidden.
+  - `demo_pm` sees direct reports' display names without their leave type codes.
+  - `demo_hr` sees all active staff display names without others' leave type codes.
+  - `demo_viewer` sees the unavailable notice with zero `/api/leave/calendar` network requests fired.
+- **What Must NOT Happen**: Team Calendar must **NOT** display leave `reason` or `decisionNote` for anyone, must **NOT** show others' leave type codes, and must **NOT** allow month selection beyond 12 months back/ahead.
+
+### TEST-16-03: Admin Leave & Overtime Reports and Safe CSV Download (`system_admin` / `hr_admin`)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `demo_hr`, `demo_admin`, and negative test as `demo_pm` / `demo_dev`
+- **Test Steps**:
+  1. Log in as `demo_hr`, open `/admin/leave-report`, switch Kathmandu Year, verify Leave Type totals & Employee Used vs Allocated tables, and click "Download CSV" for both tables.
+  2. Open `/admin/overtime-report`, test valid date range (`<= 366` days) and an invalid `> 366`-day range, inspect Paid vs Compensatory hours by employee and by week, and click "Download CSV".
+  3. Open the downloaded `.csv` files in a spreadsheet app and verify any cell starting with `=`, `+`, `-`, or `@` (if tested with seeded special display name) is prefixed with a leading `'`.
+  4. Attempt to navigate to `/admin/leave-report` or `/admin/overtime-report` as `demo_pm` or `demo_dev`.
+- **Expected Result**:
+  - `demo_hr` and `demo_admin` see accurate numbers and employee names with zero `reason` text anywhere in payloads or CSVs.
+  - Ranges over `366` days are blocked with a friendly error.
+  - Non-admin roles receive the Access Denied / Unauthorized screen and `403 forbidden` on the report endpoints.
+- **What Must NOT Happen**: Reports must **NOT** export or render leave/overtime `reason` text, execute spreadsheet formulas from downloaded CSVs, or allow non-admins to access `/api/admin/*/report`.
+

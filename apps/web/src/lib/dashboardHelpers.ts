@@ -236,6 +236,26 @@ export function buildDashboardSummaryCards(
         tone: (summary.employeesWithoutWorkRole ?? 0) > 0 ? 'warning' : 'default',
         to: '/admin/users',
       },
+      {
+        id: 'peopleOnApprovedLeaveToday',
+        titleKey: 'dashboard.summary.cards.peopleOnApprovedLeaveToday',
+        value: summary.peopleOnApprovedLeaveToday ?? 0,
+        to: '/admin/leave-calendar',
+      },
+      {
+        id: 'leaveRequestsAwaitingMyDecision',
+        titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
+        value: summary.leaveRequestsAwaitingMyDecision ?? 0,
+        tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+        to: '/admin/leave-approvals',
+      },
+      {
+        id: 'overtimeRequestsAwaitingMyDecision',
+        titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',
+        value: summary.overtimeRequestsAwaitingMyDecision ?? 0,
+        tone: (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+        to: '/admin/overtime-approvals',
+      },
     ];
   }
 
@@ -300,6 +320,26 @@ export function buildDashboardSummaryCards(
         tone: (summary.failedLoginsLast24h ?? 0) > 0 ? 'danger' : 'default',
         to: '/admin/audit-log',
       },
+      {
+        id: 'peopleOnApprovedLeaveToday',
+        titleKey: 'dashboard.summary.cards.peopleOnApprovedLeaveToday',
+        value: summary.peopleOnApprovedLeaveToday ?? 0,
+        to: '/admin/leave-calendar',
+      },
+      {
+        id: 'leaveRequestsAwaitingMyDecision',
+        titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
+        value: summary.leaveRequestsAwaitingMyDecision ?? 0,
+        tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+        to: '/admin/leave-approvals',
+      },
+      {
+        id: 'overtimeRequestsAwaitingMyDecision',
+        titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',
+        value: summary.overtimeRequestsAwaitingMyDecision ?? 0,
+        tone: (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+        to: '/admin/overtime-approvals',
+      },
     ];
   }
 
@@ -341,10 +381,50 @@ export function buildDashboardSummaryCards(
       tone: summary.isWorkingDay ? 'default' : 'muted',
       to: '/employee/work-log',
     },
+    {
+      id: 'myPendingLeaveRequests',
+      titleKey: 'dashboard.summary.cards.myPendingLeaveRequests',
+      value: summary.myPendingLeaveRequests ?? 0,
+      to: '/employee/leave',
+    },
+    {
+      id: 'myApprovedUpcomingLeaveDays',
+      titleKey: 'dashboard.summary.cards.myApprovedUpcomingLeaveDays',
+      value: roundHoursToTwoDecimals(summary.myApprovedUpcomingLeaveDays ?? 0),
+      to: '/employee/leave',
+    },
+    {
+      id: 'myPendingOvertimeRequests',
+      titleKey: 'dashboard.summary.cards.myPendingOvertimeRequests',
+      value: summary.myPendingOvertimeRequests ?? 0,
+      to: '/employee/overtime',
+    },
   ];
 
   if (summary.role === 'employee') {
-    return employeeCards;
+    const hasApprovals =
+      (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ||
+      (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0;
+    if (!hasApprovals) {
+      return employeeCards;
+    }
+    return [
+      ...employeeCards,
+      {
+        id: 'leaveRequestsAwaitingMyDecision',
+        titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
+        value: summary.leaveRequestsAwaitingMyDecision ?? 0,
+        tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+        to: '/employee/leave-approvals',
+      },
+      {
+        id: 'overtimeRequestsAwaitingMyDecision',
+        titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',
+        value: summary.overtimeRequestsAwaitingMyDecision ?? 0,
+        tone: (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+        to: '/employee/overtime-approvals',
+      },
+    ];
   }
 
   // project_manager: append managed-project cards (zeros when managing 0 projects — Amendment E)
@@ -355,6 +435,20 @@ export function buildDashboardSummaryCards(
 
   return [
     ...employeeCards,
+    {
+      id: 'leaveRequestsAwaitingMyDecision',
+      titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
+      value: summary.leaveRequestsAwaitingMyDecision ?? 0,
+      tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+      to: '/employee/leave-approvals',
+    },
+    {
+      id: 'overtimeRequestsAwaitingMyDecision',
+      titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',
+      value: summary.overtimeRequestsAwaitingMyDecision ?? 0,
+      tone: (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
+      to: '/employee/overtime-approvals',
+    },
     {
       id: 'managedProjectsByStatus',
       titleKey: 'dashboard.summary.cards.managedProjectsByStatus',

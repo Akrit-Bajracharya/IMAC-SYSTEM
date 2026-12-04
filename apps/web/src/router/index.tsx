@@ -17,8 +17,11 @@ import { WorkLogSettingsPage } from '../pages/admin/WorkLogSettingsPage.js';
 import { LeavePoliciesPage } from '../pages/admin/LeavePoliciesPage.js';
 import { MyLeavePage } from '../pages/leave/MyLeavePage.js';
 import { LeaveApprovalsPage } from '../pages/leave/LeaveApprovalsPage.js';
+import { TeamCalendarPage } from '../pages/leave/TeamCalendarPage.js';
+import { LeaveReportPage } from '../pages/leave/LeaveReportPage.js';
 import { MyOvertimePage } from '../pages/overtime/MyOvertimePage.js';
 import { OvertimeApprovalsPage } from '../pages/overtime/OvertimeApprovalsPage.js';
+import { OvertimeReportPage } from '../pages/overtime/OvertimeReportPage.js';
 import { AuditLogPage } from '../pages/admin/AuditLogPage.js';
 import { NotificationsPage } from '../pages/notifications/NotificationsPage.js';
 import { getNotificationsRedirectPath } from '../lib/notificationsHelpers.js';
@@ -180,6 +183,10 @@ export const routes: RouteObject[] = [
         element: <LeaveRedirect subpath="leave-approvals" />,
       },
       {
+        path: 'leave-calendar',
+        element: <LeaveRedirect subpath="leave-calendar" />,
+      },
+      {
         path: 'overtime',
         element: <OvertimeRedirect />,
       },
@@ -253,6 +260,10 @@ export const routes: RouteObject[] = [
                 element: <LeaveApprovalsPage />,
               },
               {
+                path: 'leave-calendar',
+                element: <TeamCalendarPage />,
+              },
+              {
                 path: 'overtime',
                 element: <MyOvertimePage />,
               },
@@ -263,6 +274,14 @@ export const routes: RouteObject[] = [
               {
                 path: 'leave-policies',
                 element: <LeavePoliciesPage />,
+              },
+              {
+                path: 'leave-report',
+                element: <LeaveReportPage />,
+              },
+              {
+                path: 'overtime-report',
+                element: <OvertimeReportPage />,
               },
               {
                 path: 'notifications',
@@ -346,6 +365,10 @@ export const routes: RouteObject[] = [
               {
                 path: 'leave-approvals',
                 element: <LeaveApprovalsPage />,
+              },
+              {
+                path: 'leave-calendar',
+                element: <TeamCalendarPage />,
               },
               {
                 path: 'overtime',

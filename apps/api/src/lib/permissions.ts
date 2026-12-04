@@ -58,7 +58,10 @@ export type Action =
   | 'overtime:create'
   | 'overtime:cancelOwn'
   | 'overtime:readApprovals'
-  | 'overtime:decide';
+  | 'overtime:decide'
+  | 'leaveCalendar:read'
+  | 'leaveReport:read'
+  | 'overtimeReport:read';
 
 export function can(user: AuthUser, action: Action): boolean {
   const role = user.systemRole;
@@ -158,6 +161,14 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'overtime:readApprovals':
     case 'overtime:decide':
       return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
+
+    // Step 16: Team calendar (non-viewer) and HR/Admin reports (system_admin + hr_admin only)
+    case 'leaveCalendar:read':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
+
+    case 'leaveReport:read':
+    case 'overtimeReport:read':
+      return role === 'system_admin' || role === 'hr_admin';
 
     default:
       return false;

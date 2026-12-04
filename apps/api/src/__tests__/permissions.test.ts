@@ -397,6 +397,28 @@ describe('Permissions - can() policy matrix', () => {
     });
   });
 
+  describe('leave calendar and report permissions across all 5 system roles (Step 16)', () => {
+    it('grants leaveCalendar:read to system_admin, hr_admin, project_manager, employee, and denies viewer', () => {
+      for (const role of ['system_admin', 'hr_admin', 'project_manager', 'employee'] as const) {
+        expect(can(createUserWithRole(role), 'leaveCalendar:read')).toBe(true);
+      }
+      expect(can(createUserWithRole('viewer'), 'leaveCalendar:read')).toBe(false);
+    });
+
+    it('grants leaveReport:read and overtimeReport:read ONLY to system_admin and hr_admin', () => {
+      for (const role of ['system_admin', 'hr_admin'] as const) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'leaveReport:read')).toBe(true);
+        expect(can(u, 'overtimeReport:read')).toBe(true);
+      }
+      for (const role of ['project_manager', 'employee', 'viewer'] as const) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'leaveReport:read')).toBe(false);
+        expect(can(u, 'overtimeReport:read')).toBe(false);
+      }
+    });
+  });
+
   describe('unrecognized action fallback', () => {
     const admin = createUserWithRole('system_admin');
 

@@ -75,6 +75,11 @@ describe('dashboardHelpers (Step 20b)', () => {
       myProjects: 3,
       unreadNotifications: 5,
       todayWorkLogStatus: 'missing',
+      myPendingLeaveRequests: 1,
+      myApprovedUpcomingLeaveDays: 2.5,
+      myPendingOvertimeRequests: 2,
+      leaveRequestsAwaitingMyDecision: 0,
+      overtimeRequestsAwaitingMyDecision: 0,
     };
 
     const cards = buildDashboardSummaryCards(summary, 'draft');
@@ -85,11 +90,23 @@ describe('dashboardHelpers (Step 20b)', () => {
       'myProjects',
       'unreadNotifications',
       'todayWorkLogStatus',
+      'myPendingLeaveRequests',
+      'myApprovedUpcomingLeaveDays',
+      'myPendingOvertimeRequests',
     ]);
     expect(cards.find((c) => c.id === 'myProjects')?.to).toBe('/employee/projects');
     expect(cards.find((c) => c.id === 'unreadNotifications')?.to).toBe('/employee/notifications');
+    expect(cards.find((c) => c.id === 'myApprovedUpcomingLeaveDays')?.value).toBe(2.5);
     expect(cards.find((c) => c.id === 'todayWorkLogStatus')?.valueLabelKey).toBe(
       'dashboard.summary.workLogStatus.draft'
+    );
+
+    const managerEmpCards = buildDashboardSummaryCards({
+      ...summary,
+      leaveRequestsAwaitingMyDecision: 2,
+    });
+    expect(managerEmpCards.find((c) => c.id === 'leaveRequestsAwaitingMyDecision')?.to).toBe(
+      '/employee/leave-approvals'
     );
   });
 
@@ -167,16 +184,25 @@ describe('dashboardHelpers (Step 20b)', () => {
       submittedToday: 3,
       notSubmittedToday: 2,
       employeesWithoutWorkRole: 1,
+      peopleOnApprovedLeaveToday: 2,
+      leaveRequestsAwaitingMyDecision: 1,
+      overtimeRequestsAwaitingMyDecision: 0,
     };
 
     const cards = buildDashboardSummaryCards(summary);
-    expect(cards).toHaveLength(4);
+    expect(cards).toHaveLength(7);
     for (const card of cards) {
       if (card.to) {
         expect(card.to).not.toMatch(/project|task|audit|settings|work-roles/i);
       }
       expect(card.id).not.toMatch(/project|task|audit/i);
     }
+    expect(cards.find((c) => c.id === 'peopleOnApprovedLeaveToday')?.to).toBe(
+      '/admin/leave-calendar'
+    );
+    expect(cards.find((c) => c.id === 'leaveRequestsAwaitingMyDecision')?.to).toBe(
+      '/admin/leave-approvals'
+    );
 
     const nonWorkingCards = buildDashboardSummaryCards({ ...summary, isWorkingDay: false });
     expect(nonWorkingCards.find((c) => c.id === 'submittedToday')?.valueLabelKey).toBe(

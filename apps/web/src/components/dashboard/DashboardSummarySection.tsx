@@ -121,7 +121,9 @@ export function DashboardSummarySection({
               ? t(card.valueLabelKey)
               : card.id === 'hoursLoggedThisWeek'
                 ? t('dashboard.summary.hoursUnit', { hours: card.value ?? 0 })
-                : String(card.value ?? 0);
+                : card.id === 'myApprovedUpcomingLeaveDays'
+                  ? t('dashboard.summary.daysUnit', { days: card.value ?? 0 })
+                  : String(card.value ?? 0);
 
           return (
             <Card

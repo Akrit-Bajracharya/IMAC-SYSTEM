@@ -242,7 +242,7 @@ const mockDb: any = {
     findUnique: vi.fn(),
     findFirst: vi.fn(),
     findMany: vi.fn().mockResolvedValue([]),
-    count: vi.fn(),
+    count: vi.fn().mockResolvedValue(0),
     create: vi.fn(),
     update: vi.fn(),
     updateMany: vi.fn(),

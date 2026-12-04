@@ -55,8 +55,11 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/admin/leave');
       matchConcreteRoute('/admin/leave-approvals');
       matchConcreteRoute('/admin/leave-policies');
+      matchConcreteRoute('/admin/leave-calendar');
+      matchConcreteRoute('/admin/leave-report');
       matchConcreteRoute('/admin/overtime');
       matchConcreteRoute('/admin/overtime-approvals');
+      matchConcreteRoute('/admin/overtime-report');
       matchConcreteRoute('/admin/settings');
       matchConcreteRoute('/admin/audit-log');
       matchConcreteRoute('/admin/notifications');
@@ -68,6 +71,7 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/employee/work-log/export');
       matchConcreteRoute('/employee/leave');
       matchConcreteRoute('/employee/leave-approvals');
+      matchConcreteRoute('/employee/leave-calendar');
       matchConcreteRoute('/employee/overtime');
       matchConcreteRoute('/employee/overtime-approvals');
       matchConcreteRoute('/employee/notifications');
@@ -77,6 +81,7 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/notifications');
       matchConcreteRoute('/leave');
       matchConcreteRoute('/leave-approvals');
+      matchConcreteRoute('/leave-calendar');
       matchConcreteRoute('/overtime');
       matchConcreteRoute('/overtime-approvals');
     });
@@ -85,6 +90,7 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       const viewerNav = getEmployeeNavItems('viewer');
       expect(viewerNav.find((i) => i.to === '/employee/leave')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/overtime')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(false);
 
@@ -92,6 +98,7 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
         const nav = getEmployeeNavItems(role);
         expect(nav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
         expect(nav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(true);
+        expect(nav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(true);
         expect(nav.find((i) => i.to === '/employee/overtime')?.visible).toBe(true);
         expect(nav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(true);
       }
@@ -99,8 +106,11 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       const adminNav = getAdminNavItems(true);
       expect(adminNav.find((i) => i.to === '/admin/leave')?.visible).toBe(true);
       expect(adminNav.find((i) => i.to === '/admin/leave-approvals')?.visible).toBe(true);
+      expect(adminNav.find((i) => i.to === '/admin/leave-calendar')?.visible).toBe(true);
+      expect(adminNav.find((i) => i.to === '/admin/leave-report')?.visible).toBe(true);
       expect(adminNav.find((i) => i.to === '/admin/overtime')?.visible).toBe(true);
       expect(adminNav.find((i) => i.to === '/admin/overtime-approvals')?.visible).toBe(true);
+      expect(adminNav.find((i) => i.to === '/admin/overtime-report')?.visible).toBe(true);
     });
   });
 

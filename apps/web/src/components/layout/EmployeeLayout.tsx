@@ -84,6 +84,13 @@ export function EmployeeLayout() {
       visible: !isViewer,
     },
     {
+      to: '/employee/leave-calendar',
+      label: t('nav.teamCalendar'),
+      icon: CalendarDays,
+      end: false,
+      visible: !isViewer,
+    },
+    {
       to: '/employee/overtime',
       label: t('nav.myOvertime'),
       icon: Clock,
@@ -196,6 +203,7 @@ export const getEmployeeNavItems = (systemRole = 'employee') => {
     { to: '/employee/notifications', end: false, visible: true },
     { to: '/employee/leave', end: true, visible: !isViewer },
     { to: '/employee/leave-approvals', end: false, visible: !isViewer },
+    { to: '/employee/leave-calendar', end: false, visible: !isViewer },
     { to: '/employee/overtime', end: true, visible: !isViewer },
     { to: '/employee/overtime-approvals', end: false, visible: !isViewer },
   ];

@@ -522,6 +522,11 @@ export interface EmployeeDashboardSummary {
   myProjects: number;
   unreadNotifications: number;
   todayWorkLogStatus: TodayWorkLogStatus;
+  myPendingLeaveRequests?: number;
+  myApprovedUpcomingLeaveDays?: number;
+  myPendingOvertimeRequests?: number;
+  leaveRequestsAwaitingMyDecision?: number;
+  overtimeRequestsAwaitingMyDecision?: number;
 }
 
 export interface ProjectManagerDashboardSummary {
@@ -538,6 +543,11 @@ export interface ProjectManagerDashboardSummary {
   blockedTasks: number;
   unassignedTasks: number;
   hoursLoggedThisWeek: number;
+  myPendingLeaveRequests?: number;
+  myApprovedUpcomingLeaveDays?: number;
+  myPendingOvertimeRequests?: number;
+  leaveRequestsAwaitingMyDecision?: number;
+  overtimeRequestsAwaitingMyDecision?: number;
 }
 
 export interface SystemAdminDashboardSummary {
@@ -549,6 +559,9 @@ export interface SystemAdminDashboardSummary {
   workLogsNotSubmittedToday: number;
   unreadNotifications: number;
   failedLoginsLast24h: number;
+  leaveRequestsAwaitingMyDecision?: number;
+  overtimeRequestsAwaitingMyDecision?: number;
+  peopleOnApprovedLeaveToday?: number;
 }
 
 export interface HrAdminDashboardSummary {
@@ -558,6 +571,9 @@ export interface HrAdminDashboardSummary {
   submittedToday: number;
   notSubmittedToday: number;
   employeesWithoutWorkRole: number;
+  leaveRequestsAwaitingMyDecision?: number;
+  overtimeRequestsAwaitingMyDecision?: number;
+  peopleOnApprovedLeaveToday?: number;
 }
 
 export interface ViewerDashboardSummary {
@@ -716,5 +732,114 @@ export interface OvertimeRequestItem {
     };
   };
   canDecide?: boolean;
+}
+
+export interface TeamCalendarEntry {
+  employeeProfileId: string;
+  displayName: string;
+  isOwn: boolean;
+  isHalfDay: boolean;
+  leaveTypeCode?: string;
+  leaveTypeName?: string;
+}
+
+export interface TeamCalendarDay {
+  date: string;
+  approvedCount: number;
+  holidays: Array<{
+    id: string;
+    date: string;
+    name: string;
+    optional: boolean;
+  }>;
+  entries: TeamCalendarEntry[];
+}
+
+export interface TeamCalendarResponse {
+  month: string;
+  daysInMonth: number;
+  holidays: Array<{
+    id: string;
+    date: string;
+    name: string;
+    optional: boolean;
+  }>;
+  days: TeamCalendarDay[];
+}
+
+export interface LeaveReportTypeSummary {
+  leaveTypeId: string;
+  code: string;
+  name: string;
+  paid: boolean;
+  active: boolean;
+  approvedDays: number;
+  countsByStatus: {
+    pending: number;
+    approved: number;
+    rejected: number;
+    cancelled: number;
+  };
+}
+
+export interface LeaveReportEmployeeBalanceItem {
+  leaveTypeId: string;
+  leaveTypeCode: string;
+  leaveTypeName: string;
+  allocated: number;
+  adjusted: number;
+  used: number;
+  remaining: number;
+}
+
+export interface LeaveReportEmployeeSummary {
+  employeeProfileId: string;
+  displayName: string;
+  employeeCode: string;
+  department: string | null;
+  totalAllocated: number;
+  totalAdjusted: number;
+  totalUsed: number;
+  totalRemaining: number;
+  balances: LeaveReportEmployeeBalanceItem[];
+}
+
+export interface LeaveReportResponse {
+  year: number;
+  byLeaveType: LeaveReportTypeSummary[];
+  byEmployee: LeaveReportEmployeeSummary[];
+}
+
+export interface OvertimeReportEmployeeRow {
+  employeeProfileId: string;
+  displayName: string;
+  employeeCode: string;
+  department: string | null;
+  paidHours: number;
+  compensatoryHours: number;
+  totalHours: number;
+  requestCount: number;
+}
+
+export interface OvertimeReportWeekRow {
+  weekStart: string;
+  weekEnd: string;
+  paidHours: number;
+  compensatoryHours: number;
+  totalHours: number;
+  requestCount: number;
+}
+
+export interface OvertimeReportResponse {
+  from: string;
+  to: string;
+  totals: {
+    paidHours: number;
+    compensatoryHours: number;
+    totalHours: number;
+    requestCount: number;
+  };
+  byEmployee: OvertimeReportEmployeeRow[];
+  byWeek: OvertimeReportWeekRow[];
 }
 

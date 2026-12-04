@@ -520,4 +520,20 @@ describe('Step 10d: Route Inventory Test Suite', () => {
       });
     }
   });
+
+  describe('Calendar & Admin Report Route Inventory (Step 16)', () => {
+    const reportRoutes = [
+      '/api/leave/calendar?month=2026-12',
+      '/api/admin/leave/report?year=2026',
+      '/api/admin/overtime/report?from=2026-12-01&to=2026-12-04',
+    ];
+
+    for (const path of reportRoutes) {
+      it(`returns 401 for unauthenticated GET ${path}`, async () => {
+        const res = await request(app).get(path);
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('unauthenticated');
+      });
+    }
+  });
 });

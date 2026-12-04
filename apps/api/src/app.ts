@@ -21,7 +21,12 @@ import { auditLogsRouter } from './routes/auditLogs.js';
 import { notificationsRouter } from './routes/notifications.js';
 import { dashboardRouter } from './routes/dashboard.js';
 import { adminLeaveRouter } from './routes/admin/leave.js';
+import {
+  adminLeaveReportRouter,
+  adminOvertimeReportRouter,
+} from './routes/admin/reports.js';
 import { leaveRouter } from './routes/leave.js';
+import { leaveCalendarRouter } from './routes/leaveCalendar.js';
 import { overtimeRouter } from './routes/overtime.js';
 
 export interface AppOptions {
@@ -155,8 +160,11 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/admin/work-roles', csrfMiddleware, adminWorkRolesRouter);
   app.use('/api/admin/work-logs', csrfMiddleware, adminWorkLogsRouter);
   app.use('/api/admin/leave', csrfMiddleware, adminLeaveRouter);
+  app.use('/api/admin/leave', csrfMiddleware, adminLeaveReportRouter);
+  app.use('/api/admin/overtime', csrfMiddleware, adminOvertimeReportRouter);
   app.use('/api/work-roles', workRolesRouter);
   app.use('/api/work-logs', csrfMiddleware, workLogsRouter);
+  app.use('/api/leave', csrfMiddleware, leaveCalendarRouter);
   app.use('/api/leave', csrfMiddleware, leaveRouter);
   app.use('/api/overtime', csrfMiddleware, overtimeRouter);
   app.use('/api/employees', employeesRouter);

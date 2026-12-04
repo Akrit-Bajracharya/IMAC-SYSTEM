@@ -10,6 +10,7 @@ import {
 } from '../middleware/auth.js';
 import { parseDateOnlyUtc } from '../services/workLog.js';
 import { getKathmanduDateTime, isWorkingDayForProfile } from '../services/workLogReminder.js';
+import { fromHundredths, toHundredths } from '../services/leave.js';
 
 export const dashboardRouter = Router();
 
@@ -122,7 +123,14 @@ dashboardRouter.get(
           DEFAULT_COMPANY_WORKING_DAYS_PER_WEEK
         );
 
-        const [activeEmployees, submittedTodayRaw, employeesWithoutWorkRole] = await Promise.all([
+        const [
+          activeEmployees,
+          submittedTodayRaw,
+          employeesWithoutWorkRole,
+          leaveRequestsAwaitingMyDecision,
+          overtimeRequestsAwaitingMyDecision,
+          peopleOnApprovedLeaveToday,
+        ] = await Promise.all([
           db.employeeProfile.count({
             where: { user: { isActive: true } },
           }),
@@ -141,6 +149,32 @@ dashboardRouter.get(
               workRoles: { none: {} },
             },
           }),
+          db.leaveRequest.count({
+            where: {
+              status: 'pending',
+              employeeProfile: {
+                userId: { not: user.id },
+                user: { isActive: true },
+              },
+            },
+          }),
+          db.overtimeRequest.count({
+            where: {
+              status: 'pending',
+              employeeProfile: {
+                userId: { not: user.id },
+                user: { isActive: true },
+              },
+            },
+          }),
+          db.leaveRequest.count({
+            where: {
+              status: 'approved',
+              startDate: { lte: todayUtc },
+              endDate: { gte: todayUtc },
+              employeeProfile: { user: { isActive: true } },
+            },
+          }),
         ]);
 
         const submittedToday = isWorkingDay ? submittedTodayRaw : 0;
@@ -155,6 +189,9 @@ dashboardRouter.get(
           submittedToday,
           notSubmittedToday,
           employeesWithoutWorkRole,
+          leaveRequestsAwaitingMyDecision,
+          overtimeRequestsAwaitingMyDecision,
+          peopleOnApprovedLeaveToday,
         });
         return;
       }
@@ -173,6 +210,9 @@ dashboardRouter.get(
           submittedOrApprovedTodayCount,
           unreadNotifications,
           failedLoginsLast24h,
+          leaveRequestsAwaitingMyDecision,
+          overtimeRequestsAwaitingMyDecision,
+          peopleOnApprovedLeaveToday,
         ] = await Promise.all([
           db.user.groupBy({
             by: ['systemRole'],
@@ -216,6 +256,32 @@ dashboardRouter.get(
               },
             },
           }),
+          db.leaveRequest.count({
+            where: {
+              status: 'pending',
+              employeeProfile: {
+                userId: { not: user.id },
+                user: { isActive: true },
+              },
+            },
+          }),
+          db.overtimeRequest.count({
+            where: {
+              status: 'pending',
+              employeeProfile: {
+                userId: { not: user.id },
+                user: { isActive: true },
+              },
+            },
+          }),
+          db.leaveRequest.count({
+            where: {
+              status: 'approved',
+              startDate: { lte: todayUtc },
+              endDate: { gte: todayUtc },
+              employeeProfile: { user: { isActive: true } },
+            },
+          }),
         ]);
 
         const activeUsersByRole = initSystemRoleCounts();
@@ -245,6 +311,9 @@ dashboardRouter.get(
           workLogsNotSubmittedToday,
           unreadNotifications,
           failedLoginsLast24h,
+          leaveRequestsAwaitingMyDecision,
+          overtimeRequestsAwaitingMyDecision,
+          peopleOnApprovedLeaveToday,
         });
         return;
       }
@@ -284,6 +353,11 @@ dashboardRouter.get(
         blockedTasks,
         unassignedTasks,
         hoursAggregate,
+        myPendingLeaveRequests,
+        myApprovedUpcomingLeaveRows,
+        myPendingOvertimeRequests,
+        leaveRequestsAwaitingMyDecision,
+        overtimeRequestsAwaitingMyDecision,
       ] = await Promise.all([
         // Reuse existing task status & overdue definitions (includes tasks & subtasks)
         db.task.count({
@@ -375,9 +449,60 @@ dashboardRouter.get(
               _sum: { hours: true },
             })
           : Promise.resolve({ _sum: { hours: 0 } }),
+        profile
+          ? db.leaveRequest.count({
+              where: {
+                employeeProfileId: profile.id,
+                status: 'pending',
+              },
+            })
+          : Promise.resolve(0),
+        profile
+          ? db.leaveRequest.findMany({
+              where: {
+                employeeProfileId: profile.id,
+                status: 'approved',
+                startDate: { gte: todayUtc },
+              },
+              select: { days: true },
+            })
+          : Promise.resolve([]),
+        profile
+          ? db.overtimeRequest.count({
+              where: {
+                employeeProfileId: profile.id,
+                status: 'pending',
+              },
+            })
+          : Promise.resolve(0),
+        db.leaveRequest.count({
+          where: {
+            status: 'pending',
+            employeeProfile: {
+              managerUserId: user.id,
+              userId: { not: user.id },
+              user: { isActive: true },
+            },
+          },
+        }),
+        db.overtimeRequest.count({
+          where: {
+            status: 'pending',
+            employeeProfile: {
+              managerUserId: user.id,
+              userId: { not: user.id },
+              user: { isActive: true },
+            },
+          },
+        }),
       ]);
 
       const todayWorkLogStatus: TodayWorkLogStatus = todayWorkLog?.status ?? 'missing';
+      let upcomingLeaveCents = 0;
+      for (const r of myApprovedUpcomingLeaveRows) {
+        upcomingLeaveCents += toHundredths(r.days);
+      }
+      const myApprovedUpcomingLeaveDays = fromHundredths(upcomingLeaveCents);
 
       if (user.systemRole === 'project_manager') {
         const managedProjectsByStatus = initProjectStatusCounts();
@@ -401,6 +526,11 @@ dashboardRouter.get(
           blockedTasks,
           unassignedTasks,
           hoursLoggedThisWeek: hoursAggregate._sum.hours ?? 0,
+          myPendingLeaveRequests,
+          myApprovedUpcomingLeaveDays,
+          myPendingOvertimeRequests,
+          leaveRequestsAwaitingMyDecision,
+          overtimeRequestsAwaitingMyDecision,
         });
         return;
       }
@@ -414,6 +544,11 @@ dashboardRouter.get(
         myProjects,
         unreadNotifications,
         todayWorkLogStatus,
+        myPendingLeaveRequests,
+        myApprovedUpcomingLeaveDays,
+        myPendingOvertimeRequests,
+        leaveRequestsAwaitingMyDecision,
+        overtimeRequestsAwaitingMyDecision,
       });
     } catch (err) {
       logger.error({ err, userId: user.id, role: user.systemRole }, 'Failed to load dashboard summary');

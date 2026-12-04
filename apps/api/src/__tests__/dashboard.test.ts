@@ -135,6 +135,9 @@ describe('Step 20a: Dashboard Summary API', () => {
     (db.user.groupBy as any).mockResolvedValue([]);
     (db.timeLog.aggregate as any).mockResolvedValue({ _sum: { hours: 0 } });
     (db.auditLog.count as any).mockResolvedValue(0);
+    (db.leaveRequest.count as any).mockResolvedValue(0);
+    (db.leaveRequest.findMany as any).mockResolvedValue([]);
+    (db.overtimeRequest.count as any).mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -178,6 +181,16 @@ describe('Step 20a: Dashboard Summary API', () => {
     (db.projectMember.count as any).mockResolvedValueOnce(4);
     (db.notification.count as any).mockResolvedValueOnce(7);
     (db.workLogDay.findUnique as any).mockResolvedValueOnce({ status: 'draft' });
+    (db.leaveRequest.count as any)
+      .mockResolvedValueOnce(1) // myPendingLeaveRequests
+      .mockResolvedValueOnce(0); // leaveRequestsAwaitingMyDecision
+    (db.leaveRequest.findMany as any).mockResolvedValueOnce([
+      { days: '2.00' },
+      { days: '0.50' },
+    ]);
+    (db.overtimeRequest.count as any)
+      .mockResolvedValueOnce(2) // myPendingOvertimeRequests
+      .mockResolvedValueOnce(0); // overtimeRequestsAwaitingMyDecision
 
     const res = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
     expect(res.status).toBe(200);
@@ -190,6 +203,33 @@ describe('Step 20a: Dashboard Summary API', () => {
       myProjects: 4,
       unreadNotifications: 7,
       todayWorkLogStatus: 'draft',
+      myPendingLeaveRequests: 1,
+      myApprovedUpcomingLeaveDays: 2.5,
+      myPendingOvertimeRequests: 2,
+      leaveRequestsAwaitingMyDecision: 0,
+      overtimeRequestsAwaitingMyDecision: 0,
+    });
+
+    // Approver decision counts filter to direct reports, active requesters, never my own
+    expect(db.leaveRequest.count).toHaveBeenCalledWith({
+      where: {
+        status: 'pending',
+        employeeProfile: {
+          managerUserId: empId,
+          userId: { not: empId },
+          user: { isActive: true },
+        },
+      },
+    });
+    expect(db.overtimeRequest.count).toHaveBeenCalledWith({
+      where: {
+        status: 'pending',
+        employeeProfile: {
+          managerUserId: empId,
+          userId: { not: empId },
+          user: { isActive: true },
+        },
+      },
     });
 
     // employee: myProjects counts manager or member memberships only
@@ -223,6 +263,13 @@ describe('Step 20a: Dashboard Summary API', () => {
       { status: 'on_track', _count: { _all: 1 } },
     ]);
     (db.timeLog.aggregate as any).mockResolvedValueOnce({ _sum: { hours: 18.5 } });
+    (db.leaveRequest.count as any)
+      .mockResolvedValueOnce(1) // myPendingLeaveRequests
+      .mockResolvedValueOnce(3); // leaveRequestsAwaitingMyDecision
+    (db.leaveRequest.findMany as any).mockResolvedValueOnce([{ days: '4.00' }]);
+    (db.overtimeRequest.count as any)
+      .mockResolvedValueOnce(0) // myPendingOvertimeRequests
+      .mockResolvedValueOnce(2); // overtimeRequestsAwaitingMyDecision
 
     const res = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
     expect(res.status).toBe(200);
@@ -246,6 +293,11 @@ describe('Step 20a: Dashboard Summary API', () => {
       blockedTasks: 1,
       unassignedTasks: 6,
       hoursLoggedThisWeek: 18.5,
+      myPendingLeaveRequests: 1,
+      myApprovedUpcomingLeaveDays: 4,
+      myPendingOvertimeRequests: 0,
+      leaveRequestsAwaitingMyDecision: 3,
+      overtimeRequestsAwaitingMyDecision: 2,
     });
 
     expect(db.projectMember.findMany).toHaveBeenCalledWith({
@@ -270,6 +322,10 @@ describe('Step 20a: Dashboard Summary API', () => {
     (db.workLogDay.count as any).mockResolvedValueOnce(7);
     (db.notification.count as any).mockResolvedValueOnce(3);
     (db.auditLog.count as any).mockResolvedValueOnce(4);
+    (db.leaveRequest.count as any)
+      .mockResolvedValueOnce(5) // leaveRequestsAwaitingMyDecision
+      .mockResolvedValueOnce(2); // peopleOnApprovedLeaveToday
+    (db.overtimeRequest.count as any).mockResolvedValueOnce(3);
 
     const res = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
     expect(res.status).toBe(200);
@@ -294,6 +350,9 @@ describe('Step 20a: Dashboard Summary API', () => {
       workLogsNotSubmittedToday: 3,
       unreadNotifications: 3,
       failedLoginsLast24h: 4,
+      leaveRequestsAwaitingMyDecision: 5,
+      overtimeRequestsAwaitingMyDecision: 3,
+      peopleOnApprovedLeaveToday: 2,
     });
 
     // Verify active-only user filter
@@ -322,6 +381,10 @@ describe('Step 20a: Dashboard Summary API', () => {
       .mockResolvedValueOnce(15) // activeEmployees (excludes inactive users)
       .mockResolvedValueOnce(2); // employeesWithoutWorkRole
     (db.workLogDay.count as any).mockResolvedValueOnce(11); // submittedToday
+    (db.leaveRequest.count as any)
+      .mockResolvedValueOnce(4) // leaveRequestsAwaitingMyDecision
+      .mockResolvedValueOnce(1); // peopleOnApprovedLeaveToday
+    (db.overtimeRequest.count as any).mockResolvedValueOnce(2);
 
     const res = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
     expect(res.status).toBe(200);
@@ -332,6 +395,29 @@ describe('Step 20a: Dashboard Summary API', () => {
       submittedToday: 11,
       notSubmittedToday: 4,
       employeesWithoutWorkRole: 2,
+      leaveRequestsAwaitingMyDecision: 4,
+      overtimeRequestsAwaitingMyDecision: 2,
+      peopleOnApprovedLeaveToday: 1,
+    });
+
+    // Exclude inactive requesters and caller's own requests from approver counts
+    expect(db.leaveRequest.count).toHaveBeenCalledWith({
+      where: {
+        status: 'pending',
+        employeeProfile: {
+          userId: { not: hrId },
+          user: { isActive: true },
+        },
+      },
+    });
+    expect(db.overtimeRequest.count).toHaveBeenCalledWith({
+      where: {
+        status: 'pending',
+        employeeProfile: {
+          userId: { not: hrId },
+          user: { isActive: true },
+        },
+      },
     });
     expect(res.body.submittedToday + res.body.notSubmittedToday).toBe(
       res.body.activeEmployees
