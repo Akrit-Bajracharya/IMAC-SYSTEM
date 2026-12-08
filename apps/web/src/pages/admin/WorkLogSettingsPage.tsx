@@ -10,15 +10,19 @@ import {
   ShieldCheck,
   Sliders,
   RefreshCw,
+  Paperclip,
+  HardDrive,
 } from 'lucide-react';
 
 import { useAuth } from '../../hooks/useAuth.js';
 import { fetchSettings, updateSetting } from '../../api/settings.js';
+import { fetchAttachmentOrphanReport } from '../../api/attachments.js';
 import {
   resolveWorkLogErrorInfo,
   shouldHydrateSettings,
 } from '../../lib/workLogReviewHelpers.js';
 import { isQuarterHourStep } from '../../lib/overtimeHelpers.js';
+import { resolveAttachmentError } from '../../lib/attachmentHelpers.js';
 import { Button } from '../../components/ui/button.js';
 import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
@@ -27,7 +31,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../..
 import { Alert, AlertDescription } from '../../components/ui/alert.js';
 import { Spinner } from '../../components/layout/Spinner.js';
 import { UnauthorizedPage } from '../errors/UnauthorizedPage.js';
-import type { SystemSettingItem } from '../../types/index.js';
+import type { AttachmentOrphanReport, SystemSettingItem } from '../../types/index.js';
 
 // Stable module-level empty constant to prevent recreation in dependency arrays
 const EMPTY_SETTINGS: SystemSettingItem[] = [];
@@ -47,6 +51,11 @@ export function WorkLogSettingsPage() {
   const [otWeeklyMaxHours, setOtWeeklyMaxHours] = useState<string>('12');
   const [otMaxDaysPast, setOtMaxDaysPast] = useState<string>('30');
   const [otMaxDaysAhead, setOtMaxDaysAhead] = useState<string>('7');
+  const [attMaxSizeMb, setAttMaxSizeMb] = useState<string>('10');
+  const [attMaxPerEntity, setAttMaxPerEntity] = useState<string>('10');
+  const [orphanReport, setOrphanReport] = useState<AttachmentOrphanReport | null>(null);
+  const [orphanError, setOrphanError] = useState<string | null>(null);
+  const [orphanLoading, setOrphanLoading] = useState<boolean>(false);
 
   // Hydration and user modification tracking
   const [isHydrated, setIsHydrated] = useState<boolean>(false);
@@ -102,6 +111,12 @@ export function WorkLogSettingsPage() {
 
         const otAheadItem = settings.find((s) => s.key === 'overtime.maxDaysAhead');
         if (otAheadItem) setOtMaxDaysAhead(otAheadItem.value);
+
+        const attSizeItem = settings.find((s) => s.key === 'attachments.maxFileSizeMb');
+        if (attSizeItem) setAttMaxSizeMb(attSizeItem.value);
+
+        const attPerEntityItem = settings.find((s) => s.key === 'attachments.maxPerEntity');
+        if (attPerEntityItem) setAttMaxPerEntity(attPerEntityItem.value);
       }
       setIsHydrated(true);
       setIsDirty(false);
@@ -159,12 +174,29 @@ export function WorkLogSettingsPage() {
       const existingDailyRaw = settings.find((s) => s.key === 'overtime.dailyMaxHours')?.value ?? '4';
       const existingDailyNum = Number(existingDailyRaw);
 
+      const trimmedAttSize = attMaxSizeMb.trim();
+      const trimmedAttPerEntity = attMaxPerEntity.trim();
+      const attSizeNum = parseInt(trimmedAttSize, 10);
+      const attPerEntityNum = parseInt(trimmedAttPerEntity, 10);
+      if (
+        !/^\d+$/.test(trimmedAttSize) ||
+        !/^\d+$/.test(trimmedAttPerEntity) ||
+        attSizeNum < 1 ||
+        attSizeNum > 25 ||
+        attPerEntityNum < 1 ||
+        attPerEntityNum > 50
+      ) {
+        throw new Error('invalid_attachment_settings');
+      }
+
       await Promise.all([
         updateSetting('worklog.requiresApproval', requiresApproval),
         updateSetting('worklog.mismatchHandling', mismatchHandling),
         updateSetting('worklog.editWindowHours', trimmedHours),
         updateSetting('overtime.maxDaysPast', trimmedPast),
         updateSetting('overtime.maxDaysAhead', trimmedAhead),
+        updateSetting('attachments.maxFileSizeMb', trimmedAttSize),
+        updateSetting('attachments.maxPerEntity', trimmedAttPerEntity),
       ]);
 
       // Update weekly/daily caps in safe order so weeklyMax >= dailyMax always holds
@@ -202,6 +234,10 @@ export function WorkLogSettingsPage() {
       }
       if (err instanceof Error && err.message === 'invalid_overtime_days') {
         setFormError(t('admin.settings.errors.invalidOvertimeDays'));
+        return;
+      }
+      if (err instanceof Error && err.message === 'invalid_attachment_settings') {
+        setFormError(t('admin.settings.errors.invalidAttachmentSettings'));
         return;
       }
       const errInfo = resolveWorkLogErrorInfo(err);
@@ -676,6 +712,68 @@ export function WorkLogSettingsPage() {
           </CardContent>
         </Card>
 
+        {/* 5. Attachment Policy Limits */}
+        <Card>
+          <CardHeader className="pb-3 border-b">
+            <div className="flex items-center gap-2">
+              <Paperclip className="w-5 h-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base font-semibold">
+                  {t('admin.settings.attachmentsTitle')}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {t('admin.settings.attachmentsDesc')}
+                </CardDescription>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="p-4 sm:p-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div className="space-y-1.5">
+                <Label htmlFor="att-max-size" className="text-xs font-semibold">
+                  {t('admin.settings.attachmentsMaxSizeMbLabel')}
+                </Label>
+                <Input
+                  id="att-max-size"
+                  type="number"
+                  min="1"
+                  max="25"
+                  step="1"
+                  value={attMaxSizeMb}
+                  onChange={(e) => {
+                    setAttMaxSizeMb(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  disabled={saveMutation.isPending}
+                  className="text-xs font-mono"
+                  required
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="att-max-per-entity" className="text-xs font-semibold">
+                  {t('admin.settings.attachmentsMaxPerEntityLabel')}
+                </Label>
+                <Input
+                  id="att-max-per-entity"
+                  type="number"
+                  min="1"
+                  max="50"
+                  step="1"
+                  value={attMaxPerEntity}
+                  onChange={(e) => {
+                    setAttMaxPerEntity(e.target.value);
+                    setIsDirty(true);
+                  }}
+                  disabled={saveMutation.isPending}
+                  className="text-xs font-mono"
+                  required
+                />
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Submit Actions */}
         <div className="flex justify-end pt-2">
           <Button
@@ -693,6 +791,117 @@ export function WorkLogSettingsPage() {
           </Button>
         </div>
       </form>
+
+      {/* 6. Read-only Orphan Attachments Report */}
+      <Card>
+        <CardHeader className="pb-3 border-b">
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div className="flex items-center gap-2">
+              <HardDrive className="w-5 h-5 text-muted-foreground" />
+              <div>
+                <CardTitle className="text-base font-semibold">
+                  {t('admin.settings.orphansTitle')}
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  {t('admin.settings.orphansDesc')}
+                </CardDescription>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={orphanLoading}
+              onClick={async () => {
+                setOrphanError(null);
+                setOrphanLoading(true);
+                try {
+                  const data = await fetchAttachmentOrphanReport();
+                  setOrphanReport(data);
+                } catch (err) {
+                  const resolved = resolveAttachmentError(err);
+                  setOrphanError(
+                    t(resolved.messageKey, {
+                      defaultValue: t('admin.settings.errors.orphansLoadFailed'),
+                    })
+                  );
+                } finally {
+                  setOrphanLoading(false);
+                }
+              }}
+              className="gap-1.5 self-start sm:self-auto"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${orphanLoading ? 'animate-spin' : ''}`} />
+              <span>
+                {orphanLoading
+                  ? t('admin.settings.orphansChecking')
+                  : t('admin.settings.orphansCheckButton')}
+              </span>
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="p-4 sm:p-6 space-y-3 text-xs">
+          {orphanError && (
+            <Alert variant="destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertDescription>{orphanError}</AlertDescription>
+            </Alert>
+          )}
+
+          {orphanReport && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-4 font-mono text-muted-foreground">
+                <span>
+                  {t('admin.settings.orphansFilesOnDisk', {
+                    count: orphanReport.totalFilesOnDisk,
+                  })}
+                </span>
+                <span>
+                  {t('admin.settings.orphansRowsInDb', {
+                    count: orphanReport.totalRowsInDb,
+                  })}
+                </span>
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  {t('admin.settings.orphansFilesWithoutRow', {
+                    count: orphanReport.filesWithoutRow.length,
+                  })}
+                </p>
+                {orphanReport.filesWithoutRow.length === 0 ? (
+                  <p className="text-muted-foreground">{t('admin.settings.orphansNone')}</p>
+                ) : (
+                  <ul className="list-disc pl-5 font-mono break-all space-y-0.5">
+                    {orphanReport.filesWithoutRow.map((name) => (
+                      <li key={name}>{name}</li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+
+              <div className="space-y-1">
+                <p className="font-semibold">
+                  {t('admin.settings.orphansRowsWithoutFile', {
+                    count: orphanReport.rowsWithoutFile.length,
+                  })}
+                </p>
+                {orphanReport.rowsWithoutFile.length === 0 ? (
+                  <p className="text-muted-foreground">{t('admin.settings.orphansNone')}</p>
+                ) : (
+                  <ul className="list-disc pl-5 font-mono break-all space-y-0.5">
+                    {orphanReport.rowsWithoutFile.map((row) => (
+                      <li key={row.id}>
+                        {row.id} — {row.originalName} ({row.storedName})
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
 }

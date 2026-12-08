@@ -5,6 +5,9 @@ This guide covers creating, verifying, and manually restoring PostgreSQL backups
 > [!CAUTION]
 > **Never automate a restore over the live `imac` database.** `scripts/restore-test.ps1` only targets the throwaway database `imac_restore_test` and drops it afterward. Disaster recovery over `imac` must be performed manually by an operator following the procedure below.
 
+> [!IMPORTANT]
+> **Attachment files must be backed up together with the database:** `scripts/backup-db.ps1` (`npm run backup:db`) only dumps PostgreSQL; the local `uploads/` directory (or Docker `uploads` volume) must also be backed up alongside every database backup so `Attachment` metadata rows remain consistent with their stored files.
+
 ---
 
 ## 1. Creating a Backup (`backup:db`)

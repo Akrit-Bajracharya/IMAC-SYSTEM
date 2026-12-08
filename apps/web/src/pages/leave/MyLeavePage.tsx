@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import {
@@ -8,8 +8,10 @@ import {
   CheckCircle2,
   FileWarning,
   Info,
+  Paperclip,
   RefreshCw,
   Send,
+  ShieldAlert,
   XCircle,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -22,6 +24,7 @@ import {
   fetchPublicHolidays,
   type CreateLeaveRequestPayload,
 } from '../../api/leave.js';
+import { uploadAttachment } from '../../api/attachments.js';
 import {
   canAccessLeaveRequests,
   canCancelLeaveRequest,
@@ -31,6 +34,13 @@ import {
   getKathmanduTodayDateStr,
   resolveLeaveRequestError,
 } from '../../lib/leaveHelpers.js';
+import {
+  canUploadToLeaveRequest,
+  formatFileSizeBytes,
+  resolveAttachmentError,
+  shouldShowLeaveDocumentSlot,
+  validateClientAttachmentSelection,
+} from '../../lib/attachmentHelpers.js';
 import type { LeaveRequestItem, LeaveRequestStatus } from '../../types/index.js';
 import { Alert, AlertDescription } from '../../components/ui/alert.js';
 import { Badge } from '../../components/ui/badge.js';
@@ -40,6 +50,7 @@ import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
 import { Select } from '../../components/ui/select.js';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal.js';
+import { AttachmentsSection } from '../../components/common/AttachmentsSection.js';
 
 function statusBadgeVariant(
   status: LeaveRequestStatus
@@ -78,6 +89,8 @@ export function MyLeavePage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [cancellingRequest, setCancellingRequest] = useState<LeaveRequestItem | null>(null);
+  const [stagedDocument, setStagedDocument] = useState<File | null>(null);
+  const documentInputRef = useRef<HTMLInputElement | null>(null);
 
   const balancesQuery = useQuery({
     queryKey: ['leave', 'balances', 'my', currentYear],
@@ -131,13 +144,40 @@ export function MyLeavePage() {
   };
 
   const createMutation = useMutation({
-    mutationFn: (payload: CreateLeaveRequestPayload) => createLeaveRequest(payload),
-    onSuccess: () => {
+    mutationFn: async (payload: CreateLeaveRequestPayload & { file?: File | null }) => {
+      const { file, ...requestPayload } = payload;
+      const created = await createLeaveRequest(requestPayload);
+      let attachmentFailed = false;
+      if (file) {
+        try {
+          await uploadAttachment('leave_request', created.id, file);
+        } catch (uploadErr) {
+          attachmentFailed = true;
+          const resolvedUpload = resolveAttachmentError(uploadErr);
+          setActionError(
+            `${t('leave.my.documentUploadFailedWarning')} (${t(
+              resolvedUpload.messageKey,
+              resolvedUpload.defaultMessage
+            )})`
+          );
+        }
+      }
+      return { created, attachmentFailed };
+    },
+    onSuccess: ({ attachmentFailed }) => {
       setFormError(null);
       setReason('');
       setStartHalf(false);
       setEndHalf(false);
+      setStagedDocument(null);
+      if (documentInputRef.current) {
+        documentInputRef.current.value = '';
+      }
+      if (!attachmentFailed) {
+        setActionError(null);
+      }
       queryClient.invalidateQueries({ queryKey: ['leave'] });
+      queryClient.invalidateQueries({ queryKey: ['attachments'] });
       showSuccess(t('leave.my.submitSuccess'));
     },
     onError: (err) => {
@@ -235,7 +275,25 @@ export function MyLeavePage() {
       startHalf,
       endHalf,
       reason: reason.trim(),
+      file: stagedDocument,
     });
+  };
+
+  const handleDocumentSelection = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    setFormError(null);
+    if (!file) {
+      setStagedDocument(null);
+      return;
+    }
+    const check = validateClientAttachmentSelection(file.name, file.size);
+    if (!check.valid) {
+      setFormError(t(check.messageKey, { defaultValue: check.defaultMessage, ...(check.params ?? {}) }));
+      setStagedDocument(null);
+      e.target.value = '';
+      return;
+    }
+    setStagedDocument(file);
   };
 
   return (
@@ -489,17 +547,66 @@ export function MyLeavePage() {
                   )}
                 </div>
 
-                {/* Document requirement notice (no upload built) */}
-                {selectedLeaveType && selectedLeaveType.requiresDocumentAfterDays !== null && (
-                  <Alert className="border-blue-500/40 bg-blue-500/10 text-blue-800 dark:text-blue-300">
-                    <FileWarning className="h-4 w-4" />
-                    <AlertDescription>
-                      {t('leave.my.documentNotice', {
-                        code: selectedLeaveType.code,
-                        days: selectedLeaveType.requiresDocumentAfterDays,
-                      })}
-                    </AlertDescription>
-                  </Alert>
+                {/* Document requirement notice & upload slot */}
+                {shouldShowLeaveDocumentSlot(selectedLeaveType) && selectedLeaveType && (
+                  <div className="space-y-2 rounded-lg border border-blue-500/40 bg-blue-500/5 p-3">
+                    <div className="flex items-start gap-2 text-xs text-blue-800 dark:text-blue-300">
+                      <FileWarning className="h-4 w-4 shrink-0 mt-0.5" />
+                      <span>
+                        {t('leave.my.documentNotice', {
+                          code: selectedLeaveType.code,
+                          days: selectedLeaveType.requiresDocumentAfterDays,
+                        })}
+                      </span>
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label htmlFor="leave-supporting-doc" className="text-xs font-medium">
+                        {t('leave.my.documentUploadLabel')}
+                      </Label>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <input
+                          ref={documentInputRef}
+                          id="leave-supporting-doc"
+                          type="file"
+                          accept=".pdf,.png,.jpg,.jpeg,.webp,.docx,.xlsx,.pptx"
+                          onChange={handleDocumentSelection}
+                          disabled={createMutation.isPending}
+                          className="text-xs file:mr-3 file:rounded-md file:border file:border-input file:bg-background file:px-3 file:py-1 file:text-xs file:font-medium"
+                        />
+                        {stagedDocument && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setStagedDocument(null);
+                              if (documentInputRef.current) {
+                                documentInputRef.current.value = '';
+                              }
+                            }}
+                            className="h-7 px-2 text-xs"
+                          >
+                            {t('leave.my.documentClear')}
+                          </Button>
+                        )}
+                      </div>
+                      {stagedDocument && (
+                        <p className="text-xs text-foreground flex items-center gap-1.5 break-all">
+                          <Paperclip className="h-3.5 w-3.5 shrink-0 text-primary" />
+                          <span>
+                            {t('leave.my.documentSelected', {
+                              name: `${stagedDocument.name} (${formatFileSizeBytes(stagedDocument.size)})`,
+                            })}
+                          </span>
+                        </p>
+                      )}
+                      <p className="text-[11px] text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                        <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
+                        <span>{t('attachments.noVirusScanNotice')}</span>
+                      </p>
+                    </div>
+                  </div>
                 )}
 
                 {/* Estimated working days preview */}
@@ -647,6 +754,22 @@ export function MyLeavePage() {
                         )}
                       </div>
                     )}
+
+                    <AttachmentsSection
+                      compact
+                      entityType="leave_request"
+                      entityId={req.id}
+                      title={t('leave.my.documentsTitle')}
+                      canUpload={canUploadToLeaveRequest(req, user?.id, user?.systemRole)}
+                      currentUserId={user?.id}
+                      systemRole={user?.systemRole}
+                      leaveStatus={req.status}
+                      readOnlyNotice={
+                        req.status !== 'pending'
+                          ? t('leave.my.documentsReadOnlyNotice')
+                          : undefined
+                      }
+                    />
 
                     {canCancel && (
                       <div className="flex justify-end pt-1">

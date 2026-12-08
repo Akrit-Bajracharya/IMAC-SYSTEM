@@ -17,6 +17,8 @@ export interface DemoRecordIds {
   demoHolidayIds: string[];
   demoLeaveRequestIds: string[];
   demoOvertimeRequestIds: string[];
+  demoAttachmentIds: string[];
+  demoAttachmentStoredNames: string[];
 }
 
 export interface DemoLookupClient {
@@ -50,11 +52,17 @@ export interface DemoLookupClient {
   overtimeRequest?: {
     findMany: (args: { where: any; select: { id: true } }) => Promise<{ id: string }[]>;
   };
+  attachment?: {
+    findMany: (args: {
+      where: any;
+      select: { id: true; storedName?: true };
+    }) => Promise<Array<{ id: string; storedName?: string }>>;
+  };
 }
 
 /**
  * Queries all demo record IDs across user, profile, work role, project, task, work log,
- * leave type, and holiday models.
+ * leave type, holiday, leave request, overtime request, and attachment models.
  */
 export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoRecordIds> {
   const demoUsers = await client.user.findMany({
@@ -152,6 +160,24 @@ export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoR
     : [];
   const demoOvertimeRequestIds = demoOvertimeRequests.map((ot) => ot.id);
 
+  const demoAttachments = client.attachment
+    ? await client.attachment.findMany({
+        where: {
+          OR: [
+            { uploadedByUserId: { in: demoUserIds } },
+            { entityType: 'project', entityId: { in: demoProjectIds } },
+            { entityType: 'task', entityId: { in: demoTaskIds } },
+            { entityType: 'leave_request', entityId: { in: demoLeaveRequestIds } },
+          ],
+        },
+        select: { id: true, storedName: true },
+      })
+    : [];
+  const demoAttachmentIds = demoAttachments.map((a) => a.id);
+  const demoAttachmentStoredNames = demoAttachments
+    .map((a) => a.storedName)
+    .filter((n): n is string => typeof n === 'string' && n.length > 0);
+
   return {
     demoUserIds,
     demoProfileIds,
@@ -163,5 +189,7 @@ export async function findDemoRecordIds(client: DemoLookupClient): Promise<DemoR
     demoHolidayIds,
     demoLeaveRequestIds,
     demoOvertimeRequestIds,
+    demoAttachmentIds,
+    demoAttachmentStoredNames,
   };
 }

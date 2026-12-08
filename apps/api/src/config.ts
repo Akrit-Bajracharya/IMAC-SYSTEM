@@ -1,4 +1,7 @@
 import 'dotenv/config';
+import path from 'path';
+import os from 'os';
+import { fileURLToPath } from 'url';
 
 function requireEnv(key: string): string {
   const val = process.env[key];
@@ -11,6 +14,18 @@ function requireEnv(key: string): string {
   return val;
 }
 
+function resolveDefaultUploadDir(): string {
+  const explicit = process.env['UPLOAD_DIR'];
+  if (explicit && explicit.trim().length > 0) {
+    return path.resolve(explicit.trim());
+  }
+  if (process.env['NODE_ENV'] === 'test') {
+    return path.join(os.tmpdir(), 'imac-test-uploads');
+  }
+  // Resolve <repoRoot>/uploads consistently from both src/config.ts and dist/config.js
+  return path.resolve(fileURLToPath(new URL('../../../uploads', import.meta.url)));
+}
+
 export const config = {
   databaseUrl: requireEnv('DATABASE_URL'),
   port: parseInt(process.env['PORT'] ?? '3001', 10),
@@ -20,4 +35,5 @@ export const config = {
   sessionSecret: requireEnv('SESSION_SECRET'),
   sessionCookieName: process.env['SESSION_COOKIE_NAME'] ?? 'IMAC_SESSION',
   isProduction: process.env['NODE_ENV'] === 'production',
+  uploadDir: resolveDefaultUploadDir(),
 };

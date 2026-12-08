@@ -847,3 +847,43 @@ export interface OvertimeReportResponse {
   byWeek: OvertimeReportWeekRow[];
 }
 
+export type AttachmentEntityType = 'task' | 'project' | 'leave_request';
+
+export interface AttachmentItem {
+  id: string;
+  entityType: AttachmentEntityType;
+  entityId: string;
+  originalName: string;
+  mimeType: string;
+  sizeBytes: number;
+  uploadedByUserId: string;
+  createdAt: string;
+  uploadedByUser?: {
+    id: string;
+    displayName: string;
+    username: string;
+  };
+}
+
+export interface AttachmentListResponse {
+  items: AttachmentItem[];
+  maxFileSizeMb: number;
+  maxPerEntity: number;
+}
+
+export interface AttachmentOrphanReport {
+  totalFilesOnDisk: number;
+  totalRowsInDb: number;
+  filesWithoutRow: string[];
+  rowsWithoutFile: Array<{
+    id: string;
+    entityType: AttachmentEntityType;
+    entityId: string;
+    originalName: string;
+    storedName: string;
+    sizeBytes: number;
+    createdAt: string;
+  }>;
+}
+
+

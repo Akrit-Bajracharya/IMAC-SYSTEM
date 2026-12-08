@@ -46,6 +46,7 @@ import { resolveProjectTab, type ProjectTabId } from '../../lib/projectTabHelper
 import { getTaskDetailPath } from '../../lib/taskLinks.js';
 import { formatDateDisplay } from '../../lib/dateUtils.js';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal.js';
+import { AttachmentsSection } from '../../components/common/AttachmentsSection.js';
 import type { ProjectDetail, ProjectSummary, ProjectMember, ProjectTask } from '../../types/index.js';
 
 export function ProjectDetailPage() {
@@ -617,6 +618,22 @@ export function ProjectDetailPage() {
               )}
             </div>
           </div>
+
+          {/* Project Attachments */}
+          <AttachmentsSection
+            entityType="project"
+            entityId={project.id}
+            canUpload={Boolean(
+              user &&
+                user.systemRole !== 'viewer' &&
+                (user.systemRole === 'system_admin' ||
+                  callerProjectRole === 'manager' ||
+                  callerProjectRole === 'member')
+            )}
+            currentUserId={user?.id}
+            systemRole={user?.systemRole}
+            projectRole={callerProjectRole}
+          />
 
       {/* Project Members Section */}
       <div className="border rounded-xl p-6 bg-card space-y-4">

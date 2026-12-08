@@ -33,6 +33,7 @@ export const ADMIN_ONLY_ENTITY_TYPES = [
   'Holiday',
   'LeaveRequest',
   'OvertimeRequest',
+  'Attachment',
 ] as const;
 
 export const ALL_KNOWN_ENTITY_TYPES = [
@@ -104,6 +105,8 @@ export const ADMIN_ONLY_ACTIONS = [
   'overtime_request.approved',
   'overtime_request.rejected',
   'overtime_request.cancelled',
+  'attachment.uploaded',
+  'attachment.deleted',
 ] as const;
 
 export const ALL_KNOWN_ACTIONS = [
@@ -181,6 +184,9 @@ export const SYSTEM_ADMIN_ALLOW_LIST = new Set([
   'decidedByUserId',
   'decidedAt',
   'compensation',
+  'originalName',
+  'parentEntityType',
+  'parentEntityId',
 ]);
 
 export const PROJECT_MANAGER_ALLOW_LIST = new Set([

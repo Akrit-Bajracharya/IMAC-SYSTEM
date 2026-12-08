@@ -102,6 +102,16 @@ const DEFAULT_SETTINGS = [
     value: 'true',
     description: 'Whether approved leave automatically updates employee availability',
   },
+  {
+    key: 'attachments.maxFileSizeMb',
+    value: '10',
+    description: 'Placeholder maximum file upload size in MB (awaiting leadership approval)',
+  },
+  {
+    key: 'attachments.maxPerEntity',
+    value: '10',
+    description: 'Placeholder maximum attachments permitted per task, project, or leave request',
+  },
 ];
 
 async function main() {

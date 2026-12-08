@@ -260,6 +260,16 @@ const mockDb: any = {
     delete: vi.fn(),
     deleteMany: vi.fn(),
   },
+  attachment: {
+    findUnique: vi.fn(),
+    findFirst: vi.fn(),
+    findMany: vi.fn().mockResolvedValue([]),
+    count: vi.fn().mockResolvedValue(0),
+    create: vi.fn(),
+    update: vi.fn(),
+    delete: vi.fn(),
+    deleteMany: vi.fn().mockResolvedValue({ count: 0 }),
+  },
 };
 
 mockDb.$transaction = vi.fn(async (arg: any) => {

@@ -15,14 +15,21 @@
  */
 
 import { PrismaClient } from '@prisma/client';
+import * as crypto from 'crypto';
 import * as fs from 'fs';
 import * as path from 'path';
 import { hashPassword } from '../src/services/password.js';
+import {
+  finalizeTempUploadFile,
+  unlinkIfExists,
+  writeTempUploadFile,
+} from '../src/services/attachments.js';
 import {
   DEMO_LEAVE_BALANCES,
   DEMO_LEAVE_TYPES,
   DEMO_USERS,
   DEMO_WORK_ROLES,
+  getDemoAttachments,
   getDemoHolidays,
   getDemoLeaveRequests,
   getDemoOvertimeRequests,
@@ -152,8 +159,24 @@ async function main() {
       manifestCounts[entity] = (manifestCounts[entity] || 0) + 1;
     }
 
-    await prisma.$transaction(
-      async (tx) => {
+    // Stage any sample demo attachment files before transaction; rename after commit
+    const stagedDemoAttachments: Array<{
+      tempPath: string;
+      storedName: string;
+      buffer: Buffer;
+      def: ReturnType<typeof getDemoAttachments>[number];
+    }> = [];
+    for (const attDef of getDemoAttachments()) {
+      const buf = Buffer.from(attDef.contentText, 'utf8');
+      const ext = path.extname(attDef.originalName).toLowerCase() || '.pdf';
+      const storedName = `${crypto.randomUUID()}${ext}`;
+      const tempPath = await writeTempUploadFile(buf);
+      stagedDemoAttachments.push({ tempPath, storedName, buffer: buf, def: attDef });
+    }
+
+    try {
+      await prisma.$transaction(
+        async (tx) => {
         const userMap = new Map<string, string>(); // username -> userId
         const profileMap = new Map<string, string>(); // username -> profileId
         const workRoleMap = new Map<string, string>(); // roleName -> roleId
@@ -631,12 +654,48 @@ async function main() {
           });
           recordId('OvertimeRequest', otReq.id);
         }
+
+        // 8. Create Sample Attachments (works with zero attachments.* SystemSetting rows)
+        for (const staged of stagedDemoAttachments) {
+          const attDef = staged.def;
+          const uploaderId = userMap.get(attDef.uploadedByUsername);
+          const targetId =
+            attDef.entityType === 'project' && attDef.projectName
+              ? projectMap.get(attDef.projectName)
+              : undefined;
+          if (!uploaderId || !targetId) continue;
+
+          const sha256 = crypto.createHash('sha256').update(staged.buffer).digest('hex');
+          const att = await tx.attachment.create({
+            data: {
+              entityType: attDef.entityType,
+              entityId: targetId,
+              originalName: attDef.originalName,
+              storedName: staged.storedName,
+              mimeType: attDef.mimeType,
+              sizeBytes: staged.buffer.length,
+              sha256,
+              uploadedByUserId: uploaderId,
+            },
+          });
+          recordId('Attachment', att.id);
+        }
       },
       {
         timeout: 120000,
         maxWait: 10000,
       }
-    );
+      );
+
+      for (const staged of stagedDemoAttachments) {
+        await finalizeTempUploadFile(staged.tempPath, staged.storedName);
+      }
+    } catch (txErr) {
+      for (const staged of stagedDemoAttachments) {
+        await unlinkIfExists(staged.tempPath);
+      }
+      throw txErr;
+    }
 
     // 5. Generate Manifest (IDs and counts only, no credentials or database URLs)
     const manifestLines: string[] = [

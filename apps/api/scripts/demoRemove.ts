@@ -22,6 +22,7 @@ import {
   findDemoRecordIds,
   validateDemoEnvironment,
 } from './demoGuard.js';
+import { unlinkStoredAttachmentFiles } from '../src/services/attachments.js';
 
 async function main() {
   // 1. Guard check (demoRemove does not require DEMO_PASSWORD)
@@ -49,6 +50,8 @@ async function main() {
       demoHolidayIds,
       demoLeaveRequestIds,
       demoOvertimeRequestIds,
+      demoAttachmentIds,
+      demoAttachmentStoredNames,
     } = await findDemoRecordIds(prisma);
 
     console.log('Executing demo removal in strict child-to-parent reverse order inside transaction...');
@@ -57,6 +60,12 @@ async function main() {
 
     await prisma.$transaction(
       async (tx) => {
+        // 0. Attachment (child of User; polymorphic parent cleanup)
+        const delAttachments = await tx.attachment.deleteMany({
+          where: { id: { in: demoAttachmentIds } },
+        });
+        deletionCounts['Attachment'] = delAttachments.count;
+
         // 1. WorkLogEntry (including linked entries)
         const delWorkLogEntries = await tx.workLogEntry.deleteMany({
           where: {
@@ -252,6 +261,8 @@ async function main() {
         maxWait: 10000,
       }
     );
+
+    await unlinkStoredAttachmentFiles(demoAttachmentStoredNames);
 
     // Clean up manifest file if it exists
     const manifestPath = path.resolve(process.cwd(), '.demo-manifest.txt');

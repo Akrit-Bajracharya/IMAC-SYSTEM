@@ -34,6 +34,7 @@ import { TaskStatusControl } from '../../components/projects/TaskStatusControl.j
 import { TaskDependenciesSection } from '../../components/projects/TaskDependenciesSection.js';
 import { TaskCommentsSection } from '../../components/projects/TaskCommentsSection.js';
 import { TaskTimeLogsSection } from '../../components/projects/TaskTimeLogsSection.js';
+import { AttachmentsSection } from '../../components/common/AttachmentsSection.js';
 import { CreateTaskModal } from '../../components/projects/CreateTaskModal.js';
 import {
   canEditTask,
@@ -686,6 +687,19 @@ export function TaskDetailPage() {
             isSystemAdmin={isSystemAdmin}
             projectMembers={project.members}
             onRefreshTask={refetchTask}
+          />
+          {/* Task Attachments */}
+          <AttachmentsSection
+            entityType="task"
+            entityId={task.id}
+            canUpload={Boolean(
+              user &&
+                user.systemRole !== 'viewer' &&
+                (isSystemAdmin || callerProjectRole === 'manager' || callerProjectRole === 'member')
+            )}
+            currentUserId={user?.id}
+            systemRole={user?.systemRole}
+            projectRole={callerProjectRole}
           />
           {/* Comments Section */}
           <TaskCommentsSection

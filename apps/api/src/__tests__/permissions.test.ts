@@ -419,6 +419,24 @@ describe('Permissions - can() policy matrix', () => {
     });
   });
 
+  describe('attachment permissions across all 5 system roles (Step 11)', () => {
+    it('allows attachment:read for all 5 roles, blocks upload/delete for viewer, and restricts adminReport to system_admin', () => {
+      for (const role of ['system_admin', 'hr_admin', 'project_manager', 'employee'] as const) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'attachment:read')).toBe(true);
+        expect(can(u, 'attachment:upload')).toBe(true);
+        expect(can(u, 'attachment:delete')).toBe(true);
+        expect(can(u, 'attachment:adminReport')).toBe(role === 'system_admin');
+      }
+
+      const viewer = createUserWithRole('viewer');
+      expect(can(viewer, 'attachment:read')).toBe(true);
+      expect(can(viewer, 'attachment:upload')).toBe(false);
+      expect(can(viewer, 'attachment:delete')).toBe(false);
+      expect(can(viewer, 'attachment:adminReport')).toBe(false);
+    });
+  });
+
   describe('unrecognized action fallback', () => {
     const admin = createUserWithRole('system_admin');
 

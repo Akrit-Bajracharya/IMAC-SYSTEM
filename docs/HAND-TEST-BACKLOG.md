@@ -1682,4 +1682,56 @@ The demo seed provisions 6 role-aligned test accounts in the `imac_demo` databas
   - Clearing optional fields saves cleanly as `null` without validation errors.
 - **What Must NOT Happen**: Must **NOT** fail with `"Failed to update employee profile."` or reject unchanged `startDate` / cleared optional fields.
 
+---
+
+## Step 11: File Attachments & Leave Document Upload (`apps/api`, `apps/web`)
+
+### TEST-11-01: Project & Task Attachments Upload, Download, Delete & Viewer Scoping
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `demo_pm`, `demo_dev`, `demo_viewer`, and a non-member user
+- **Test Steps**:
+  1. Open `[DEMO]` Project Overview and upload a valid `.pdf` or `.png` file.
+  2. Open a Task inside that project and upload a valid `.docx`/`.xlsx`/`.pptx` file.
+  3. Inspect the upload panel for the visible no-antivirus-scan notice.
+  4. Download the attachment and inspect HTTP response headers (`Content-Type: application/octet-stream`, `Content-Disposition: attachment`, `X-Content-Type-Options: nosniff`).
+  5. Log in as `demo_viewer` on the project and verify Download works while Upload and Delete controls are hidden and rejected (`403`).
+  6. As `demo_dev`, verify Delete is allowed on their own upload and hidden/refused (`403`) on `demo_pm`'s upload.
+- **Expected Result**:
+  - Valid files upload, show plain-text original filename and size, download as `attachment`, and delete cleanly from both UI and `uploads/`.
+- **What Must NOT Happen**: Must **NOT** render SVG/HTML inline in browser, must **NOT** leak files to non-members (`404`), and must **NOT** allow `viewer` to upload or delete.
+
+### TEST-11-02: Upload Security Rejections (Magic Bytes, Double Extensions, SVG/HTML, Caps)
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `demo_pm`
+- **Test Steps**:
+  1. Attempt to upload `evil.pdf.exe`, `fake.svg`, `page.html`, and a PNG image renamed to `fake.pdf`.
+  2. Attempt to exceed `attachments.maxFileSizeMb` or `attachments.maxPerEntity`.
+- **Expected Result**:
+  - Client/API reject each invalid file with a translated error alert; no file remains in `uploads/`.
+- **What Must NOT Happen**: Must **NOT** store rejected files on disk or create DB rows.
+
+### TEST-11-03: Leave `requiresDocumentAfterDays` Upload & Privacy Scoping
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `demo_dev` (requester), `demo_pm` (manager), `demo_hr` (`hr_admin`), `demo_designer` (unrelated employee)
+- **Test Steps**:
+  1. As `demo_dev`, select `DEMO_SICK` leave (`requiresDocumentAfterDays: 3`), confirm the notice + document upload slot appear, attach a `.pdf` file, and submit.
+  2. Confirm `demo_dev` can view, download, upload/delete additional documents while the request is `pending`.
+  3. Log in as `demo_pm` (Leave Approvals) and `demo_hr`, confirm the supporting document is visible and downloadable (read-only).
+  4. Approve or reject the request as `demo_pm`, then verify `demo_dev` can still download the document but can no longer upload or delete it.
+  5. Verify `demo_designer` cannot download the leave document (`403 forbidden`).
+- **Expected Result**:
+  - Supporting documents are scoped exclusively to the requester, eligible approvers, and admins, and become read-only once decided or cancelled.
+- **What Must NOT Happen**: Must **NOT** expose leave attachments to unrelated employees or viewers, or allow modifying/deleting attachments after reject/cancel/approve.
+
+### TEST-11-04: Attachment Settings & System Admin Orphan Integrity Report
+- **Status**: `NOT RUN`
+- **Role to Log In As**: `demo_admin` (`system_admin`)
+- **Test Steps**:
+  1. Open `/admin/settings`, verify `attachments.maxFileSizeMb` and `attachments.maxPerEntity` save cleanly (and reject values outside `1..25` / `1..50`).
+  2. Click "Check Orphan Files" in the Attachment Storage Integrity Check card.
+- **Expected Result**:
+  - Settings validate and persist; orphan report displays disk vs DB counts and any unmatched files/rows read-only without deleting anything.
+- **What Must NOT Happen**: Must **NOT** auto-delete orphan files or DB rows, and must **NOT** be accessible to `hr_admin`.
+
+
 

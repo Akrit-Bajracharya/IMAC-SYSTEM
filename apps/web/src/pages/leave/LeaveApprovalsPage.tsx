@@ -36,6 +36,7 @@ import {
 import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
 import { Select } from '../../components/ui/select.js';
+import { AttachmentsSection } from '../../components/common/AttachmentsSection.js';
 import { UnauthorizedPage } from '../errors/UnauthorizedPage.js';
 
 function statusBadgeVariant(
@@ -288,6 +289,17 @@ export function LeaveApprovalsPage() {
                   <p className="text-sm text-foreground whitespace-pre-wrap break-words">
                     {req.reason}
                   </p>
+
+                  <AttachmentsSection
+                    compact
+                    entityType="leave_request"
+                    entityId={req.id}
+                    title={t('leave.my.documentsTitle')}
+                    canUpload={false}
+                    currentUserId={user?.id}
+                    systemRole={user?.systemRole}
+                    leaveStatus={req.status}
+                  />
 
                   {(req.decidedByUser || req.decisionNote) && (
                     <div className="text-xs text-muted-foreground border-t pt-2 space-y-0.5">

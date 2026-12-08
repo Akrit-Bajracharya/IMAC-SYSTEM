@@ -457,6 +457,7 @@ export function validateDependencyGraph(
  * Exactly matches the deletion sequence executed in demoRemove.ts.
  */
 export const DEMO_DELETION_ORDER = [
+  'Attachment',
   'WorkLogEntry',
   'WorkLogDay',
   'OvertimeRequest',
@@ -484,6 +485,7 @@ export const DEMO_DELETION_ORDER = [
 ] as const;
 
 export const PARENT_CHILD_RELATIONS: Array<{ child: string; parent: string }> = [
+  { child: 'Attachment', parent: 'User' },
   { child: 'OvertimeRequest', parent: 'EmployeeProfile' },
   { child: 'OvertimeRequest', parent: 'User' },
   { child: 'LeaveRequest', parent: 'EmployeeProfile' },

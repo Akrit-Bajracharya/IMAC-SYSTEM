@@ -1407,4 +1407,29 @@ export function getDemoOvertimeRequests(ktmTodayStr: string): DemoOvertimeReques
   ];
 }
 
+export interface DemoAttachmentDef {
+  entityType: 'project' | 'task' | 'leave_request';
+  projectName?: string;
+  taskKey?: string;
+  leaveRequestIndex?: number;
+  uploadedByUsername: string;
+  originalName: string;
+  mimeType: string;
+  contentText: string;
+}
+
+export function getDemoAttachments(): DemoAttachmentDef[] {
+  return [
+    {
+      entityType: 'project',
+      projectName: '[DEMO] Mobile Water-Quality Monitoring App',
+      uploadedByUsername: 'demo_pm',
+      originalName: 'demo-project-brief.pdf',
+      mimeType: 'application/pdf',
+      contentText: '%PDF-1.4\n% IMAC Demo Attachment Placeholder\n%%EOF\n',
+    },
+  ];
+}
+
+
 

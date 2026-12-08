@@ -36,6 +36,10 @@ import {
   isValidUuid,
   canEditTask,
 } from '../services/projectAccess.js';
+import {
+  deleteAttachmentsInTx,
+  unlinkStoredAttachmentFiles,
+} from '../services/attachments.js';
 
 export const tasksRouter = Router({ mergeParams: true });
 
@@ -773,7 +777,7 @@ tasksRouter.delete(
       return res.status(404).json({ error: 'not_found', message: 'Task not found' });
     }
 
-    await db.$transaction(async (tx) => {
+    const removedStoredNames = await db.$transaction(async (tx) => {
       // Find subtasks to count them and their cascading comments
       const subtasks = await tx.task.findMany({
         where: { parentTaskId: taskId },
@@ -786,6 +790,8 @@ tasksRouter.delete(
       const commentCount = await tx.comment.count({
         where: { taskId: { in: allTaskIds } },
       });
+
+      const deletedAttachmentStoredNames = await deleteAttachmentsInTx(tx, 'task', allTaskIds);
 
       await tx.task.delete({
         where: { id: taskId },
@@ -806,7 +812,11 @@ tasksRouter.delete(
           },
         },
       });
+
+      return deletedAttachmentStoredNames;
     });
+
+    await unlinkStoredAttachmentFiles(removedStoredNames);
 
     return res.status(200).json({ ok: true, deletedTaskId: taskId });
   }),

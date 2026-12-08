@@ -9,3 +9,4 @@ export * from './schemas/timeLog.js';
 export * from './schemas/projectMessage.js';
 export * from './schemas/leave.js';
 export * from './schemas/overtime.js';
+export * from './schemas/attachment.js';

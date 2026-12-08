@@ -69,9 +69,9 @@ describe('auditLogHelpers', () => {
       expect(apiActions.length).toBeGreaterThan(0);
       expect(apiEntityTypes.length).toBeGreaterThan(0);
 
-      // Verify exact counts (Amendment B + Step 13 + Step 14 + Step 15)
-      expect(apiActions.length).toBe(60);
-      expect(apiEntityTypes.length).toBe(19);
+      // Verify exact counts (Amendment B + Step 13 + Step 14 + Step 15 + Step 11)
+      expect(apiActions.length).toBe(62);
+      expect(apiEntityTypes.length).toBe(20);
 
       // Verify both directions: web has all API values, and API has all web values
       expect(ALL_KNOWN_ACTIONS.length).toBe(apiActions.length);
@@ -93,12 +93,12 @@ describe('auditLogHelpers', () => {
 
     it('verifies sub-array counts match Amendment B specification', () => {
       expect(PROJECT_ACTIONS.length).toBe(24);
-      expect(ADMIN_ONLY_ACTIONS.length).toBe(36);
-      expect(ALL_KNOWN_ACTIONS.length).toBe(60);
+      expect(ADMIN_ONLY_ACTIONS.length).toBe(38);
+      expect(ALL_KNOWN_ACTIONS.length).toBe(62);
 
       expect(PROJECT_MAPPABLE_ENTITY_TYPES.length).toBe(7);
-      expect(ADMIN_ONLY_ENTITY_TYPES.length).toBe(12);
-      expect(ALL_KNOWN_ENTITY_TYPES.length).toBe(19);
+      expect(ADMIN_ONLY_ENTITY_TYPES.length).toBe(13);
+      expect(ALL_KNOWN_ENTITY_TYPES.length).toBe(20);
     });
   });
 

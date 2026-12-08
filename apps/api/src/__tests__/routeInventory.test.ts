@@ -536,4 +536,23 @@ describe('Step 10d: Route Inventory Test Suite', () => {
       });
     }
   });
+
+  describe('File Attachments Route Inventory & Security Guards (Step 11)', () => {
+    const attachmentRoutes: Array<{ method: 'get' | 'post' | 'delete'; path: string }> = [
+      { method: 'get', path: `/api/attachments?entityType=project&entityId=${validProjectId}` },
+      { method: 'post', path: `/api/attachments?entityType=project&entityId=${validProjectId}` },
+      { method: 'get', path: `/api/attachments/${validProjectId}/download` },
+      { method: 'delete', path: `/api/attachments/${validProjectId}` },
+      { method: 'get', path: '/api/attachments/admin/orphans' },
+    ];
+
+    for (const route of attachmentRoutes) {
+      it(`returns 401 for unauthenticated ${route.method.toUpperCase()} ${route.path}`, async () => {
+        const req = (request(app) as any)[route.method](route.path);
+        const res = await req.send({});
+        expect(res.status).toBe(401);
+        expect(res.body.error).toBe('unauthenticated');
+      });
+    }
+  });
 });

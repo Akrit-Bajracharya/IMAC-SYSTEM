@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { db } from '../../db.js';
 import { getAllSettings, updateSetting } from '../../services/settings.js';
 import { validateOvertimeSettingUpdate } from '../../services/overtime.js';
+import { validateAttachmentSettingUpdate } from '../../services/attachments.js';
 import { createAuditEntry } from '../../services/auditLog.js';
 import { requireAuth, requirePasswordChanged, requirePermission, type AuthRequest } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
@@ -30,6 +31,14 @@ adminSettingsRouter.patch('/:key', requirePermission('settings:update'), validat
 
   if (key.startsWith('overtime.')) {
     const check = await validateOvertimeSettingUpdate(key, value);
+    if (!check.ok) {
+      return res.status(400).json({
+        error: 'validation_error',
+        message: check.message,
+      });
+    }
+  } else if (key.startsWith('attachments.')) {
+    const check = validateAttachmentSettingUpdate(key, value);
     if (!check.ok) {
       return res.status(400).json({
         error: 'validation_error',

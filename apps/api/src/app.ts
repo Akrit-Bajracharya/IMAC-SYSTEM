@@ -28,6 +28,7 @@ import {
 import { leaveRouter } from './routes/leave.js';
 import { leaveCalendarRouter } from './routes/leaveCalendar.js';
 import { overtimeRouter } from './routes/overtime.js';
+import { attachmentsRouter } from './routes/attachments.js';
 
 export interface AppOptions {
   /** Disable CSRF protection entirely (use only in automated tests). */
@@ -122,6 +123,19 @@ export function createApp(options: AppOptions = {}) {
     },
   });
 
+  // Rate limiter for attachment uploads (30 POST uploads per 15 min per IP).
+  const uploadLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 30,
+    standardHeaders: true,
+    legacyHeaders: false,
+    skip: (req) => config.nodeEnv === 'test' || req.method !== 'POST',
+    message: {
+      error: 'too_many_requests',
+      message: 'Too many file uploads, please try again later',
+    },
+  });
+
   // ── CSRF middleware factory ───────────────────────────────────────────────────
   //
   // SEC-01: CSRF protection is applied to EVERY state-changing API route, including
@@ -167,6 +181,7 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/leave', csrfMiddleware, leaveCalendarRouter);
   app.use('/api/leave', csrfMiddleware, leaveRouter);
   app.use('/api/overtime', csrfMiddleware, overtimeRouter);
+  app.use('/api/attachments', uploadLimiter, csrfMiddleware, attachmentsRouter);
   app.use('/api/employees', employeesRouter);
   app.use('/api/directory', employeesRouter);
   app.use('/api/projects', csrfMiddleware, projectsRouter);

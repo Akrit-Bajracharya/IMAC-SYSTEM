@@ -46,6 +46,7 @@ model User {
   notifications        Notification[]
   decidedLeaveRequests LeaveRequest[]      @relation("LeaveRequestDecider")
   decidedOvertimeRequests OvertimeRequest[] @relation("OvertimeRequestDecider")
+  attachments          Attachment[]        @relation("AttachmentUploader")
 }
 
 model EmployeeProfile {
@@ -507,4 +508,31 @@ model OvertimeRequest {
   @@index([status, createdAt])
   @@index([decidedByUserId])
 }
+
+// ── File Attachments (Step 11) ────────────────────────────────────────────────
+
+enum AttachmentEntityType {
+  task
+  project
+  leave_request
+}
+
+model Attachment {
+  id               String               @id @default(uuid())
+  entityType       AttachmentEntityType
+  entityId         String
+  originalName     String
+  storedName       String               @unique
+  mimeType         String
+  sizeBytes        Int
+  sha256           String
+  uploadedByUserId String
+  uploadedByUser   User                 @relation("AttachmentUploader", fields: [uploadedByUserId], references: [id], onDelete: Restrict)
+  createdAt        DateTime             @default(now())
+
+  @@index([entityType, entityId])
+  @@index([uploadedByUserId])
+  @@index([createdAt])
+}
+
 

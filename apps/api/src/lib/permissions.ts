@@ -61,7 +61,11 @@ export type Action =
   | 'overtime:decide'
   | 'leaveCalendar:read'
   | 'leaveReport:read'
-  | 'overtimeReport:read';
+  | 'overtimeReport:read'
+  | 'attachment:read'
+  | 'attachment:upload'
+  | 'attachment:delete'
+  | 'attachment:adminReport';
 
 export function can(user: AuthUser, action: Action): boolean {
   const role = user.systemRole;
@@ -169,6 +173,17 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'leaveReport:read':
     case 'overtimeReport:read':
       return role === 'system_admin' || role === 'hr_admin';
+
+    // Step 11: File attachments (handler enforces parent project/task/leave scoping)
+    case 'attachment:read':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'].includes(role);
+
+    case 'attachment:upload':
+    case 'attachment:delete':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
+
+    case 'attachment:adminReport':
+      return role === 'system_admin';
 
     default:
       return false;
