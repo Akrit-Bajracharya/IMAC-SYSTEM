@@ -102,7 +102,7 @@ export function AdminLayout() {
       label: t('nav.leaveApprovals'),
       icon: CalendarCheck,
       end: false,
-      visible: true,
+      visible: isSystemAdmin,
     },
     {
       to: '/admin/leave-policies',
@@ -263,7 +263,7 @@ export const getAdminNavItems = (isSystemAdmin = true) => [
   { to: '/admin/work-log/history', end: false, visible: true },
   { to: '/admin/work-log/export', end: false, visible: true },
   { to: '/admin/leave', end: true, visible: true },
-  { to: '/admin/leave-approvals', end: false, visible: true },
+  { to: '/admin/leave-approvals', end: false, visible: isSystemAdmin },
   { to: '/admin/leave-policies', end: false, visible: true },
   { to: '/admin/leave-calendar', end: false, visible: true },
   { to: '/admin/leave-report', end: false, visible: true },

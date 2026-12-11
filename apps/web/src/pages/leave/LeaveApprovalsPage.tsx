@@ -16,7 +16,7 @@ import {
   rejectLeaveRequest,
 } from '../../api/leave.js';
 import {
-  canAccessLeaveRequests,
+  canDecideLeaveRequests,
   formatLeaveDays,
   resolveLeaveRequestError,
 } from '../../lib/leaveHelpers.js';
@@ -60,7 +60,7 @@ export function LeaveApprovalsPage() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
-  const canUseLeaveRequests = canAccessLeaveRequests(user?.systemRole);
+  const canApproveLeave = canDecideLeaveRequests(user?.systemRole);
 
   // All hooks declared unconditionally before any early returns
   const [statusFilter, setStatusFilter] = useState<LeaveRequestStatus | 'all'>('pending');
@@ -74,7 +74,7 @@ export function LeaveApprovalsPage() {
   const approvalsQuery = useQuery({
     queryKey: ['leave', 'requests', 'approvals', statusFilter],
     queryFn: () => fetchLeaveApprovals(statusFilter),
-    enabled: Boolean(user && canUseLeaveRequests),
+    enabled: Boolean(user && canApproveLeave),
   });
 
   const showSuccess = (msg: string) => {
@@ -116,7 +116,7 @@ export function LeaveApprovalsPage() {
     },
   });
 
-  if (!canUseLeaveRequests) {
+  if (!canApproveLeave) {
     return <UnauthorizedPage />;
   }
 

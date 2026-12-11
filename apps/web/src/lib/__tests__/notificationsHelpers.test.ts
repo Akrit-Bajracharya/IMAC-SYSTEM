@@ -299,7 +299,18 @@ describe('notificationsHelpers', () => {
         expected: null,
       },
       {
-        name: 'leave_request.submitted for hr_admin -> /admin/leave-approvals',
+        name: 'leave_request.submitted for system_admin -> /admin/leave-approvals',
+        item: makeItem({
+          type: NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
+          entityType: 'LeaveRequest',
+          entityId: VALID_TASK_ID,
+          projectId: null,
+        }),
+        role: 'system_admin',
+        expected: '/admin/leave-approvals',
+      },
+      {
+        name: 'leave_request.submitted for hr_admin -> null',
         item: makeItem({
           type: NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
           entityType: 'LeaveRequest',
@@ -307,10 +318,10 @@ describe('notificationsHelpers', () => {
           projectId: null,
         }),
         role: 'hr_admin',
-        expected: '/admin/leave-approvals',
+        expected: null,
       },
       {
-        name: 'leave_request.submitted for project_manager -> /employee/leave-approvals',
+        name: 'leave_request.submitted for project_manager -> null',
         item: makeItem({
           type: NOTIFICATION_TYPES.LEAVE_REQUEST_SUBMITTED,
           entityType: 'LeaveRequest',
@@ -318,7 +329,7 @@ describe('notificationsHelpers', () => {
           projectId: null,
         }),
         role: 'project_manager',
-        expected: '/employee/leave-approvals',
+        expected: null,
       },
       {
         name: 'leave_request.approved for employee -> /employee/leave',

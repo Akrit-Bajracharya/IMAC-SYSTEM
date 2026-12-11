@@ -176,7 +176,7 @@ describe('Step 14: Leave Requests & Approval', () => {
       id: `notif-${args.data.userId}`,
       ...args.data,
     }));
-    (db.user.findMany as any).mockResolvedValue([{ id: adminId }, { id: hrId }]);
+    (db.user.findMany as any).mockResolvedValue([{ id: adminId }]);
     (db.holiday.findMany as any).mockResolvedValue([]);
     (db.leaveRequest.updateMany as any).mockResolvedValue({ count: 1 });
     (db.$queryRaw as any).mockResolvedValue([{ id: empProfileId }]);
@@ -416,11 +416,23 @@ describe('Step 14: Leave Requests & Approval', () => {
       expect(JSON.stringify(auditCall)).not.toContain('CONFIDENTIAL_MEDICAL_REASON');
       expect(auditCall.afterSnapshot).not.toHaveProperty('reason');
 
-      // Notifications created for manager + admins, NO reason in payload
-      expect(db.notification.create).toHaveBeenCalled();
+      // Notifications created ONLY for system_admin users (not manager, not hr_admin), NO reason in payload
+      expect(db.user.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            isActive: true,
+            systemRole: 'system_admin',
+            id: { not: empId },
+          }),
+        })
+      );
+      expect(db.notification.create).toHaveBeenCalledTimes(1);
       for (const call of (db.notification.create as any).mock.calls) {
         const notifData = call[0].data;
         expect(notifData.type).toBe('leave_request.submitted');
+        expect(notifData.userId).toBe(adminId);
+        expect(notifData.userId).not.toBe(pmId);
+        expect(notifData.userId).not.toBe(hrId);
         expect(notifData.payload).not.toHaveProperty('reason');
         expect(JSON.stringify(notifData)).not.toContain('CONFIDENTIAL_MEDICAL_REASON');
       }
@@ -488,12 +500,12 @@ describe('Step 14: Leave Requests & Approval', () => {
       expect(negAllowed.status).toBe(201);
     });
 
-    it('Amendment C: does NOT notify a manager whose systemRole is viewer', async () => {
+    it('notifies system_admin only on submit (never manager or hr_admin)', async () => {
       const cookie = setupAuth(empId);
       (db.employeeProfile.findUnique as any).mockResolvedValue({
         id: empProfileId,
         userId: empId,
-        managerUserId: viewerId, // manager has viewer role
+        managerUserId: pmId,
         workingDaysPerWeek: 5,
       });
       (db.leaveType.findUnique as any).mockResolvedValue(
@@ -509,28 +521,29 @@ describe('Step 14: Leave Requests & Approval', () => {
           leaveTypeId,
           startDate: '2026-06-22',
           endDate: '2026-06-22',
-          reason: 'Manager is viewer',
+          reason: 'Notify system_admin only',
         });
 
       expect(res.status).toBe(201);
       const notifiedUserIds = (db.notification.create as any).mock.calls.map(
         (c: any) => c[0].data.userId
       );
+      expect(notifiedUserIds).toEqual([adminId]);
+      expect(notifiedUserIds).not.toContain(pmId);
+      expect(notifiedUserIds).not.toContain(hrId);
       expect(notifiedUserIds).not.toContain(viewerId);
-      expect(notifiedUserIds).toContain(adminId);
-      expect(notifiedUserIds).toContain(hrId);
     });
   });
 
   // ── 3. Atomic Approval, Race Condition (409), Self-Approval, Reject, Cancel ─
 
   describe('3. Approval, race condition, self-approval, rejection, and cancellation', () => {
-    it('approves atomically using LeaveBalance.used increment and writes audit + notification without reason', async () => {
-      const cookie = setupAuth(pmId);
+    it('system_admin approves atomically using LeaveBalance.used increment and writes audit + notification without reason', async () => {
+      const cookie = setupAuth(adminId);
       const row = makeLeaveRequestRow({ days: '2.00', reason: 'SECRET_REASON_TEXT' });
       (db.leaveRequest.findUnique as any)
         .mockResolvedValueOnce(row)
-        .mockResolvedValueOnce({ ...row, status: 'approved', decidedByUserId: pmId });
+        .mockResolvedValueOnce({ ...row, status: 'approved', decidedByUserId: adminId });
       (db.leaveRequest.updateMany as any).mockResolvedValue({ count: 1 });
       (db.leaveBalance.upsert as any).mockResolvedValue({
         id: 'bal-1',
@@ -564,6 +577,26 @@ describe('Step 14: Leave Requests & Approval', () => {
       expect(notifData.payload).not.toHaveProperty('reason');
     });
 
+    it('returns 403 when project_manager, hr_admin, or employee attempts to approve or reject leave', async () => {
+      for (const nonSystemAdminId of [pmId, hrId, otherEmpId]) {
+        const cookie = setupAuth(nonSystemAdminId);
+        const approveRes = await request(app)
+          .post(`/api/leave/requests/${requestId}/approve`)
+          .set('Cookie', cookie)
+          .send({ decisionNote: 'Trying to approve' });
+        expect(approveRes.status).toBe(403);
+        expect(approveRes.body.error).toBe('forbidden');
+
+        const rejectRes = await request(app)
+          .post(`/api/leave/requests/${requestId}/reject`)
+          .set('Cookie', cookie)
+          .send({ decisionNote: 'Trying to reject' });
+        expect(rejectRes.status).toBe(403);
+        expect(rejectRes.body.error).toBe('forbidden');
+      }
+      expect(db.leaveRequest.updateMany).not.toHaveBeenCalled();
+    });
+
     it('returns 409 when concurrent/second decision runs (updateMany count === 0)', async () => {
       const cookie = setupAuth(adminId);
       (db.leaveRequest.findUnique as any).mockResolvedValue(makeLeaveRequestRow());
@@ -580,7 +613,7 @@ describe('Step 14: Leave Requests & Approval', () => {
     });
 
     it('throws inside transaction to roll back when atomic increment breaches preventNegativeBalance', async () => {
-      const cookie = setupAuth(hrId);
+      const cookie = setupAuth(adminId);
       (db.leaveRequest.findUnique as any).mockResolvedValue(
         makeLeaveRequestRow({
           days: '3.00',
@@ -605,52 +638,47 @@ describe('Step 14: Leave Requests & Approval', () => {
       expect(db.auditLog.create).not.toHaveBeenCalled();
     });
 
-    it('refuses self-approval (403) even for system_admin and hr_admin', async () => {
-      for (const selfId of [empId, pmId, hrId, adminId]) {
-        const cookie = setupAuth(selfId);
-        (db.leaveRequest.findUnique as any).mockResolvedValueOnce(
-          makeLeaveRequestRow({
-            employeeProfileId: adminProfileId,
-            employeeProfile: {
-              id: adminProfileId,
-              userId: selfId,
-              employeeCode: 'SELF',
-              department: 'Ops',
-              jobTitle: 'Staff',
-              managerUserId: selfId, // even if listed as own manager
-              user: users[selfId],
-            },
-          })
-        );
+    it('refuses self-approval and self-rejection (403) for system_admin', async () => {
+      const cookie = setupAuth(adminId);
+      const selfRow = makeLeaveRequestRow({
+        employeeProfileId: adminProfileId,
+        employeeProfile: {
+          id: adminProfileId,
+          userId: adminId,
+          employeeCode: 'SELF',
+          department: 'Ops',
+          jobTitle: 'Admin',
+          managerUserId: adminId,
+          user: users[adminId],
+        },
+      });
+      (db.leaveRequest.findUnique as any).mockResolvedValue(selfRow);
 
-        const res = await request(app)
-          .post(`/api/leave/requests/${requestId}/approve`)
-          .set('Cookie', cookie)
-          .send({});
-        expect(res.status).toBe(403);
-        expect(res.body.error).toBe('self_approval_not_allowed');
-      }
+      const approveRes = await request(app)
+        .post(`/api/leave/requests/${requestId}/approve`)
+        .set('Cookie', cookie)
+        .send({});
+      expect(approveRes.status).toBe(403);
+      expect(approveRes.body.error).toBe('self_approval_not_allowed');
+
+      const rejectRes = await request(app)
+        .post(`/api/leave/requests/${requestId}/reject`)
+        .set('Cookie', cookie)
+        .send({ decisionNote: 'Self reject check' });
+      expect(rejectRes.status).toBe(403);
+      expect(rejectRes.body.error).toBe('self_approval_not_allowed');
     });
 
-    it('requires decisionNote on reject and refuses non-manager employee', async () => {
-      const cookiePm = setupAuth(pmId);
+    it('requires decisionNote on reject and allows system_admin to reject with employee notification', async () => {
+      const cookieAdmin = setupAuth(adminId);
       const missingNote = await request(app)
         .post(`/api/leave/requests/${requestId}/reject`)
-        .set('Cookie', cookiePm)
+        .set('Cookie', cookieAdmin)
         .send({ decisionNote: '   ' });
       expect(missingNote.status).toBe(400);
 
-      // Non-manager employee cannot reject another employee's request
-      const cookieOther = setupAuth(otherEmpId);
-      (db.leaveRequest.findUnique as any).mockResolvedValueOnce(makeLeaveRequestRow());
-      const forbidden = await request(app)
-        .post(`/api/leave/requests/${requestId}/reject`)
-        .set('Cookie', cookieOther)
-        .send({ decisionNote: 'Not my report' });
-      expect(forbidden.status).toBe(403);
-
-      // Assigned manager rejects cleanly
-      const freshCookiePm = setupAuth(pmId);
+      // system_admin rejects cleanly and notifies employee
+      const freshCookieAdmin = setupAuth(adminId);
       const row = makeLeaveRequestRow({ reason: 'PRIVATE_REASON' });
       (db.leaveRequest.findUnique as any)
         .mockResolvedValueOnce(row)
@@ -659,13 +687,16 @@ describe('Step 14: Leave Requests & Approval', () => {
 
       const ok = await request(app)
         .post(`/api/leave/requests/${requestId}/reject`)
-        .set('Cookie', freshCookiePm)
+        .set('Cookie', freshCookieAdmin)
         .send({ decisionNote: 'Coverage needed' });
       expect(ok.status).toBe(200);
       expect(ok.body.request.status).toBe('rejected');
       expect(JSON.stringify((db.auditLog.create as any).mock.calls[0][0].data)).not.toContain(
         'PRIVATE_REASON'
       );
+      const notifData = (db.notification.create as any).mock.calls[0][0].data;
+      expect(notifData.type).toBe('leave_request.rejected');
+      expect(notifData.userId).toBe(empId);
     });
 
     it('cancels pending request without touching balance, restores used atomically for approved future request, and refuses started approved request', async () => {
@@ -799,25 +830,14 @@ describe('Step 14: Leave Requests & Approval', () => {
       expect(noApproverRes.body.hasEligibleApprover).toBe(false);
     });
 
-    it('excludes inactive requesters in GET /api/leave/requests/approvals and scopes non-admins to managerUserId', async () => {
-      const pmCookie = setupAuth(pmId);
-      (db.leaveRequest.findMany as any).mockResolvedValueOnce([makeLeaveRequestRow()]);
-
-      const pmRes = await request(app)
-        .get('/api/leave/requests/approvals?status=pending')
-        .set('Cookie', pmCookie);
-      expect(pmRes.status).toBe(200);
-      expect(db.leaveRequest.findMany).toHaveBeenCalledWith(
-        expect.objectContaining({
-          where: {
-            status: 'pending',
-            employeeProfile: {
-              user: { isActive: true },
-              managerUserId: pmId,
-            },
-          },
-        })
-      );
+    it('returns 403 on GET /api/leave/requests/approvals for non-system_admin roles and excludes inactive requesters for system_admin', async () => {
+      for (const nonAdminId of [pmId, hrId, empId]) {
+        const cookie = setupAuth(nonAdminId);
+        const deniedRes = await request(app)
+          .get('/api/leave/requests/approvals?status=pending')
+          .set('Cookie', cookie);
+        expect(deniedRes.status).toBe(403);
+      }
 
       const adminCookie = setupAuth(adminId);
       (db.leaveRequest.findMany as any).mockResolvedValueOnce([
@@ -840,6 +860,16 @@ describe('Step 14: Leave Requests & Approval', () => {
         .get('/api/leave/requests/approvals')
         .set('Cookie', adminCookie);
       expect(adminRes.status).toBe(200);
+      expect(db.leaveRequest.findMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: {
+            status: 'pending',
+            employeeProfile: {
+              user: { isActive: true },
+            },
+          },
+        })
+      );
       // Admin sees all active staff requests, with canDecide=false on own request
       expect(adminRes.body.items[0].canDecide).toBe(true);
       expect(adminRes.body.items[1].canDecide).toBe(false);

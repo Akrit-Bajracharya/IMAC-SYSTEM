@@ -28,6 +28,10 @@ export function canAccessLeaveRequests(systemRole?: SystemRole | string | null):
   return Boolean(systemRole && systemRole !== 'viewer');
 }
 
+export function canDecideLeaveRequests(systemRole?: SystemRole | string | null): boolean {
+  return systemRole === 'system_admin';
+}
+
 export function getLeaveBasePath(systemRole?: SystemRole | string | null): string {
   if (systemRole === 'system_admin' || systemRole === 'hr_admin') {
     return '/admin';

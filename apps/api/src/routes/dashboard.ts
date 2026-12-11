@@ -127,7 +127,6 @@ dashboardRouter.get(
           activeEmployees,
           submittedTodayRaw,
           employeesWithoutWorkRole,
-          leaveRequestsAwaitingMyDecision,
           overtimeRequestsAwaitingMyDecision,
           peopleOnApprovedLeaveToday,
           callerProfile,
@@ -148,15 +147,6 @@ dashboardRouter.get(
             where: {
               user: { isActive: true },
               workRoles: { none: {} },
-            },
-          }),
-          db.leaveRequest.count({
-            where: {
-              status: 'pending',
-              employeeProfile: {
-                userId: { not: user.id },
-                user: { isActive: true },
-              },
             },
           }),
           db.overtimeRequest.count({
@@ -195,7 +185,7 @@ dashboardRouter.get(
           submittedToday,
           notSubmittedToday,
           employeesWithoutWorkRole,
-          leaveRequestsAwaitingMyDecision,
+          leaveRequestsAwaitingMyDecision: 0,
           overtimeRequestsAwaitingMyDecision,
           peopleOnApprovedLeaveToday,
         });
@@ -368,7 +358,6 @@ dashboardRouter.get(
         myPendingLeaveRequests,
         myApprovedUpcomingLeaveRows,
         myPendingOvertimeRequests,
-        leaveRequestsAwaitingMyDecision,
         overtimeRequestsAwaitingMyDecision,
       ] = await Promise.all([
         // Reuse existing task status & overdue definitions (includes tasks & subtasks)
@@ -487,16 +476,6 @@ dashboardRouter.get(
               },
             })
           : Promise.resolve(0),
-        db.leaveRequest.count({
-          where: {
-            status: 'pending',
-            employeeProfile: {
-              managerUserId: user.id,
-              userId: { not: user.id },
-              user: { isActive: true },
-            },
-          },
-        }),
         db.overtimeRequest.count({
           where: {
             status: 'pending',
@@ -542,7 +521,7 @@ dashboardRouter.get(
           myPendingLeaveRequests,
           myApprovedUpcomingLeaveDays,
           myPendingOvertimeRequests,
-          leaveRequestsAwaitingMyDecision,
+          leaveRequestsAwaitingMyDecision: 0,
           overtimeRequestsAwaitingMyDecision,
         });
         return;
@@ -561,7 +540,7 @@ dashboardRouter.get(
         myPendingLeaveRequests,
         myApprovedUpcomingLeaveDays,
         myPendingOvertimeRequests,
-        leaveRequestsAwaitingMyDecision,
+        leaveRequestsAwaitingMyDecision: 0,
         overtimeRequestsAwaitingMyDecision,
       });
     } catch (err) {

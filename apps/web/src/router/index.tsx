@@ -106,6 +106,15 @@ function LeaveRedirect({ subpath = '' }: { subpath?: string }) {
   const { user, isLoading } = useAuth();
   if (isLoading) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
+  if (subpath === 'leave-approvals') {
+    const target =
+      user.systemRole === 'system_admin'
+        ? '/admin/leave-approvals'
+        : user.systemRole === 'hr_admin'
+          ? '/admin'
+          : '/employee';
+    return <Navigate to={target} replace />;
+  }
   const base = ['system_admin', 'hr_admin'].includes(user.systemRole)
     ? '/admin'
     : '/employee';
@@ -242,6 +251,10 @@ export const routes: RouteObject[] = [
                     path: 'projects/:id/tasks/:taskId',
                     element: <TaskDetailPage />,
                   },
+                  {
+                    path: 'leave-approvals',
+                    element: <LeaveApprovalsPage />,
+                  },
                 ],
               },
               {
@@ -263,10 +276,6 @@ export const routes: RouteObject[] = [
               {
                 path: 'leave',
                 element: <MyLeavePage />,
-              },
-              {
-                path: 'leave-approvals',
-                element: <LeaveApprovalsPage />,
               },
               {
                 path: 'leave-calendar',
@@ -373,10 +382,6 @@ export const routes: RouteObject[] = [
                   {
                     path: 'leave',
                     element: <MyLeavePage />,
-                  },
-                  {
-                    path: 'leave-approvals',
-                    element: <LeaveApprovalsPage />,
                   },
                   {
                     path: 'leave-calendar',

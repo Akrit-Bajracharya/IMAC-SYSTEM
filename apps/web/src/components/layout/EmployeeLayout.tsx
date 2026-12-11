@@ -10,7 +10,6 @@ import {
   Clock,
   CheckSquare,
   LogOut,
-  CalendarCheck,
   CalendarDays,
   Bell,
 } from 'lucide-react';
@@ -77,13 +76,6 @@ export function EmployeeLayout() {
       label: t('nav.myLeave'),
       icon: CalendarDays,
       end: true,
-      visible: !isViewer,
-    },
-    {
-      to: '/employee/leave-approvals',
-      label: t('nav.leaveApprovals'),
-      icon: CalendarCheck,
-      end: false,
       visible: !isViewer,
     },
     {
@@ -205,7 +197,6 @@ export const getEmployeeNavItems = (systemRole = 'employee') => {
     { to: '/employee/work-log/export', end: false, visible: !isViewer },
     { to: '/employee/notifications', end: false, visible: true },
     { to: '/employee/leave', end: true, visible: !isViewer },
-    { to: '/employee/leave-approvals', end: false, visible: !isViewer },
     { to: '/employee/leave-calendar', end: false, visible: !isViewer },
     { to: '/employee/overtime', end: true, visible: !isViewer },
     { to: '/employee/overtime-approvals', end: false, visible: !isViewer },

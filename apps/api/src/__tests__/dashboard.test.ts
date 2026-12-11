@@ -181,9 +181,7 @@ describe('Step 20a: Dashboard Summary API', () => {
     (db.projectMember.count as any).mockResolvedValueOnce(4);
     (db.notification.count as any).mockResolvedValueOnce(7);
     (db.workLogDay.findUnique as any).mockResolvedValueOnce({ status: 'draft' });
-    (db.leaveRequest.count as any)
-      .mockResolvedValueOnce(1) // myPendingLeaveRequests
-      .mockResolvedValueOnce(0); // leaveRequestsAwaitingMyDecision
+    (db.leaveRequest.count as any).mockResolvedValueOnce(1); // myPendingLeaveRequests
     (db.leaveRequest.findMany as any).mockResolvedValueOnce([
       { days: '2.00' },
       { days: '0.50' },
@@ -211,17 +209,7 @@ describe('Step 20a: Dashboard Summary API', () => {
       overtimeRequestsAwaitingMyDecision: 0,
     });
 
-    // Approver decision counts filter to direct reports, active requesters, never my own
-    expect(db.leaveRequest.count).toHaveBeenCalledWith({
-      where: {
-        status: 'pending',
-        employeeProfile: {
-          managerUserId: empId,
-          userId: { not: empId },
-          user: { isActive: true },
-        },
-      },
-    });
+    // Overtime approver count still filters to direct reports; leave approval is system_admin only
     expect(db.overtimeRequest.count).toHaveBeenCalledWith({
       where: {
         status: 'pending',
@@ -264,9 +252,7 @@ describe('Step 20a: Dashboard Summary API', () => {
       { status: 'on_track', _count: { _all: 1 } },
     ]);
     (db.timeLog.aggregate as any).mockResolvedValueOnce({ _sum: { hours: 18.5 } });
-    (db.leaveRequest.count as any)
-      .mockResolvedValueOnce(1) // myPendingLeaveRequests
-      .mockResolvedValueOnce(3); // leaveRequestsAwaitingMyDecision
+    (db.leaveRequest.count as any).mockResolvedValueOnce(1); // myPendingLeaveRequests
     (db.leaveRequest.findMany as any).mockResolvedValueOnce([{ days: '4.00' }]);
     (db.overtimeRequest.count as any)
       .mockResolvedValueOnce(0) // myPendingOvertimeRequests
@@ -298,7 +284,7 @@ describe('Step 20a: Dashboard Summary API', () => {
       myPendingLeaveRequests: 1,
       myApprovedUpcomingLeaveDays: 4,
       myPendingOvertimeRequests: 0,
-      leaveRequestsAwaitingMyDecision: 3,
+      leaveRequestsAwaitingMyDecision: 0,
       overtimeRequestsAwaitingMyDecision: 2,
     });
 
@@ -358,6 +344,16 @@ describe('Step 20a: Dashboard Summary API', () => {
       peopleOnApprovedLeaveToday: 2,
     });
 
+    // Verify leaveRequestsAwaitingMyDecision query for system_admin (pending, active, not self)
+    expect(db.leaveRequest.count).toHaveBeenCalledWith({
+      where: {
+        status: 'pending',
+        employeeProfile: {
+          userId: { not: adminId },
+          user: { isActive: true },
+        },
+      },
+    });
     // Verify active-only user filter
     expect(db.user.groupBy).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -384,9 +380,7 @@ describe('Step 20a: Dashboard Summary API', () => {
       .mockResolvedValueOnce(15) // activeEmployees (excludes inactive users)
       .mockResolvedValueOnce(2); // employeesWithoutWorkRole
     (db.workLogDay.count as any).mockResolvedValueOnce(11); // submittedToday
-    (db.leaveRequest.count as any)
-      .mockResolvedValueOnce(4) // leaveRequestsAwaitingMyDecision
-      .mockResolvedValueOnce(1); // peopleOnApprovedLeaveToday
+    (db.leaveRequest.count as any).mockResolvedValueOnce(1); // peopleOnApprovedLeaveToday
     (db.overtimeRequest.count as any).mockResolvedValueOnce(2);
 
     const res = await request(app).get('/api/dashboard/summary').set('Cookie', cookie);
@@ -399,21 +393,16 @@ describe('Step 20a: Dashboard Summary API', () => {
       submittedToday: 11,
       notSubmittedToday: 4,
       employeesWithoutWorkRole: 2,
-      leaveRequestsAwaitingMyDecision: 4,
+      leaveRequestsAwaitingMyDecision: 0,
       overtimeRequestsAwaitingMyDecision: 2,
       peopleOnApprovedLeaveToday: 1,
     });
 
-    // Exclude inactive requesters and caller's own requests from approver counts
-    expect(db.leaveRequest.count).toHaveBeenCalledWith({
-      where: {
-        status: 'pending',
-        employeeProfile: {
-          userId: { not: hrId },
-          user: { isActive: true },
-        },
-      },
+    // Leave approval is system_admin only: hr_admin returns 0 without querying pending leave
+    expect(db.leaveRequest.count).not.toHaveBeenCalledWith({
+      where: expect.objectContaining({ status: 'pending' }),
     });
+    // Exclude inactive requesters and caller's own requests from overtime approver counts
     expect(db.overtimeRequest.count).toHaveBeenCalledWith({
       where: {
         status: 'pending',

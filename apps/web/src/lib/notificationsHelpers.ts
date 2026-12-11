@@ -456,10 +456,10 @@ export function notificationLink(
   if (LEAVE_APPROVER_NOTIFICATION_TYPES.has(item.type)) {
     const leaveReqId = entityId ?? (isValidUuid(rawLeaveRequestId) ? rawLeaveRequestId : null);
     if (!leaveReqId) return null;
-    if (role === 'system_admin' || role === 'hr_admin') {
+    if (role === 'system_admin') {
       return '/admin/leave-approvals';
     }
-    return '/employee/leave-approvals';
+    return null;
   }
 
   if (LEAVE_REQUESTER_NOTIFICATION_TYPES.has(item.type)) {

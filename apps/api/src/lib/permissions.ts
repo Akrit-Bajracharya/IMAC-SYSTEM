@@ -149,14 +149,16 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'leaveBalance:readOwn':
       return ['system_admin', 'hr_admin', 'project_manager', 'employee', 'viewer'].includes(role);
 
-    // Step 14: Leave requests & approvals (viewer excluded; handler enforces manager/admin + non-self on decide)
+    // Step 14: Leave requests (non-viewer) & approvals (system_admin only; self-approval denied in tx)
     case 'leaveType:readActive':
     case 'leaveRequest:readOwn':
     case 'leaveRequest:create':
     case 'leaveRequest:cancelOwn':
+      return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
+
     case 'leaveRequest:readApprovals':
     case 'leaveRequest:decide':
-      return ['system_admin', 'hr_admin', 'project_manager', 'employee'].includes(role);
+      return role === 'system_admin';
 
     // Step 15: Overtime requests & approvals (viewer excluded; handler enforces manager/admin + non-self on decide)
     case 'overtime:readOwn':

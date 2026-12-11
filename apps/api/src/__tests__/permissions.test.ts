@@ -345,27 +345,43 @@ describe('Permissions - can() policy matrix', () => {
   });
 
   describe('leave request permissions across all 5 system roles (Step 14)', () => {
-    const leaveRequestActions: Action[] = [
+    const selfLeaveRequestActions: Action[] = [
       'leaveType:readActive',
       'leaveRequest:readOwn',
       'leaveRequest:create',
       'leaveRequest:cancelOwn',
+    ];
+    const leaveApprovalActions: Action[] = [
       'leaveRequest:readApprovals',
       'leaveRequest:decide',
     ];
 
-    it('grants leave request actions to system_admin, hr_admin, project_manager, and employee', () => {
+    it('grants own leave request actions to system_admin, hr_admin, project_manager, and employee', () => {
       for (const role of ['system_admin', 'hr_admin', 'project_manager', 'employee'] as const) {
         const u = createUserWithRole(role);
-        for (const action of leaveRequestActions) {
+        for (const action of selfLeaveRequestActions) {
           expect(can(u, action), `${role} must have ${action}`).toBe(true);
+        }
+      }
+    });
+
+    it('grants leaveRequest:readApprovals and leaveRequest:decide ONLY to system_admin', () => {
+      const admin = createUserWithRole('system_admin');
+      for (const action of leaveApprovalActions) {
+        expect(can(admin, action), `system_admin must have ${action}`).toBe(true);
+      }
+
+      for (const role of ['hr_admin', 'project_manager', 'employee', 'viewer'] as const) {
+        const u = createUserWithRole(role);
+        for (const action of leaveApprovalActions) {
+          expect(can(u, action), `${role} must NOT have ${action}`).toBe(false);
         }
       }
     });
 
     it('denies ALL leave request actions to viewer (Amendment D)', () => {
       const viewer = createUserWithRole('viewer');
-      for (const action of leaveRequestActions) {
+      for (const action of [...selfLeaveRequestActions, ...leaveApprovalActions]) {
         expect(can(viewer, action), `viewer must NOT have ${action}`).toBe(false);
       }
     });

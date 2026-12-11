@@ -35,7 +35,7 @@ import {
   formatLeaveType,
   fromHundredths,
   getKathmanduYearDateRange,
-  isUserEligibleLeaveApprover,
+  isUserSystemAdminLeaveApprover,
   parseCalendarDateUtc,
   parseStrictYearQuery,
   toHundredths,
@@ -61,40 +61,21 @@ class LeaveRouteError extends Error {
 async function getEligibleApproverIds(
   client: {
     user: {
-      findUnique: (args: any) => Promise<{ id: string; isActive: boolean; systemRole: string } | null>;
       findMany: (args: any) => Promise<Array<{ id: string }>>;
     };
   },
-  requesterUserId: string,
-  managerUserId: string | null | undefined
+  requesterUserId: string
 ): Promise<string[]> {
-  const recipientIds = new Set<string>();
-
   const admins = await client.user.findMany({
     where: {
       isActive: true,
-      systemRole: { in: ['system_admin', 'hr_admin'] },
+      systemRole: 'system_admin',
       id: { not: requesterUserId },
     },
     select: { id: true },
   });
 
-  for (const admin of admins) {
-    recipientIds.add(admin.id);
-  }
-
-  // Amendment C: only notify manager if active and NOT a viewer (and not requester)
-  if (managerUserId && managerUserId !== requesterUserId) {
-    const manager = await client.user.findUnique({
-      where: { id: managerUserId },
-      select: { id: true, isActive: true, systemRole: true },
-    });
-    if (manager && manager.isActive && manager.systemRole !== 'viewer') {
-      recipientIds.add(manager.id);
-    }
-  }
-
-  return Array.from(recipientIds);
+  return admins.map((admin) => admin.id);
 }
 
 const REQUEST_INCLUDE = {
@@ -319,8 +300,7 @@ leaveRouter.get(
 
     const eligibleApproverIds = await getEligibleApproverIds(
       db,
-      req.user!.id,
-      profile.managerUserId
+      req.user!.id
     );
 
     const rows = await db.leaveRequest.findMany({
@@ -528,8 +508,7 @@ leaveRouter.post(
 
         const approverIds = await getEligibleApproverIds(
           tx,
-          req.user!.id,
-          profile.managerUserId
+          req.user!.id
         );
 
         const createdNotifs = await createNotifications(
@@ -607,16 +586,12 @@ leaveRouter.get(
       statusFilter = raw as LeaveRequestStatus | 'all';
     }
 
-    const isAdmin =
-      req.user!.systemRole === 'system_admin' || req.user!.systemRole === 'hr_admin';
-
     const rows = await db.leaveRequest.findMany({
       where: {
         ...(statusFilter !== 'all' ? { status: statusFilter } : {}),
         employeeProfile: {
           // Amendment I: exclude inactive requesters
           user: { isActive: true },
-          ...(!isAdmin ? { managerUserId: req.user!.id } : {}),
         },
       },
       include: APPROVAL_INCLUDE,
@@ -628,12 +603,11 @@ leaveRouter.get(
         formatLeaveRequest(r, {
           canDecide:
             r.status === 'pending' &&
-            isUserEligibleLeaveApprover({
+            isUserSystemAdminLeaveApprover({
               actorUserId: req.user!.id,
               actorSystemRole: req.user!.systemRole,
               actorIsActive: true,
               requesterUserId: r.employeeProfile.userId,
-              managerUserId: r.employeeProfile.managerUserId,
             }),
         })
       ),
@@ -681,12 +655,11 @@ leaveRouter.post(
 
         const eligible =
           actor &&
-          isUserEligibleLeaveApprover({
+          isUserSystemAdminLeaveApprover({
             actorUserId: actor.id,
             actorSystemRole: actor.systemRole,
             actorIsActive: actor.isActive,
             requesterUserId: existing.employeeProfile.userId,
-            managerUserId: existing.employeeProfile.managerUserId,
           });
 
         if (!eligible) {
@@ -881,12 +854,11 @@ leaveRouter.post(
 
         const eligible =
           actor &&
-          isUserEligibleLeaveApprover({
+          isUserSystemAdminLeaveApprover({
             actorUserId: actor.id,
             actorSystemRole: actor.systemRole,
             actorIsActive: actor.isActive,
             requesterUserId: existing.employeeProfile.userId,
-            managerUserId: existing.employeeProfile.managerUserId,
           });
 
         if (!eligible) {
@@ -1145,8 +1117,7 @@ leaveRouter.post(
 
         const approverIds = await getEligibleApproverIds(
           tx,
-          req.user!.id,
-          existing.employeeProfile.managerUserId
+          req.user!.id
         );
 
         const createdNotifs = await createNotifications(

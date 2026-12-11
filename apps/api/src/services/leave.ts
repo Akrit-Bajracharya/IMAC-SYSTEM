@@ -404,6 +404,20 @@ export function isUserEligibleLeaveApprover(params: {
   return Boolean(params.managerUserId && params.managerUserId === params.actorUserId);
 }
 
+/**
+ * Only active system_admin users (never the requester themselves) may approve or reject leave requests.
+ */
+export function isUserSystemAdminLeaveApprover(params: {
+  actorUserId: string;
+  actorSystemRole: string;
+  actorIsActive: boolean;
+  requesterUserId: string;
+}): boolean {
+  if (!params.actorIsActive) return false;
+  if (params.actorUserId === params.requesterUserId) return false;
+  return params.actorSystemRole === 'system_admin';
+}
+
 export function formatLeaveRequest<
   T extends {
     id: string;

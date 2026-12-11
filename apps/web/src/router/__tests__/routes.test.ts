@@ -65,12 +65,13 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/admin/notifications');
     });
 
-    it('resolves Daily Log, History, Export, Leave, Leave Approvals and Notifications links under Employee', () => {
+    it('resolves Daily Log, History, Export, Leave, and Notifications links under Employee (leave-approvals removed)', () => {
       matchConcreteRoute('/employee/work-log');
       matchConcreteRoute('/employee/work-log/history');
       matchConcreteRoute('/employee/work-log/export');
       matchConcreteRoute('/employee/leave');
-      matchConcreteRoute('/employee/leave-approvals');
+      const empLeaveAppMatches = matchRoutes(routes, '/employee/leave-approvals');
+      expect(empLeaveAppMatches![empLeaveAppMatches!.length - 1]!.route.path).toBe('*');
       matchConcreteRoute('/employee/leave-calendar');
       matchConcreteRoute('/employee/overtime');
       matchConcreteRoute('/employee/overtime-approvals');
@@ -86,10 +87,10 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/overtime-approvals');
     });
 
-    it('hides leave and overtime sidebar items for viewer, and shows them for employee, project_manager, and admin', () => {
+    it('shows leave-approvals ONLY in AdminLayout for system_admin and omits it for hr_admin, project_manager, employee, and viewer', () => {
       const viewerNav = getEmployeeNavItems('viewer');
       expect(viewerNav.find((i) => i.to === '/employee/leave')?.visible).toBe(false);
-      expect(viewerNav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(false);
+      expect(viewerNav.some((i) => i.to === '/employee/leave-approvals')).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/overtime')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(false);
@@ -97,11 +98,15 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       for (const role of ['employee', 'project_manager'] as const) {
         const nav = getEmployeeNavItems(role);
         expect(nav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
-        expect(nav.find((i) => i.to === '/employee/leave-approvals')?.visible).toBe(true);
+        expect(nav.some((i) => i.to === '/employee/leave-approvals')).toBe(false);
         expect(nav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(true);
         expect(nav.find((i) => i.to === '/employee/overtime')?.visible).toBe(true);
         expect(nav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(true);
       }
+
+      const hrNav = getAdminNavItems(false);
+      expect(hrNav.find((i) => i.to === '/admin/leave')?.visible).toBe(true);
+      expect(hrNav.find((i) => i.to === '/admin/leave-approvals')?.visible).toBe(false);
 
       const adminNav = getAdminNavItems(true);
       expect(adminNav.find((i) => i.to === '/admin/leave')?.visible).toBe(true);
@@ -198,15 +203,21 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
         }
       }
 
-      // Negative checks: hr_admin does not see & cannot open projects, work-roles, settings, audit-log, or /employee/projects
+      // Negative checks: hr_admin does not see & cannot open projects, work-roles, settings, audit-log, leave-approvals, or /employee/projects
       const hrNav = getAdminNavItems(false);
       expect(hrNav.find((i) => i.to === '/admin/projects')?.visible).toBe(false);
       expect(hrNav.find((i) => i.to === '/admin/work-roles')?.visible).toBe(false);
       expect(hrNav.find((i) => i.to === '/admin/settings')?.visible).toBe(false);
       expect(hrNav.find((i) => i.to === '/admin/audit-log')?.visible).toBe(false);
+      expect(hrNav.find((i) => i.to === '/admin/leave-approvals')?.visible).toBe(false);
       expect(isRoleAllowedOnPath('hr_admin', '/admin/projects')).toBe(false);
       expect(isRoleAllowedOnPath('hr_admin', '/admin/work-roles')).toBe(false);
+      expect(isRoleAllowedOnPath('hr_admin', '/admin/leave-approvals')).toBe(false);
       expect(isRoleAllowedOnPath('hr_admin', '/employee/projects')).toBe(false);
+      expect(isRoleAllowedOnPath('project_manager', '/admin/leave-approvals')).toBe(false);
+      expect(isRoleAllowedOnPath('project_manager', '/employee/leave-approvals')).toBe(false);
+      expect(isRoleAllowedOnPath('employee', '/admin/leave-approvals')).toBe(false);
+      expect(isRoleAllowedOnPath('employee', '/employee/leave-approvals')).toBe(false);
 
       // Viewer does not see & cannot open work-log, leave, or overtime routes
       const viewerNav = getEmployeeNavItems('viewer');

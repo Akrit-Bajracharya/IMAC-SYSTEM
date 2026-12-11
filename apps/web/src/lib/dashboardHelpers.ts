@@ -243,13 +243,6 @@ export function buildDashboardSummaryCards(
         to: '/admin/leave-calendar',
       },
       {
-        id: 'leaveRequestsAwaitingMyDecision',
-        titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
-        value: summary.leaveRequestsAwaitingMyDecision ?? 0,
-        tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
-        to: '/admin/leave-approvals',
-      },
-      {
         id: 'overtimeRequestsAwaitingMyDecision',
         titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',
         value: summary.overtimeRequestsAwaitingMyDecision ?? 0,
@@ -402,21 +395,12 @@ export function buildDashboardSummaryCards(
   ];
 
   if (summary.role === 'employee') {
-    const hasApprovals =
-      (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ||
-      (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0;
+    const hasApprovals = (summary.overtimeRequestsAwaitingMyDecision ?? 0) > 0;
     if (!hasApprovals) {
       return employeeCards;
     }
     return [
       ...employeeCards,
-      {
-        id: 'leaveRequestsAwaitingMyDecision',
-        titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
-        value: summary.leaveRequestsAwaitingMyDecision ?? 0,
-        tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
-        to: '/employee/leave-approvals',
-      },
       {
         id: 'overtimeRequestsAwaitingMyDecision',
         titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',
@@ -435,13 +419,6 @@ export function buildDashboardSummaryCards(
 
   return [
     ...employeeCards,
-    {
-      id: 'leaveRequestsAwaitingMyDecision',
-      titleKey: 'dashboard.summary.cards.leaveRequestsAwaitingMyDecision',
-      value: summary.leaveRequestsAwaitingMyDecision ?? 0,
-      tone: (summary.leaveRequestsAwaitingMyDecision ?? 0) > 0 ? 'warning' : 'default',
-      to: '/employee/leave-approvals',
-    },
     {
       id: 'overtimeRequestsAwaitingMyDecision',
       titleKey: 'dashboard.summary.cards.overtimeRequestsAwaitingMyDecision',

@@ -9,6 +9,7 @@ import path from 'path';
 import {
   canAccessLeaveRequests,
   canCancelLeaveRequest,
+  canDecideLeaveRequests,
   estimateLeaveRequestDays,
   getLeaveBasePath,
   resolveLeaveRequestError,
@@ -26,6 +27,16 @@ describe('leaveRequestHelpers (Step 14)', () => {
       expect(canAccessLeaveRequests('system_admin')).toBe(true);
     });
 
+    it('allows leave approval decisions ONLY for system_admin', () => {
+      expect(canDecideLeaveRequests('system_admin')).toBe(true);
+      expect(canDecideLeaveRequests('hr_admin')).toBe(false);
+      expect(canDecideLeaveRequests('project_manager')).toBe(false);
+      expect(canDecideLeaveRequests('employee')).toBe(false);
+      expect(canDecideLeaveRequests('viewer')).toBe(false);
+      expect(canDecideLeaveRequests(undefined)).toBe(false);
+      expect(canDecideLeaveRequests(null)).toBe(false);
+    });
+
     it('routes system_admin and hr_admin to /admin and project_manager/employee to /employee', () => {
       expect(getLeaveBasePath('system_admin')).toBe('/admin');
       expect(getLeaveBasePath('hr_admin')).toBe('/admin');
@@ -33,7 +44,7 @@ describe('leaveRequestHelpers (Step 14)', () => {
       expect(getLeaveBasePath('employee')).toBe('/employee');
     });
 
-    it('statically verifies MyLeavePage and LeaveApprovalsPage gate queries with canUseLeaveRequests', () => {
+    it('statically verifies MyLeavePage gates with canUseLeaveRequests and LeaveApprovalsPage gates with canApproveLeave', () => {
       const myLeaveSrc = fs.readFileSync(
         path.resolve(__dirname, '../../pages/leave/MyLeavePage.tsx'),
         'utf-8'
@@ -45,8 +56,8 @@ describe('leaveRequestHelpers (Step 14)', () => {
 
       expect(myLeaveSrc).toContain('canAccessLeaveRequests(user?.systemRole)');
       expect(myLeaveSrc).toContain('enabled: Boolean(user && canUseLeaveRequests)');
-      expect(approvalsSrc).toContain('canAccessLeaveRequests(user?.systemRole)');
-      expect(approvalsSrc).toContain('enabled: Boolean(user && canUseLeaveRequests)');
+      expect(approvalsSrc).toContain('canDecideLeaveRequests(user?.systemRole)');
+      expect(approvalsSrc).toContain('enabled: Boolean(user && canApproveLeave)');
     });
   });
 

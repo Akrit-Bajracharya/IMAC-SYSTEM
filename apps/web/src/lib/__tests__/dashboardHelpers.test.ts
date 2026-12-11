@@ -104,9 +104,11 @@ describe('dashboardHelpers (Step 20b)', () => {
     const managerEmpCards = buildDashboardSummaryCards({
       ...summary,
       leaveRequestsAwaitingMyDecision: 2,
+      overtimeRequestsAwaitingMyDecision: 1,
     });
-    expect(managerEmpCards.find((c) => c.id === 'leaveRequestsAwaitingMyDecision')?.to).toBe(
-      '/employee/leave-approvals'
+    expect(managerEmpCards.find((c) => c.id === 'leaveRequestsAwaitingMyDecision')).toBeUndefined();
+    expect(managerEmpCards.find((c) => c.id === 'overtimeRequestsAwaitingMyDecision')?.to).toBe(
+      '/employee/overtime-approvals'
     );
   });
 
@@ -163,6 +165,8 @@ describe('dashboardHelpers (Step 20b)', () => {
       workLogsNotSubmittedToday: 0,
       unreadNotifications: 2,
       failedLoginsLast24h: 1,
+      leaveRequestsAwaitingMyDecision: 3,
+      overtimeRequestsAwaitingMyDecision: 1,
     };
 
     const cards = buildDashboardSummaryCards(summary);
@@ -170,6 +174,18 @@ describe('dashboardHelpers (Step 20b)', () => {
     expect(cards.find((c) => c.id === 'projectsByStatus')?.to).toBe('/admin/projects');
     expect(cards.find((c) => c.id === 'overdueTasksAllProjects')?.to).toBeUndefined();
     expect(cards.find((c) => c.id === 'failedLoginsLast24h')?.to).toBe('/admin/audit-log');
+
+    const leaveCardIdx = cards.findIndex((c) => c.id === 'leaveRequestsAwaitingMyDecision');
+    const peopleLeaveIdx = cards.findIndex((c) => c.id === 'peopleOnApprovedLeaveToday');
+    const overtimeCardIdx = cards.findIndex((c) => c.id === 'overtimeRequestsAwaitingMyDecision');
+    expect(leaveCardIdx).toBe(peopleLeaveIdx + 1);
+    expect(overtimeCardIdx).toBe(leaveCardIdx + 1);
+    expect(cards[leaveCardIdx]).toMatchObject({
+      id: 'leaveRequestsAwaitingMyDecision',
+      value: 3,
+      tone: 'warning',
+      to: '/admin/leave-approvals',
+    });
 
     const wlCard = cards.find((c) => c.id === 'workLogsNotSubmittedToday');
     expect(wlCard?.valueLabelKey).toBe('dashboard.summary.notWorkingDay');
@@ -190,19 +206,17 @@ describe('dashboardHelpers (Step 20b)', () => {
     };
 
     const cards = buildDashboardSummaryCards(summary);
-    expect(cards).toHaveLength(7);
+    expect(cards).toHaveLength(6);
     for (const card of cards) {
       if (card.to) {
-        expect(card.to).not.toMatch(/project|task|audit|settings|work-roles/i);
+        expect(card.to).not.toMatch(/project|task|audit|settings|work-roles|leave-approvals/i);
       }
-      expect(card.id).not.toMatch(/project|task|audit/i);
+      expect(card.id).not.toMatch(/project|task|audit|leaveRequestsAwaitingMyDecision/i);
     }
     expect(cards.find((c) => c.id === 'peopleOnApprovedLeaveToday')?.to).toBe(
       '/admin/leave-calendar'
     );
-    expect(cards.find((c) => c.id === 'leaveRequestsAwaitingMyDecision')?.to).toBe(
-      '/admin/leave-approvals'
-    );
+    expect(cards.find((c) => c.id === 'leaveRequestsAwaitingMyDecision')).toBeUndefined();
 
     const nonWorkingCards = buildDashboardSummaryCards({ ...summary, isWorkingDay: false });
     expect(nonWorkingCards.find((c) => c.id === 'submittedToday')?.valueLabelKey).toBe(
