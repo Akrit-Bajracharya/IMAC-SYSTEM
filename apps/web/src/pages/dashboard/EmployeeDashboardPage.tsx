@@ -1,4 +1,3 @@
-import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -16,12 +15,16 @@ import {
   RefreshCw,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
+import { fetchEmployeeDetails } from '../../api/directory.js';
 import { fetchWorkLogByDate, getWorkLogErrorInfo } from '../../api/workLogs.js';
 import { fetchProjects } from '../../api/projects.js';
 import { fetchDashboardSummary } from '../../api/dashboard.js';
 import { dashboardKeys } from '../../lib/dashboardHelpers.js';
 import { getKathmanduToday, formatDateDisplay } from '../../lib/dateUtils.js';
 import { DashboardSummarySection } from '../../components/dashboard/DashboardSummarySection.js';
+import { ProfileCard } from '../../components/common/ProfileCard.js';
+import { StatRing } from '../../components/common/StatRing.js';
+import { EmptyState } from '../../components/common/EmptyState.js';
 import { Button } from '../../components/ui/button.js';
 import {
   Card,
@@ -40,6 +43,12 @@ export function EmployeeDashboardPage() {
 
   const today = getKathmanduToday();
   const isViewer = user?.systemRole === 'viewer';
+
+  const myProfileQuery = useQuery({
+    queryKey: ['employees', 'me', user?.id],
+    queryFn: () => fetchEmployeeDetails('me'),
+    enabled: Boolean(user?.id),
+  });
 
   // 0. Fetch Role-Scoped Dashboard Summary
   const summaryQuery = useQuery({
@@ -128,11 +137,20 @@ export function EmployeeDashboardPage() {
       : []),
   ];
 
+  const myProfile = myProfileQuery.data?.employeeProfile ?? null;
+  const roleLabel = user
+    ? t(`roles.${user.systemRole}`, { defaultValue: user.systemRole })
+    : '';
+
+  const loggedToday = logData?.totalHours ?? 0;
+  const expectedToday = logData?.standardShiftHours ?? 8;
+  const shiftPercent = expectedToday > 0 ? (loggedToday / expectedToday) * 100 : 0;
+
   return (
     <div className="space-y-6" data-testid="dashboard-page">
       {/* Header Greeting */}
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="text-2xl font-extrabold tracking-tight text-foreground">
           {t('dashboard.greeting', { name: user?.displayName || user?.username || '' })}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">
@@ -140,114 +158,157 @@ export function EmployeeDashboardPage() {
         </p>
       </div>
 
-      {/* Role-Scoped Summary Cards */}
-      <DashboardSummarySection
-        data={summaryQuery.data}
-        expectedRole={user?.systemRole}
-        isLoading={summaryQuery.isLoading}
-        error={summaryQuery.error}
-        authoritativeWorkLogStatus={authoritativeWorkLogStatus}
-        onRetry={() => {
-          void summaryQuery.refetch();
-        }}
-      />
+      {/* Main 2-column prototype grid: ProfileCard + Rings/Summary */}
+      <div className="grid grid-cols-1 xl:grid-cols-[300px_1fr] gap-5 items-start">
+        <ProfileCard
+          name={user?.displayName || user?.username || ''}
+          roleLabel={roleLabel}
+          jobTitle={myProfile?.jobTitle}
+          department={myProfile?.department}
+          managerName={myProfileQuery.data?.manager?.displayName ?? null}
+          phone={myProfile?.phone ?? null}
+        />
+
+        <div className="space-y-5 min-w-0">
+          {!isViewer &&
+            summaryQuery.data &&
+            (summaryQuery.data.role === 'employee' ||
+              summaryQuery.data.role === 'project_manager') && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <StatRing
+                valueText={`${loggedToday} / ${expectedToday}h`}
+                label={t('dashboard.todayWorkLog')}
+                percent={shiftPercent}
+                tone="teal"
+                onClick={() => navigate('/employee/work-log')}
+              />
+              <StatRing
+                valueText={String(summaryQuery.data.myPendingLeaveRequests ?? 0)}
+                label={t('dashboard.summary.cards.myPendingLeaveRequests')}
+                percent={(summaryQuery.data.myPendingLeaveRequests ?? 0) > 0 ? 55 : 0}
+                tone="warn"
+                onClick={() => navigate('/employee/leave')}
+              />
+              <StatRing
+                valueText={String(summaryQuery.data.myPendingOvertimeRequests ?? 0)}
+                label={t('dashboard.summary.cards.myPendingOvertimeRequests')}
+                percent={(summaryQuery.data.myPendingOvertimeRequests ?? 0) > 0 ? 55 : 0}
+                tone="primary"
+                onClick={() => navigate('/employee/overtime')}
+              />
+            </div>
+          )}
+
+          {/* Role-Scoped Summary Cards */}
+          <DashboardSummarySection
+            data={summaryQuery.data}
+            expectedRole={user?.systemRole}
+            isLoading={summaryQuery.isLoading}
+            error={summaryQuery.error}
+            authoritativeWorkLogStatus={authoritativeWorkLogStatus}
+            onRetry={() => {
+              void summaryQuery.refetch();
+            }}
+          />
+        </div>
+      </div>
 
       {/* Main Grid: Work Log Card & Projects Card (Work Log hidden for viewer) */}
       <div className={isViewer ? 'grid grid-cols-1 gap-6' : 'grid grid-cols-1 lg:grid-cols-2 gap-6'}>
         {/* Today's Work Log Card */}
         {!isViewer && (
           <Card className="flex flex-col justify-between" data-testid="dashboard-worklog-card">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Clock className="h-4 w-4 text-primary" />
-                {t('dashboard.todayWorkLog')}
-              </CardTitle>
-              <span className="text-xs text-muted-foreground font-medium">
-                {t('dashboard.todayDate', { date: formatDateDisplay(today) })}
-              </span>
-            </div>
-          </CardHeader>
-          <CardContent className="space-y-4 flex-1 flex flex-col justify-between">
-            {summaryQuery.isLoading || isLoadingLog ? (
-              <div className="flex items-center justify-center p-8 text-muted-foreground">
-                <RefreshCw className="h-5 w-5 animate-spin mr-2" />
-                <span className="text-xs">{t('common.loading')}</span>
+            <CardHeader className="pb-3">
+              <div className="flex items-center justify-between gap-2">
+                <CardTitle className="text-base font-extrabold flex items-center gap-2">
+                  <Clock className="h-4 w-4 text-primary" />
+                  {t('dashboard.todayWorkLog')}
+                </CardTitle>
+                <span className="text-xs text-muted-foreground font-semibold">
+                  {t('dashboard.todayDate', { date: formatDateDisplay(today) })}
+                </span>
               </div>
-            ) : isNoEmployeeProfile ? (
-              <div className="rounded-lg p-4 bg-muted/30 border text-xs space-y-1.5" data-testid="dashboard-worklog-noprofile">
-                <div className="font-semibold flex items-center gap-1.5 text-foreground">
-                  <ShieldAlert className="h-4 w-4 text-primary" />
-                  {t('dashboard.noProfileTitle')}
+            </CardHeader>
+            <CardContent className="space-y-4 flex-1 flex flex-col justify-between">
+              {summaryQuery.isLoading || isLoadingLog ? (
+                <div className="flex items-center justify-center p-8 text-muted-foreground">
+                  <RefreshCw className="h-5 w-5 animate-spin mr-2" />
+                  <span className="text-xs">{t('common.loading')}</span>
                 </div>
-                <p className="text-muted-foreground leading-relaxed">
-                  {t('dashboard.noProfileDesc')}
-                </p>
-              </div>
-            ) : summaryQuery.error || logError ? (
-              <div className="rounded-lg p-4 bg-destructive/10 border border-destructive/20 text-xs space-y-2">
-                <div className="font-semibold flex items-center gap-1.5 text-destructive">
-                  <AlertCircle className="h-4 w-4" />
-                  {getWorkLogErrorInfo(logError ?? summaryQuery.error).code === 'network_error'
-                    ? t('common.networkError')
-                    : t('dashboard.logLoadError')}
+              ) : isNoEmployeeProfile ? (
+                <div className="rounded-xl p-4 bg-muted/40 border text-xs space-y-1.5" data-testid="dashboard-worklog-noprofile">
+                  <div className="font-bold flex items-center gap-1.5 text-foreground">
+                    <ShieldAlert className="h-4 w-4 text-primary" />
+                    {t('dashboard.noProfileTitle')}
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {t('dashboard.noProfileDesc')}
+                  </p>
                 </div>
-                <p className="text-muted-foreground leading-relaxed">
-                  {getWorkLogErrorInfo(logError ?? summaryQuery.error).code === 'network_error'
-                    ? t('common.networkErrorDesc')
-                    : t('dashboard.logLoadErrorDesc')}
-                </p>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    if (summaryQuery.error) void summaryQuery.refetch();
-                    else void refetchLog();
-                  }}
-                  className="gap-1.5"
-                >
-                  <RefreshCw className="h-3.5 w-3.5" />
-                  {t('common.retry')}
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 rounded-lg bg-muted/20 border">
-                  <div>
-                    <div className="text-xs text-muted-foreground">{t('workLog.daily.statusBadge')}</div>
-                    <div className="mt-1">
-                      {logData?.workLog ? (
-                        <WorkLogStatusBadge status={logData.workLog.status} />
-                      ) : (
-                        <span className="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-muted text-muted-foreground border">
-                          {t('dashboard.notStarted')}
-                        </span>
-                      )}
+              ) : summaryQuery.error || logError ? (
+                <div className="rounded-xl p-4 bg-destructive/10 border border-destructive/20 text-xs space-y-2">
+                  <div className="font-bold flex items-center gap-1.5 text-destructive">
+                    <AlertCircle className="h-4 w-4" />
+                    {getWorkLogErrorInfo(logError ?? summaryQuery.error).code === 'network_error'
+                      ? t('common.networkError')
+                      : t('dashboard.logLoadError')}
+                  </div>
+                  <p className="text-muted-foreground leading-relaxed">
+                    {getWorkLogErrorInfo(logError ?? summaryQuery.error).code === 'network_error'
+                      ? t('common.networkErrorDesc')
+                      : t('dashboard.logLoadErrorDesc')}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      if (summaryQuery.error) void summaryQuery.refetch();
+                      else void refetchLog();
+                    }}
+                    className="gap-1.5"
+                  >
+                    <RefreshCw className="h-3.5 w-3.5" />
+                    {t('common.retry')}
+                  </Button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between p-3.5 rounded-xl bg-muted/30 border">
+                    <div>
+                      <div className="text-xs text-muted-foreground">{t('workLog.daily.statusBadge')}</div>
+                      <div className="mt-1">
+                        {logData?.workLog ? (
+                          <WorkLogStatusBadge status={logData.workLog.status} />
+                        ) : (
+                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-muted text-muted-foreground border">
+                            {t('dashboard.notStarted')}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-xs text-muted-foreground">{t('workLog.daily.totalHours')}</div>
+                      <div className="text-sm font-extrabold font-mono text-primary mt-1">
+                        {t('dashboard.hoursLogged', {
+                          logged: logData?.totalHours ?? 0,
+                          expected: logData?.standardShiftHours ?? 8,
+                        })}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <div className="text-xs text-muted-foreground">{t('workLog.daily.totalHours')}</div>
-                    <div className="text-sm font-bold font-mono text-primary mt-1">
-                      {t('dashboard.hoursLogged', {
-                        logged: logData?.totalHours ?? 0,
-                        expected: logData?.standardShiftHours ?? 8,
-                      })}
-                    </div>
-                  </div>
-                </div>
 
-                <Button
-                  onClick={() => navigate('/employee/work-log')}
-                  className="w-full flex items-center justify-center gap-2"
-                  size="sm"
-                >
-                  <ClipboardList className="h-4 w-4" />
-                  {t('dashboard.openWorkLog')}
-                </Button>
-              </div>
-            )}
-          </CardContent>
+                  <Button
+                    onClick={() => navigate('/employee/work-log')}
+                    className="w-full flex items-center justify-center gap-2 rounded-full"
+                    size="sm"
+                  >
+                    <ClipboardList className="h-4 w-4" />
+                    {t('dashboard.openWorkLog')}
+                  </Button>
+                </div>
+              )}
+            </CardContent>
           </Card>
         )}
 
@@ -255,7 +316,7 @@ export function EmployeeDashboardPage() {
         <Card className="flex flex-col justify-between" data-testid="dashboard-projects-card">
           <CardHeader className="pb-3">
             <div className="flex items-center justify-between">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <CardTitle className="text-base font-extrabold flex items-center gap-2">
                 <FolderKanban className="h-4 w-4 text-primary" />
                 {t('dashboard.myProjects')}
               </CardTitle>
@@ -263,7 +324,7 @@ export function EmployeeDashboardPage() {
                 variant="ghost"
                 size="sm"
                 onClick={() => navigate('/employee/projects')}
-                className="text-xs h-7 px-2"
+                className="text-xs h-7 px-2 rounded-full"
               >
                 {t('dashboard.viewAllProjects')}
                 <ArrowRight className="h-3 w-3 ml-1" />
@@ -277,20 +338,23 @@ export function EmployeeDashboardPage() {
                 <span className="text-xs">{t('common.loading')}</span>
               </div>
             ) : recentProjects.length === 0 ? (
-              <div className="text-center p-6 border rounded-lg bg-muted/20 text-xs text-muted-foreground space-y-1">
-                <p className="font-medium text-foreground">{t('dashboard.myProjects')}</p>
-                <p>{t('dashboard.noProjectsAssigned')}</p>
-              </div>
+              <EmptyState
+                icon={<FolderKanban className="h-5 w-5" />}
+                title={t('dashboard.myProjects')}
+                description={t('dashboard.noProjectsAssigned')}
+                className="border-dashed shadow-none py-6"
+              />
             ) : (
               <div className="space-y-2">
                 {recentProjects.map((project) => (
-                  <div
+                  <button
                     key={project.id}
+                    type="button"
                     onClick={() => navigate(`/employee/projects/${project.id}`)}
-                    className="flex items-center justify-between p-2.5 rounded-lg border bg-card hover:bg-muted/40 transition cursor-pointer text-xs"
+                    className="w-full text-left flex items-center justify-between p-3 rounded-xl border bg-card hover:border-primary/40 hover:bg-accent/40 transition text-xs"
                   >
                     <div className="space-y-0.5 truncate mr-3">
-                      <div className="font-semibold text-foreground truncate">
+                      <div className="font-bold text-foreground truncate">
                         {project.name}
                       </div>
                       <div className="text-[11px] text-muted-foreground flex items-center gap-2">
@@ -308,7 +372,7 @@ export function EmployeeDashboardPage() {
                       </div>
                     </div>
                     <ProjectStatusBadge status={project.status} />
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
@@ -318,7 +382,7 @@ export function EmployeeDashboardPage() {
 
       {/* Quick Actions Section */}
       <div className="space-y-3">
-        <h2 className="text-sm font-semibold tracking-wide uppercase text-muted-foreground">
+        <h2 className="text-xs font-extrabold tracking-wider uppercase text-muted-foreground">
           {t('dashboard.quickLinks')}
         </h2>
 
@@ -326,17 +390,18 @@ export function EmployeeDashboardPage() {
           {quickLinks.map((item) => {
             const Icon = item.icon;
             return (
-              <div
+              <button
                 key={item.to}
+                type="button"
                 onClick={() => navigate(item.to)}
-                className="flex items-center justify-between p-3.5 rounded-xl border bg-card hover:border-primary/40 hover:shadow-sm transition cursor-pointer group"
+                className="text-left flex items-center justify-between p-4 rounded-[18px] border border-imac-border bg-card shadow-imac hover:border-primary/40 transition group"
               >
                 <div className="flex items-center gap-3 truncate">
-                  <div className="w-9 h-9 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-primary-foreground transition">
+                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:bg-primary group-hover:text-white transition">
                     <Icon className="h-4 w-4" />
                   </div>
                   <div className="truncate">
-                    <div className="font-semibold text-xs text-foreground group-hover:text-primary transition truncate">
+                    <div className="font-bold text-xs text-foreground group-hover:text-primary transition truncate">
                       {item.label}
                     </div>
                     <div className="text-[11px] text-muted-foreground truncate">
@@ -345,7 +410,7 @@ export function EmployeeDashboardPage() {
                   </div>
                 </div>
                 <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground shrink-0 ml-2" />
-              </div>
+              </button>
             );
           })}
         </div>

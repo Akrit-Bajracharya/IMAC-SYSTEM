@@ -21,6 +21,9 @@ export interface EmployeeProfile {
   employeeCode: string;
   department: string | null;
   jobTitle: string | null;
+  phone?: string | null;
+  bio?: string | null;
+  emergencyContact?: string | null;
   startDate: string | null;
   standardShiftHours: number;
   workingDaysPerWeek: number;

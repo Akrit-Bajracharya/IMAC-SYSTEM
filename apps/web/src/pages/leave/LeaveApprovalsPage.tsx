@@ -6,6 +6,7 @@ import {
   CalendarCheck,
   Check,
   CheckCircle2,
+  Eye,
   RefreshCw,
   X,
 } from 'lucide-react';
@@ -35,25 +36,14 @@ import {
 } from '../../components/ui/dialog.js';
 import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
-import { Select } from '../../components/ui/select.js';
 import { AttachmentsSection } from '../../components/common/AttachmentsSection.js';
+import { DataTable, type DataTableColumn } from '../../components/common/DataTable.js';
+import { StatusChip } from '../../components/common/StatusChip.js';
+import { PillTabs } from '../../components/common/PillTabs.js';
+import { ActionButtons, type ActionButtonItem } from '../../components/common/ActionButtons.js';
+import { Avatar } from '../../components/common/Avatar.js';
+import { EmptyState } from '../../components/common/EmptyState.js';
 import { UnauthorizedPage } from '../errors/UnauthorizedPage.js';
-
-function statusBadgeVariant(
-  status: LeaveRequestStatus
-): 'default' | 'secondary' | 'destructive' | 'outline' {
-  switch (status) {
-    case 'approved':
-      return 'default';
-    case 'rejected':
-      return 'destructive';
-    case 'cancelled':
-      return 'outline';
-    case 'pending':
-    default:
-      return 'secondary';
-  }
-}
 
 export function LeaveApprovalsPage() {
   const { t } = useTranslation();
@@ -68,6 +58,7 @@ export function LeaveApprovalsPage() {
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [approvingItem, setApprovingItem] = useState<LeaveRequestItem | null>(null);
   const [rejectingItem, setRejectingItem] = useState<LeaveRequestItem | null>(null);
+  const [viewingItem, setViewingItem] = useState<LeaveRequestItem | null>(null);
   const [decisionNote, setDecisionNote] = useState<string>('');
   const [dialogError, setDialogError] = useState<string | null>(null);
 
@@ -152,40 +143,146 @@ export function LeaveApprovalsPage() {
 
   const items = approvalsQuery.data ?? [];
 
+  const tabItems: Array<{ value: LeaveRequestStatus | 'all'; label: string }> = [
+    { value: 'pending', label: t('leave.status.pending') },
+    { value: 'approved', label: t('leave.status.approved') },
+    { value: 'rejected', label: t('leave.status.rejected') },
+    { value: 'cancelled', label: t('leave.status.cancelled') },
+    { value: 'all', label: t('leave.approvals.allStatuses') },
+  ];
+
+  const columns: DataTableColumn<LeaveRequestItem>[] = [
+    {
+      key: 'employee',
+      header: t('reports.leave.employee', { defaultValue: 'Employee' }),
+      render: (req) => {
+        const displayName = req.employeeProfile?.user.displayName ?? '';
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Avatar name={displayName} size="sm" />
+            <div className="min-w-0">
+              <div className="font-bold text-foreground truncate">{displayName}</div>
+              <div className="text-xs text-muted-foreground truncate">
+                {[req.employeeProfile?.employeeCode, req.employeeProfile?.department]
+                  .filter(Boolean)
+                  .join(' · ') || '—'}
+              </div>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'type',
+      header: t('leave.my.leaveType'),
+      render: (req) => (
+        <Badge variant="outline" className="font-mono text-xs">
+          {req.leaveType?.code ?? 'LEAVE'}
+        </Badge>
+      ),
+    },
+    {
+      key: 'dates',
+      header: t('ui.table.dates', { defaultValue: 'Dates' }),
+      render: (req) => (
+        <div className="font-mono text-xs whitespace-nowrap">
+          <div>
+            {req.startDate === req.endDate ? req.startDate : `${req.startDate} – ${req.endDate}`}
+          </div>
+          {(req.startHalf || req.endHalf) && (
+            <Badge variant="secondary" className="mt-1 text-[10px]">
+              {t('leave.my.halfDayBadge')}
+            </Badge>
+          )}
+        </div>
+      ),
+    },
+    {
+      key: 'days',
+      header: t('ui.table.amount', { defaultValue: 'Amount' }),
+      render: (req) => (
+        <span className="font-mono font-bold whitespace-nowrap">
+          {formatLeaveDays(req.days)}d
+        </span>
+      ),
+    },
+    {
+      key: 'status',
+      header: t('ui.table.status', { defaultValue: 'Status' }),
+      render: (req) => (
+        <StatusChip status={req.status} label={t(`leave.status.${req.status}`)} />
+      ),
+    },
+    {
+      key: 'actions',
+      header: t('common.actions'),
+      align: 'right',
+      render: (req) => {
+        const isOwnRequest = req.employeeProfile?.userId === user?.id;
+        const actions: ActionButtonItem[] = [
+          {
+            key: 'view',
+            label: t('ui.actions.viewDetails', { defaultValue: 'View details' }),
+            variant: 'view',
+            icon: <Eye className="h-4 w-4" />,
+            onClick: () => setViewingItem(req),
+          },
+          ...(req.status === 'pending' && req.canDecide
+            ? [
+                {
+                  key: 'approve',
+                  label: t('leave.approvals.approve'),
+                  variant: 'approve' as const,
+                  icon: <Check className="h-4 w-4" />,
+                  onClick: () => openApproveDialog(req),
+                },
+                {
+                  key: 'reject',
+                  label: t('leave.approvals.reject'),
+                  variant: 'reject' as const,
+                  icon: <X className="h-4 w-4" />,
+                  onClick: () => openRejectDialog(req),
+                },
+              ]
+            : []),
+        ];
+        return (
+          <div className="flex flex-col items-end gap-1">
+            <ActionButtons actions={actions} />
+            {req.status === 'pending' && !req.canDecide && isOwnRequest && (
+              <span className="text-[11px] text-muted-foreground">
+                {t('leave.approvals.ownRequestNote')}
+              </span>
+            )}
+          </div>
+        );
+      },
+    },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div className="space-y-1 min-w-0">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
             <CalendarCheck className="h-6 w-6 text-primary shrink-0" />
             <span className="truncate">{t('leave.approvals.title')}</span>
           </h1>
           <p className="text-sm text-muted-foreground">{t('leave.approvals.subtitle')}</p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Label htmlFor="approvals-status-filter" className="text-xs text-muted-foreground">
-            {t('leave.approvals.filterLabel')}
-          </Label>
-          <Select
-            id="approvals-status-filter"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as LeaveRequestStatus | 'all')}
-            className="w-40"
-          >
-            <option value="pending">{t('leave.status.pending')}</option>
-            <option value="approved">{t('leave.status.approved')}</option>
-            <option value="rejected">{t('leave.status.rejected')}</option>
-            <option value="cancelled">{t('leave.status.cancelled')}</option>
-            <option value="all">{t('leave.approvals.allStatuses')}</option>
-          </Select>
-        </div>
+        <PillTabs
+          items={tabItems}
+          value={statusFilter}
+          onChange={setStatusFilter}
+          ariaLabel={t('leave.approvals.filterLabel')}
+        />
       </div>
 
       {successBanner && (
-        <Alert className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4" />
+        <Alert className="border-imac-approve/40 bg-imac-approve/10 text-foreground">
+          <CheckCircle2 className="h-4 w-4 text-imac-approve" />
           <AlertDescription>{successBanner}</AlertDescription>
         </Alert>
       )}
@@ -209,7 +306,7 @@ export function LeaveApprovalsPage() {
           <CardHeader>
             <div className="flex items-center gap-2 text-destructive">
               <AlertCircle className="h-5 w-5" />
-              <CardTitle className="text-base font-semibold">{t('common.error')}</CardTitle>
+              <CardTitle className="text-base font-extrabold">{t('common.error')}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -231,131 +328,85 @@ export function LeaveApprovalsPage() {
             </Button>
           </CardContent>
         </Card>
-      ) : items.length === 0 ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-muted-foreground">
-            {statusFilter === 'pending'
-              ? t('leave.approvals.emptyPending')
-              : t('leave.approvals.emptyFiltered')}
-          </CardContent>
-        </Card>
       ) : (
-        <div className="space-y-3">
-          {items.map((req) => {
-            const isOwnRequest = req.employeeProfile?.userId === user?.id;
-            return (
-              <Card key={req.id}>
-                <CardContent className="p-4 space-y-3">
-                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2">
-                    <div className="space-y-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-semibold text-sm">
-                          {req.employeeProfile?.user.displayName ?? ''}
-                        </span>
-                        {req.employeeProfile?.employeeCode && (
-                          <span className="text-xs font-mono text-muted-foreground">
-                            ({req.employeeProfile.employeeCode})
-                          </span>
-                        )}
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {req.leaveType?.code ?? 'LEAVE'}
-                        </Badge>
-                        <Badge variant={statusBadgeVariant(req.status)}>
-                          {t(`leave.status.${req.status}`)}
-                        </Badge>
-                      </div>
-                      {req.employeeProfile?.department && (
-                        <p className="text-xs text-muted-foreground">
-                          {req.employeeProfile.department}
-                        </p>
-                      )}
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-2 text-sm font-mono">
-                      <span>
-                        {req.startDate === req.endDate
-                          ? req.startDate
-                          : `${req.startDate} – ${req.endDate}`}
-                      </span>
-                      <span className="font-semibold">({formatLeaveDays(req.days)}d)</span>
-                      {(req.startHalf || req.endHalf) && (
-                        <Badge variant="secondary" className="text-[11px]">
-                          {t('leave.my.halfDayBadge')}
-                        </Badge>
-                      )}
-                    </div>
-                  </div>
-
-                  <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                    {req.reason}
-                  </p>
-
-                  <AttachmentsSection
-                    compact
-                    entityType="leave_request"
-                    entityId={req.id}
-                    title={t('leave.my.documentsTitle')}
-                    canUpload={false}
-                    currentUserId={user?.id}
-                    systemRole={user?.systemRole}
-                    leaveStatus={req.status}
-                  />
-
-                  {(req.decidedByUser || req.decisionNote) && (
-                    <div className="text-xs text-muted-foreground border-t pt-2 space-y-0.5">
-                      {req.decidedByUser && (
-                        <div>
-                          {t('leave.my.decidedBy', { name: req.decidedByUser.displayName })}
-                        </div>
-                      )}
-                      {req.decisionNote && (
-                        <div className="break-words">
-                          <span className="font-medium">{t('leave.my.decisionNoteLabel')}: </span>
-                          {req.decisionNote}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {req.status === 'pending' && (
-                    <div className="flex flex-wrap items-center justify-end gap-2 pt-1">
-                      {req.canDecide ? (
-                        <>
-                          <Button
-                            type="button"
-                            size="sm"
-                            variant="outline"
-                            onClick={() => openRejectDialog(req)}
-                            className="gap-1.5 text-destructive hover:text-destructive"
-                          >
-                            <X className="h-4 w-4" />
-                            {t('leave.approvals.reject')}
-                          </Button>
-                          <Button
-                            type="button"
-                            size="sm"
-                            onClick={() => openApproveDialog(req)}
-                            className="gap-1.5"
-                          >
-                            <Check className="h-4 w-4" />
-                            {t('leave.approvals.approve')}
-                          </Button>
-                        </>
-                      ) : (
-                        isOwnRequest && (
-                          <span className="text-xs text-muted-foreground">
-                            {t('leave.approvals.ownRequestNote')}
-                          </span>
-                        )
-                      )}
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+        <DataTable
+          testId="leave-approvals-table"
+          columns={columns}
+          data={items}
+          getRowKey={(r) => r.id}
+          emptyState={
+            <EmptyState
+              icon={<CalendarCheck className="h-5 w-5" />}
+              title={t('leave.approvals.title')}
+              description={
+                statusFilter === 'pending'
+                  ? t('leave.approvals.emptyPending')
+                  : t('leave.approvals.emptyFiltered')
+              }
+            />
+          }
+        />
       )}
+
+      {/* View Request Details Dialog */}
+      <Dialog
+        open={Boolean(viewingItem)}
+        onOpenChange={(open) => {
+          if (!open) setViewingItem(null);
+        }}
+      >
+        <DialogContent onClose={() => setViewingItem(null)} className="max-w-xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 flex-wrap">
+              <span>{viewingItem?.employeeProfile?.user.displayName ?? ''}</span>
+              {viewingItem && (
+                <StatusChip
+                  status={viewingItem.status}
+                  label={t(`leave.status.${viewingItem.status}`)}
+                />
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {viewingItem &&
+                `${viewingItem.leaveType?.code ?? 'LEAVE'} · ${viewingItem.startDate} – ${viewingItem.endDate} (${formatLeaveDays(viewingItem.days)}d)`}
+            </DialogDescription>
+          </DialogHeader>
+          {viewingItem && (
+            <div className="space-y-4">
+              <div className="rounded-xl border border-imac-border bg-muted/30 p-3 text-sm whitespace-pre-wrap break-words">
+                {viewingItem.reason}
+              </div>
+
+              <AttachmentsSection
+                compact
+                entityType="leave_request"
+                entityId={viewingItem.id}
+                title={t('leave.my.documentsTitle')}
+                canUpload={false}
+                currentUserId={user?.id}
+                systemRole={user?.systemRole}
+                leaveStatus={viewingItem.status}
+              />
+
+              {(viewingItem.decidedByUser || viewingItem.decisionNote) && (
+                <div className="text-xs text-muted-foreground border-t pt-3 space-y-1">
+                  {viewingItem.decidedByUser && (
+                    <div>
+                      {t('leave.my.decidedBy', { name: viewingItem.decidedByUser.displayName })}
+                    </div>
+                  )}
+                  {viewingItem.decisionNote && (
+                    <div className="break-words">
+                      <span className="font-bold">{t('leave.my.decisionNoteLabel')}: </span>
+                      {viewingItem.decisionNote}
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
 
       {/* Approve Dialog */}
       <Dialog

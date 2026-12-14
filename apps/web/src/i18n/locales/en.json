@@ -41,6 +41,8 @@
     "logout": "Log Out"
   },
   "nav": {
+    "mainAria": "Main navigation",
+    "toggleMenu": "Toggle navigation menu",
     "dashboard": "Dashboard",
     "users": "Users",
     "workRoles": "Work Roles",
@@ -1604,6 +1606,43 @@
       "forbidden": "You do not have permission to perform this attachment action.",
       "notFound": "Attachment or parent item could not be found.",
       "generic": "Failed to process attachment. Please try again."
+    }
+  },
+  "ui": {
+    "theme": {
+      "toggle": "Toggle dark mode"
+    },
+    "status": {
+      "pending": "Pending",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "cancelled": "Cancelled"
+    },
+    "actions": {
+      "viewDetails": "View details"
+    },
+    "table": {
+      "dates": "Dates",
+      "amount": "Amount",
+      "status": "Status",
+      "noRows": "No items to display.",
+      "rowsPerPage": "Rows per page",
+      "showingRange": "Showing {{start}}–{{end}} of {{total}}",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "pageOf": "{{page}} / {{totalPages}}"
+    }
+  },
+  "profile": {
+    "cardAriaLabel": "Profile",
+    "notAdded": "Not added",
+    "fields": {
+      "jobTitle": "Job title",
+      "department": "Department",
+      "manager": "Manager",
+      "phone": "Phone",
+      "bio": "Short bio",
+      "emergencyContact": "Emergency contact"
     }
   }
 }

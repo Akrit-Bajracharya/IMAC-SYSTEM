@@ -109,9 +109,9 @@ export function DashboardSummarySection({
           const isClickable = Boolean(card.to);
           const valueClass =
             card.tone === 'danger'
-              ? 'text-destructive'
+              ? 'text-imac-reject'
               : card.tone === 'warning'
-                ? 'text-amber-600 dark:text-amber-400'
+                ? 'text-imac-pending'
                 : card.tone === 'muted'
                   ? 'text-muted-foreground text-base'
                   : 'text-foreground';

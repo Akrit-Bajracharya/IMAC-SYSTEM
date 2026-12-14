@@ -6,6 +6,7 @@ import {
   AlertTriangle,
   CheckCircle2,
   Clock,
+  Eye,
   Info,
   RefreshCw,
   Send,
@@ -35,26 +36,22 @@ import { Alert, AlertDescription } from '../../components/ui/alert.js';
 import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
 import { Card, CardContent, CardHeader, CardTitle } from '../../components/ui/card.js';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from '../../components/ui/dialog.js';
 import { Input } from '../../components/ui/input.js';
 import { Label } from '../../components/ui/label.js';
 import { Select } from '../../components/ui/select.js';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal.js';
-
-function statusBadgeVariant(
-  status: OvertimeRequestStatus
-): 'default' | 'secondary' | 'destructive' | 'outline' {
-  switch (status) {
-    case 'approved':
-      return 'default';
-    case 'rejected':
-      return 'destructive';
-    case 'cancelled':
-      return 'outline';
-    case 'pending':
-    default:
-      return 'secondary';
-  }
-}
+import { DataTable, type DataTableColumn } from '../../components/common/DataTable.js';
+import { StatusChip } from '../../components/common/StatusChip.js';
+import { PillTabs } from '../../components/common/PillTabs.js';
+import { ActionButtons, type ActionButtonItem } from '../../components/common/ActionButtons.js';
+import { EmptyState } from '../../components/common/EmptyState.js';
 
 export function MyOvertimePage() {
   const { t } = useTranslation();
@@ -75,6 +72,7 @@ export function MyOvertimePage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
   const [cancellingRequest, setCancellingRequest] = useState<OvertimeRequestItem | null>(null);
+  const [viewingRequest, setViewingRequest] = useState<OvertimeRequestItem | null>(null);
 
   const myOvertimeQuery = useQuery({
     queryKey: ['overtime', 'requests', 'my', statusFilter, limit],
@@ -125,24 +123,18 @@ export function MyOvertimePage() {
     return (
       <div className="max-w-4xl mx-auto space-y-6">
         <div className="space-y-1">
-          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+          <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
             <Clock className="h-6 w-6 text-primary shrink-0" />
             <span>{t('overtime.my.title')}</span>
           </h1>
           <p className="text-sm text-muted-foreground">{t('overtime.my.subtitle')}</p>
         </div>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Info className="h-5 w-5 text-muted-foreground" />
-              {t('overtime.my.viewerTitle')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">{t('overtime.my.viewerDesc')}</p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<Info className="h-5 w-5" />}
+          title={t('overtime.my.viewerTitle')}
+          description={t('overtime.my.viewerDesc')}
+        />
       </div>
     );
   }
@@ -175,10 +167,96 @@ export function MyOvertimePage() {
     });
   };
 
+  const tabItems: Array<{ value: OvertimeRequestStatus | 'all'; label: string }> = [
+    { value: 'all', label: t('overtime.my.filterAll') },
+    { value: 'pending', label: t('overtime.status.pending') },
+    { value: 'approved', label: t('overtime.status.approved') },
+    { value: 'rejected', label: t('overtime.status.rejected') },
+    { value: 'cancelled', label: t('overtime.status.cancelled') },
+  ];
+
+  const columns: DataTableColumn<OvertimeRequestItem>[] = [
+    {
+      key: 'workDate',
+      header: t('overtime.my.workDate'),
+      render: (req) => <span className="font-mono font-bold whitespace-nowrap">{req.workDate}</span>,
+    },
+    {
+      key: 'hours',
+      header: t('overtime.my.hours'),
+      render: (req) => (
+        <div className="space-y-0.5">
+          <div className="font-mono font-bold">{formatOvertimeHours(req.hours)}h</div>
+          <div className="text-[11px] text-muted-foreground whitespace-nowrap">
+            {t('overtime.my.loggedComparison', {
+              workLog: formatOvertimeHours(req.workLogHours ?? 0),
+              timeLog: formatOvertimeHours(req.timeLogHours ?? 0),
+            })}
+          </div>
+        </div>
+      ),
+    },
+    {
+      key: 'compensation',
+      header: t('overtime.my.compensationLabel'),
+      render: (req) => (
+        <Badge variant="secondary" className="text-xs">
+          {t(`overtime.compensation.${req.compensation}`)}
+        </Badge>
+      ),
+    },
+    {
+      key: 'reason',
+      header: t('overtime.my.reason'),
+      render: (req) => (
+        <p className="max-w-xs truncate text-xs text-muted-foreground" title={req.reason}>
+          {req.reason}
+        </p>
+      ),
+    },
+    {
+      key: 'status',
+      header: t('ui.table.status', { defaultValue: 'Status' }),
+      render: (req) => (
+        <StatusChip status={req.status} label={t(`overtime.status.${req.status}`)} />
+      ),
+    },
+    {
+      key: 'actions',
+      header: t('common.actions'),
+      align: 'right',
+      render: (req) => {
+        const canCancel = canCancelOvertimeRequest(req, ktmToday);
+        const actions: ActionButtonItem[] = [
+          {
+            key: 'view',
+            label: t('ui.actions.viewDetails', { defaultValue: 'View details' }),
+            variant: 'view',
+            icon: <Eye className="h-4 w-4" />,
+            onClick: () => setViewingRequest(req),
+          },
+          ...(canCancel
+            ? [
+                {
+                  key: 'cancel',
+                  label: t('overtime.my.cancelButton'),
+                  variant: 'reject' as const,
+                  icon: <XCircle className="h-4 w-4" />,
+                  onClick: () => setCancellingRequest(req),
+                  disabled: cancelMutation.isPending,
+                },
+              ]
+            : []),
+        ];
+        return <ActionButtons actions={actions} />;
+      },
+    },
+  ];
+
   return (
-    <div className="max-w-5xl mx-auto space-y-6">
+    <div className="max-w-6xl mx-auto space-y-6">
       <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+        <h1 className="text-2xl font-extrabold tracking-tight flex items-center gap-2">
           <Clock className="h-6 w-6 text-primary shrink-0" />
           <span>{t('overtime.my.title')}</span>
         </h1>
@@ -186,8 +264,8 @@ export function MyOvertimePage() {
       </div>
 
       {successBanner && (
-        <Alert className="border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300">
-          <CheckCircle2 className="h-4 w-4" />
+        <Alert className="border-imac-approve/40 bg-imac-approve/10 text-foreground">
+          <CheckCircle2 className="h-4 w-4 text-imac-approve" />
           <AlertDescription>{successBanner}</AlertDescription>
         </Alert>
       )}
@@ -204,7 +282,7 @@ export function MyOvertimePage() {
           <CardHeader>
             <div className="flex items-center gap-2 text-destructive">
               <AlertCircle className="h-5 w-5" />
-              <CardTitle className="text-base font-semibold">{t('common.error')}</CardTitle>
+              <CardTitle className="text-base font-extrabold">{t('common.error')}</CardTitle>
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -230,25 +308,19 @@ export function MyOvertimePage() {
 
       {/* Request Form or No Profile Notice */}
       {!myOvertimeQuery.isLoading && !hasProfile ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Info className="h-5 w-5 text-muted-foreground" />
-              {t('overtime.my.noProfileTitle')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">{t('overtime.my.noProfileDesc')}</p>
-          </CardContent>
-        </Card>
+        <EmptyState
+          icon={<Info className="h-5 w-5" />}
+          title={t('overtime.my.noProfileTitle')}
+          description={t('overtime.my.noProfileDesc')}
+        />
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-semibold">{t('overtime.my.formTitle')}</CardTitle>
+            <CardTitle className="text-base font-extrabold">{t('overtime.my.formTitle')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <Alert className="border-blue-500/40 bg-blue-500/10 text-blue-800 dark:text-blue-300">
-              <Info className="h-4 w-4" />
+            <Alert className="border-imac-view/40 bg-imac-view/10 text-foreground">
+              <Info className="h-4 w-4 text-imac-view" />
               <AlertDescription className="space-y-1">
                 <div>{t('overtime.my.compensationNotice')}</div>
                 {policy && (
@@ -265,8 +337,8 @@ export function MyOvertimePage() {
             </Alert>
 
             {!myOvertimeQuery.isLoading && hasProfile && !hasEligibleApprover && (
-              <Alert className="border-amber-500/40 bg-amber-500/10 text-amber-800 dark:text-amber-300">
-                <AlertTriangle className="h-4 w-4" />
+              <Alert className="border-imac-pending/40 bg-imac-pending/10 text-foreground">
+                <AlertTriangle className="h-4 w-4 text-imac-pending" />
                 <AlertDescription>{t('overtime.my.noApproverWarning')}</AlertDescription>
               </Alert>
             )}
@@ -328,7 +400,7 @@ export function MyOvertimePage() {
                   rows={3}
                   required
                   placeholder={t('overtime.my.reasonPlaceholder')}
-                  className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="w-full rounded-xl border border-input bg-card px-3 py-2 text-sm placeholder:text-muted-foreground"
                 />
                 <div className="text-xs text-muted-foreground text-right">
                   {t('overtime.my.reasonHint', { count: reason.length })}
@@ -339,7 +411,7 @@ export function MyOvertimePage() {
                 <Button
                   type="submit"
                   disabled={createMutation.isPending || reason.trim().length === 0}
-                  className="gap-1.5 w-full sm:w-auto"
+                  className="gap-1.5 w-full sm:w-auto rounded-full"
                 >
                   <Send className="h-4 w-4" />
                   {createMutation.isPending ? t('overtime.my.submitting') : t('overtime.my.submit')}
@@ -351,115 +423,113 @@ export function MyOvertimePage() {
       )}
 
       {/* My Requests List */}
-      <Card>
-        <CardHeader className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 space-y-0">
-          <CardTitle className="text-base font-semibold">{t('overtime.my.requestsTitle')}</CardTitle>
-          <Select
-            aria-label={t('overtime.approvals.filterLabel')}
+      <div className="space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="text-base font-extrabold text-foreground">
+            {t('overtime.my.requestsTitle')}
+          </h2>
+          <PillTabs
+            items={tabItems}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as OvertimeRequestStatus | 'all')}
-            className="w-full sm:w-44"
-          >
-            <option value="all">{t('overtime.my.filterAll')}</option>
-            <option value="pending">{t('overtime.status.pending')}</option>
-            <option value="approved">{t('overtime.status.approved')}</option>
-            <option value="rejected">{t('overtime.status.rejected')}</option>
-            <option value="cancelled">{t('overtime.status.cancelled')}</option>
-          </Select>
-        </CardHeader>
-        <CardContent>
-          {myOvertimeQuery.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
+            onChange={setStatusFilter}
+            ariaLabel={t('overtime.approvals.filterLabel')}
+          />
+        </div>
+
+        {myOvertimeQuery.isLoading ? (
+          <Card>
+            <CardContent className="flex items-center justify-center py-8 text-muted-foreground">
               <RefreshCw className="h-4 w-4 animate-spin mr-2" />
               <span className="text-sm">{t('common.loading')}</span>
-            </div>
-          ) : items.length === 0 ? (
-            <p className="text-sm text-muted-foreground py-6 text-center">
-              {t('overtime.my.requestsEmpty')}
-            </p>
-          ) : (
+            </CardContent>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            <DataTable
+              testId="my-overtime-table"
+              columns={columns}
+              data={items}
+              getRowKey={(r) => r.id}
+              emptyState={
+                <EmptyState
+                  icon={<Clock className="h-5 w-5" />}
+                  title={t('overtime.my.requestsTitle')}
+                  description={t('overtime.my.requestsEmpty')}
+                />
+              }
+            />
+
+            {items.length < total && (
+              <div className="flex justify-center pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="rounded-full"
+                  onClick={() => setLimit((prev) => Math.min(100, prev + 50))}
+                >
+                  {t('overtime.my.loadMore')}
+                </Button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* View Request Details Dialog */}
+      <Dialog
+        open={Boolean(viewingRequest)}
+        onOpenChange={(open) => {
+          if (!open) setViewingRequest(null);
+        }}
+      >
+        <DialogContent onClose={() => setViewingRequest(null)}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 flex-wrap">
+              <span>{viewingRequest?.workDate}</span>
+              {viewingRequest && (
+                <StatusChip
+                  status={viewingRequest.status}
+                  label={t(`overtime.status.${viewingRequest.status}`)}
+                />
+              )}
+            </DialogTitle>
+            <DialogDescription>
+              {viewingRequest &&
+                `${formatOvertimeHours(viewingRequest.hours)}h · ${t(`overtime.compensation.${viewingRequest.compensation}`)}`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {viewingRequest && (
             <div className="space-y-3">
-              {items.map((req) => {
-                const canCancel = canCancelOvertimeRequest(req, ktmToday);
-                return (
-                  <div key={req.id} className="rounded-lg border p-4 space-y-2 bg-card">
-                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-sm font-semibold">{req.workDate}</span>
-                        <Badge variant="outline" className="font-mono text-xs">
-                          {formatOvertimeHours(req.hours)}h
-                        </Badge>
-                        <Badge variant="secondary" className="text-xs">
-                          {t(`overtime.compensation.${req.compensation}`)}
-                        </Badge>
-                        <Badge variant={statusBadgeVariant(req.status)}>
-                          {t(`overtime.status.${req.status}`)}
-                        </Badge>
-                      </div>
-
-                      <div className="text-xs text-muted-foreground">
-                        {t('overtime.my.loggedComparison', {
-                          workLog: formatOvertimeHours(req.workLogHours ?? 0),
-                          timeLog: formatOvertimeHours(req.timeLogHours ?? 0),
-                        })}
-                      </div>
+              <div className="rounded-xl border border-imac-border bg-muted/30 p-3 text-sm whitespace-pre-wrap break-words">
+                {viewingRequest.reason}
+              </div>
+              <div className="text-xs text-muted-foreground">
+                {t('overtime.my.loggedComparison', {
+                  workLog: formatOvertimeHours(viewingRequest.workLogHours ?? 0),
+                  timeLog: formatOvertimeHours(viewingRequest.timeLogHours ?? 0),
+                })}
+              </div>
+              {(viewingRequest.decidedByUser || viewingRequest.decisionNote) && (
+                <div className="text-xs text-muted-foreground border-t pt-3 space-y-1">
+                  {viewingRequest.decidedByUser && (
+                    <div>
+                      {t('overtime.my.decidedBy', { name: viewingRequest.decidedByUser.displayName })}
                     </div>
-
-                    <p className="text-sm text-foreground whitespace-pre-wrap break-words">
-                      {req.reason}
-                    </p>
-
-                    {(req.decidedByUser || req.decisionNote) && (
-                      <div className="text-xs text-muted-foreground border-t pt-2 space-y-0.5">
-                        {req.decidedByUser && (
-                          <div>
-                            {t('overtime.my.decidedBy', { name: req.decidedByUser.displayName })}
-                          </div>
-                        )}
-                        {req.decisionNote && (
-                          <div className="break-words">
-                            <span className="font-medium">{t('overtime.my.decisionNoteLabel')}: </span>
-                            {req.decisionNote}
-                          </div>
-                        )}
-                      </div>
-                    )}
-
-                    {canCancel && (
-                      <div className="flex justify-end pt-1">
-                        <Button
-                          type="button"
-                          variant="outline"
-                          size="sm"
-                          onClick={() => setCancellingRequest(req)}
-                          disabled={cancelMutation.isPending}
-                          className="gap-1.5 text-destructive hover:text-destructive"
-                        >
-                          <XCircle className="h-4 w-4" />
-                          {t('overtime.my.cancelButton')}
-                        </Button>
-                      </div>
-                    )}
-                  </div>
-                );
-              })}
-
-              {items.length < total && (
-                <div className="flex justify-center pt-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setLimit((prev) => Math.min(100, prev + 50))}
-                  >
-                    {t('overtime.my.loadMore')}
-                  </Button>
+                  )}
+                  {viewingRequest.decisionNote && (
+                    <div className="break-words">
+                      <span className="font-bold">{t('overtime.my.decisionNoteLabel')}: </span>
+                      {viewingRequest.decisionNote}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
           )}
-        </CardContent>
-      </Card>
+        </DialogContent>
+      </Dialog>
 
       <ConfirmationModal
         open={Boolean(cancellingRequest)}

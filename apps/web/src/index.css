@@ -4,46 +4,145 @@
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 222.2 84% 4.9%;
+    /* IMAC Theme Tokens (Light) */
+    --imac-frame: #4a3fa0;
+    --imac-sidebar: #6f63c4;
+    --imac-primary: #6f63c4;
+    --imac-bg: #f6f7f9;
+    --imac-card: #ffffff;
+    --imac-border: #e4e7ec;
+    --imac-text: #1f2433;
+    --imac-muted: #667085;
+    --imac-approve: #3fbf6a;
+    --imac-reject: #ec5b52;
+    --imac-view: #27c2c2;
+    --imac-pending: #f0a23b;
+    --imac-cancelled: #8a86b3;
+    --imac-shadow: 0 1px 3px rgba(16, 24, 40, 0.06);
+
+    /* Semantic UI tokens mapped to IMAC theme */
+    --background: 220 20% 97%;
+    --foreground: 225 24% 16%;
     --card: 0 0% 100%;
-    --card-foreground: 222.2 84% 4.9%;
+    --card-foreground: 225 24% 16%;
     --popover: 0 0% 100%;
-    --popover-foreground: 222.2 84% 4.9%;
-    --primary: 221.2 83.2% 53.3%;
-    --primary-foreground: 210 40% 98%;
-    --secondary: 210 40% 96.1%;
-    --secondary-foreground: 222.2 47.4% 11.2%;
-    --muted: 210 40% 96.1%;
-    --muted-foreground: 215.4 16.3% 46.9%;
-    --accent: 210 40% 96.1%;
-    --accent-foreground: 222.2 47.4% 11.2%;
-    --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 214.3 31.8% 91.4%;
-    --input: 214.3 31.8% 91.4%;
-    --ring: 221.2 83.2% 53.3%;
-    --radius: 0.5rem;
+    --popover-foreground: 225 24% 16%;
+    --primary: 247 45% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 247 38% 95%;
+    --secondary-foreground: 247 45% 42%;
+    --muted: 220 18% 94%;
+    --muted-foreground: 221 13% 46%;
+    --accent: 247 40% 94%;
+    --accent-foreground: 247 45% 42%;
+    --destructive: 4 80% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 218 17% 91%;
+    --input: 218 17% 91%;
+    --ring: 180 67% 46%;
+    --radius: 1.125rem; /* 18px */
   }
-  .dark {
-    --background: 222.2 84% 4.9%;
-    --foreground: 210 40% 98%;
-    --card: 222.2 84% 4.9%;
-    --card-foreground: 210 40% 98%;
-    --primary: 217.2 91.2% 59.8%;
-    --primary-foreground: 222.2 47.4% 11.2%;
-    --secondary: 217.2 32.6% 17.5%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 217.2 32.6% 17.5%;
-    --muted-foreground: 215 20.2% 65.1%;
-    --accent: 217.2 32.6% 17.5%;
-    --accent-foreground: 210 40% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 210 40% 98%;
-    --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 224.3 76.3% 48%;
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme='light']) {
+      --imac-frame: #17142e;
+      --imac-sidebar: #3b3380;
+      --imac-primary: #6f63c4;
+      --imac-bg: #211d45;
+      --imac-card: #2c2760;
+      --imac-border: #40397f;
+      --imac-text: #ece9fb;
+      --imac-muted: #a9a3dc;
+      --imac-shadow: 0 2px 6px rgba(10, 8, 26, 0.32);
+
+      --background: 246 41% 19%;
+      --foreground: 250 72% 95%;
+      --card: 245 42% 26%;
+      --card-foreground: 250 72% 95%;
+      --popover: 245 42% 26%;
+      --popover-foreground: 250 72% 95%;
+      --primary: 247 45% 58%;
+      --primary-foreground: 0 0% 100%;
+      --secondary: 246 38% 33%;
+      --secondary-foreground: 250 72% 95%;
+      --muted: 246 35% 30%;
+      --muted-foreground: 247 45% 75%;
+      --accent: 246 38% 34%;
+      --accent-foreground: 250 72% 95%;
+      --destructive: 4 80% 62%;
+      --destructive-foreground: 0 0% 100%;
+      --border: 246 38% 36%;
+      --input: 246 38% 36%;
+      --ring: 180 67% 46%;
+    }
   }
-  * { border-color: hsl(var(--border)); }
-  body { background-color: hsl(var(--background)); color: hsl(var(--foreground)); }
+
+  .dark,
+  :root[data-theme='dark'] {
+    --imac-frame: #17142e;
+    --imac-sidebar: #3b3380;
+    --imac-primary: #6f63c4;
+    --imac-bg: #211d45;
+    --imac-card: #2c2760;
+    --imac-border: #40397f;
+    --imac-text: #ece9fb;
+    --imac-muted: #a9a3dc;
+    --imac-shadow: 0 2px 6px rgba(10, 8, 26, 0.32);
+
+    --background: 246 41% 19%;
+    --foreground: 250 72% 95%;
+    --card: 245 42% 26%;
+    --card-foreground: 250 72% 95%;
+    --popover: 245 42% 26%;
+    --popover-foreground: 250 72% 95%;
+    --primary: 247 45% 58%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 246 38% 33%;
+    --secondary-foreground: 250 72% 95%;
+    --muted: 246 35% 30%;
+    --muted-foreground: 247 45% 75%;
+    --accent: 246 38% 34%;
+    --accent-foreground: 250 72% 95%;
+    --destructive: 4 80% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 246 38% 36%;
+    --input: 246 38% 36%;
+    --ring: 180 67% 46%;
+  }
+
+  * {
+    border-color: var(--imac-border);
+  }
+
+  html,
+  body {
+    overflow-x: hidden;
+  }
+
+  body {
+    background-color: var(--imac-bg);
+    color: var(--imac-text);
+    font-family: 'Nunito', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: 3px solid var(--imac-view);
+    outline-offset: 2px;
+  }
+}
+
+@layer components {
+  .imac-card {
+    background-color: var(--imac-card);
+    border: 1px solid var(--imac-border);
+    border-radius: 18px;
+    box-shadow: var(--imac-shadow);
+  }
 }

@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Link } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
   Users,
   Search,
@@ -16,7 +16,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { fetchAdminUsers, deactivateUser, reactivateUser, resetUserPassword } from '../../api/adminUsers.js';
-import type { AdminUser, SystemRole } from '../../types/index.js';
+import type { AdminUser } from '../../types/index.js';
 import { Button } from '../../components/ui/button.js';
 import { Input } from '../../components/ui/input.js';
 import { Select } from '../../components/ui/select.js';
@@ -26,11 +26,16 @@ import { CreateUserModal } from '../../components/admin/CreateUserModal.js';
 import { EmployeeProfileModal } from '../../components/admin/EmployeeProfileModal.js';
 import { ConfirmationModal } from '../../components/common/ConfirmationModal.js';
 import { TemporaryPasswordModal } from '../../components/common/TemporaryPasswordModal.js';
+import { DataTable, type DataTableColumn } from '../../components/common/DataTable.js';
+import { Avatar } from '../../components/common/Avatar.js';
+import { ActionButtons, type ActionButtonItem } from '../../components/common/ActionButtons.js';
+import { EmptyState } from '../../components/common/EmptyState.js';
 import { useAuth } from '../../hooks/useAuth.js';
 
 export function UsersListPage() {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
+  const navigate = useNavigate();
   const { user: currentUser } = useAuth();
   const isSystemAdmin = currentUser?.systemRole === 'system_admin';
 
@@ -124,14 +129,10 @@ export function UsersListPage() {
   // Filtered users
   const filteredUsers = useMemo(() => {
     return users.filter((u) => {
-      // 1. Role filter
       if (roleFilter !== 'all' && u.systemRole !== roleFilter) return false;
-
-      // 2. Status filter
       if (statusFilter === 'active' && !u.isActive) return false;
       if (statusFilter === 'inactive' && u.isActive) return false;
 
-      // 3. Search query
       if (search.trim()) {
         const query = search.toLowerCase();
         const matchesName = u.displayName.toLowerCase().includes(query);
@@ -146,12 +147,147 @@ export function UsersListPage() {
     });
   }, [users, roleFilter, statusFilter, search]);
 
+  const columns: DataTableColumn<AdminUser>[] = [
+    {
+      key: 'user',
+      header: t('admin.users.table.user'),
+      render: (u) => {
+        const isSelf = currentUser?.id === u.id;
+        return (
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Avatar name={u.displayName} size="sm" />
+            <div className="min-w-0">
+              <div className="font-bold text-foreground truncate">
+                {u.displayName}
+                {isSelf && (
+                  <span className="ml-1.5 text-xs text-primary font-semibold">
+                    ({t('common.you')})
+                  </span>
+                )}
+              </div>
+              <div className="text-xs text-muted-foreground truncate">@{u.username}</div>
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      key: 'role',
+      header: t('admin.users.table.role'),
+      render: (u) => (
+        <Badge variant="secondary" className="capitalize text-xs font-bold">
+          {t(`roles.${u.systemRole}`, { defaultValue: u.systemRole })}
+        </Badge>
+      ),
+    },
+    {
+      key: 'employeeCode',
+      header: t('admin.users.table.employeeCode'),
+      render: (u) => (
+        <span className="font-mono text-xs">
+          {u.employeeProfile?.employeeCode || '—'}
+        </span>
+      ),
+    },
+    {
+      key: 'department',
+      header: t('admin.users.table.department'),
+      render: (u) => (
+        <div className="flex flex-col">
+          <span className="text-xs font-bold">
+            {u.employeeProfile?.department || '—'}
+          </span>
+          <span className="text-xs text-muted-foreground">
+            {u.employeeProfile?.jobTitle || '—'}
+          </span>
+        </div>
+      ),
+    },
+    {
+      key: 'status',
+      header: t('admin.users.table.status'),
+      render: (u) =>
+        u.isActive ? (
+          <span className="inline-flex items-center rounded-full bg-imac-approve px-3 py-0.5 text-xs font-extrabold text-white">
+            {t('admin.users.status.active')}
+          </span>
+        ) : (
+          <span className="inline-flex items-center rounded-full bg-imac-cancelled px-3 py-0.5 text-xs font-extrabold text-white">
+            {t('admin.users.status.inactive')}
+          </span>
+        ),
+    },
+    {
+      key: 'actions',
+      header: t('admin.users.table.actions'),
+      align: 'right',
+      render: (u) => {
+        const isSelf = currentUser?.id === u.id;
+        const actions: ActionButtonItem[] = [
+          {
+            key: 'edit',
+            label: t('admin.users.actions.editProfile'),
+            variant: 'view',
+            icon: <Edit2 className="h-4 w-4" />,
+            onClick: () => setEditingUser(u),
+          },
+          ...(isSystemAdmin
+            ? [
+                {
+                  key: 'work-roles',
+                  label: t('admin.users.actions.assignWorkRoles'),
+                  variant: 'neutral' as const,
+                  icon: <Briefcase className="h-4 w-4" />,
+                  onClick: () => navigate(`/admin/users/${u.id}/work-roles`),
+                },
+                {
+                  key: 'reset-password',
+                  label: isSelf
+                    ? t('admin.users.tooltips.cannotResetSelf')
+                    : t('admin.users.actions.resetPassword'),
+                  variant: 'neutral' as const,
+                  icon: <KeyRound className="h-4 w-4" />,
+                  disabled: isSelf,
+                  onClick: () => setResettingUser(u),
+                },
+                u.isActive
+                  ? {
+                      key: 'deactivate',
+                      label: isSelf
+                        ? t('admin.users.tooltips.cannotDeactivateSelf')
+                        : t('admin.users.actions.deactivate'),
+                      variant: 'reject' as const,
+                      icon: <UserX className="h-4 w-4" />,
+                      disabled: isSelf,
+                      onClick: () => {
+                        setActionError(null);
+                        setDeactivatingUser(u);
+                      },
+                    }
+                  : {
+                      key: 'reactivate',
+                      label: t('admin.users.actions.reactivate'),
+                      variant: 'approve' as const,
+                      icon: <UserCheck className="h-4 w-4" />,
+                      onClick: () => {
+                        setActionError(null);
+                        setReactivatingUser(u);
+                      },
+                    },
+              ]
+            : []),
+        ];
+        return <ActionButtons actions={actions} />;
+      },
+    },
+  ];
+
   return (
     <div className="space-y-6">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">
+          <h1 className="text-2xl font-extrabold tracking-tight">
             {t('admin.users.pageTitle')}
           </h1>
           <p className="text-sm text-muted-foreground">
@@ -159,7 +295,7 @@ export function UsersListPage() {
           </p>
         </div>
         {isSystemAdmin && (
-          <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
+          <Button onClick={() => setIsCreateOpen(true)} className="gap-2 rounded-full">
             <Plus className="h-4 w-4" />
             <span>{t('admin.users.actions.createUser')}</span>
           </Button>
@@ -168,8 +304,8 @@ export function UsersListPage() {
 
       {/* Success Banner */}
       {successBanner && (
-        <Alert className="border-emerald-500/50 bg-emerald-50 text-emerald-900 dark:bg-emerald-950/40 dark:text-emerald-200">
-          <CheckCircle2 className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+        <Alert className="border-imac-approve/40 bg-imac-approve/10 text-foreground">
+          <CheckCircle2 className="h-4 w-4 text-imac-approve" />
           <AlertDescription>{successBanner}</AlertDescription>
         </Alert>
       )}
@@ -183,19 +319,17 @@ export function UsersListPage() {
       )}
 
       {/* Filters Bar */}
-      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 bg-card p-4 rounded-xl border">
-        {/* Search */}
+      <div className="flex flex-col md:flex-row items-stretch md:items-center gap-3 imac-card p-4">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder={t('admin.users.filters.searchPlaceholder')}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
+            className="pl-9 rounded-full"
           />
         </div>
 
-        {/* Role Filter */}
         <div className="w-full md:w-48">
           <Select
             value={roleFilter}
@@ -210,7 +344,6 @@ export function UsersListPage() {
           </Select>
         </div>
 
-        {/* Status Filter */}
         <div className="w-full md:w-40">
           <Select
             value={statusFilter}
@@ -222,13 +355,12 @@ export function UsersListPage() {
           </Select>
         </div>
 
-        {/* Refresh Button */}
         <Button
           variant="outline"
           size="icon"
           onClick={() => refetch()}
           title={t('common.refresh')}
-          className="shrink-0"
+          className="shrink-0 rounded-full"
         >
           <RefreshCw className="h-4 w-4" />
         </Button>
@@ -236,7 +368,7 @@ export function UsersListPage() {
 
       {/* Main Table / State View */}
       {isLoading ? (
-        <div className="flex flex-col items-center justify-center p-12 bg-card rounded-xl border text-center space-y-3">
+        <div className="flex flex-col items-center justify-center p-12 imac-card text-center space-y-3">
           <RefreshCw className="h-8 w-8 animate-spin text-primary" />
           <p className="text-sm font-medium text-muted-foreground">
             {t('admin.users.states.loading')}
@@ -261,190 +393,32 @@ export function UsersListPage() {
             </Button>
           </AlertDescription>
         </Alert>
-      ) : filteredUsers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center p-12 bg-card rounded-xl border text-center space-y-4">
-          <div className="h-12 w-12 rounded-full bg-muted flex items-center justify-center text-muted-foreground">
-            <Users className="h-6 w-6" />
-          </div>
-          <div>
-            <h3 className="font-semibold text-lg">{t('admin.users.states.emptyTitle')}</h3>
-            <p className="text-sm text-muted-foreground max-w-sm mt-1">
-              {users.length === 0
-                ? t('admin.users.states.emptyDescription')
-                : t('admin.users.states.noMatches')}
-            </p>
-          </div>
-          {users.length === 0 && isSystemAdmin && (
-            <Button onClick={() => setIsCreateOpen(true)} className="gap-2">
-              <Plus className="h-4 w-4" />
-              <span>{t('admin.users.actions.createUser')}</span>
-            </Button>
-          )}
-        </div>
       ) : (
-        <div className="rounded-xl border bg-card overflow-hidden shadow-sm">
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-muted/50 border-b text-muted-foreground">
-                <tr>
-                  <th className="py-3.5 px-4 font-semibold">{t('admin.users.table.user')}</th>
-                  <th className="py-3.5 px-4 font-semibold">{t('admin.users.table.role')}</th>
-                  <th className="py-3.5 px-4 font-semibold">{t('admin.users.table.employeeCode')}</th>
-                  <th className="py-3.5 px-4 font-semibold">{t('admin.users.table.department')}</th>
-                  <th className="py-3.5 px-4 font-semibold">{t('admin.users.table.status')}</th>
-                  <th className="py-3.5 px-4 font-semibold text-right">{t('admin.users.table.actions')}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-border">
-                {filteredUsers.map((u) => {
-                  const isSelf = currentUser?.id === u.id;
-                  return (
-                    <tr key={u.id} className="hover:bg-muted/30 transition-colors">
-                      {/* Name & Username */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col">
-                          <span className="font-medium text-foreground">
-                            {u.displayName}
-                            {isSelf && (
-                              <span className="ml-2 text-xs text-primary font-normal">
-                                ({t('common.you')})
-                              </span>
-                            )}
-                          </span>
-                          <span className="text-xs text-muted-foreground">@{u.username}</span>
-                        </div>
-                      </td>
-
-                      {/* System Role */}
-                      <td className="py-3.5 px-4">
-                        <Badge variant="secondary" className="capitalize text-xs font-normal">
-                          {t(`roles.${u.systemRole}`, { defaultValue: u.systemRole })}
-                        </Badge>
-                      </td>
-
-                      {/* Employee Code */}
-                      <td className="py-3.5 px-4">
-                        <span className="font-mono text-xs">
-                          {u.employeeProfile?.employeeCode || '—'}
-                        </span>
-                      </td>
-
-                      {/* Department & Job Title */}
-                      <td className="py-3.5 px-4">
-                        <div className="flex flex-col">
-                          <span className="text-xs font-medium">
-                            {u.employeeProfile?.department || '—'}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {u.employeeProfile?.jobTitle || '—'}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* Active Status */}
-                      <td className="py-3.5 px-4">
-                        {u.isActive ? (
-                          <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600 font-medium">
-                            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-                            {t('admin.users.status.active')}
-                          </span>
-                        ) : (
-                          <span className="inline-flex items-center gap-1.5 text-xs text-rose-600 font-medium">
-                            <span className="h-2 w-2 rounded-full bg-rose-500" />
-                            {t('admin.users.status.inactive')}
-                          </span>
-                        )}
-                      </td>
-
-                      {/* Actions */}
-                      <td className="py-3.5 px-4 text-right">
-                        <div className="inline-flex items-center justify-end gap-1">
-                          {/* Edit Profile */}
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => setEditingUser(u)}
-                            title={t('admin.users.actions.editProfile')}
-                            className="h-8 px-2"
-                          >
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-
-                          {/* Work Roles Assignment (system_admin only) */}
-                          {isSystemAdmin && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              asChild
-                              title={t('admin.users.actions.assignWorkRoles')}
-                              className="h-8 px-2"
-                            >
-                              <Link to={`/admin/users/${u.id}/work-roles`}>
-                                <Briefcase className="h-4 w-4" />
-                              </Link>
-                            </Button>
-                          )}
-
-                          {/* Reset Password (system_admin only) */}
-                          {isSystemAdmin && (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => setResettingUser(u)}
-                              disabled={isSelf}
-                              title={
-                                isSelf
-                                  ? t('admin.users.tooltips.cannotResetSelf')
-                                  : t('admin.users.actions.resetPassword')
-                              }
-                              className="h-8 px-2"
-                            >
-                              <KeyRound className="h-4 w-4" />
-                            </Button>
-                          )}
-
-                          {/* Deactivate / Reactivate (system_admin only) */}
-                          {isSystemAdmin && (u.isActive ? (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setActionError(null);
-                                setDeactivatingUser(u);
-                              }}
-                              disabled={isSelf}
-                              title={
-                                isSelf
-                                  ? t('admin.users.tooltips.cannotDeactivateSelf')
-                                  : t('admin.users.actions.deactivate')
-                              }
-                              className="h-8 px-2 text-rose-600 hover:text-rose-700 hover:bg-rose-50 dark:hover:bg-rose-950/30"
-                            >
-                              <UserX className="h-4 w-4" />
-                            </Button>
-                          ) : (
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              onClick={() => {
-                                setActionError(null);
-                                setReactivatingUser(u);
-                              }}
-                              title={t('admin.users.actions.reactivate')}
-                              className="h-8 px-2 text-emerald-600 hover:text-emerald-700 hover:bg-emerald-50 dark:hover:bg-emerald-950/30"
-                            >
-                              <UserCheck className="h-4 w-4" />
-                            </Button>
-                          ))}
-                        </div>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </div>
+        <DataTable
+          testId="users-table"
+          columns={columns}
+          data={filteredUsers}
+          getRowKey={(u) => u.id}
+          emptyState={
+            <EmptyState
+              icon={<Users className="h-6 w-6" />}
+              title={t('admin.users.states.emptyTitle')}
+              description={
+                users.length === 0
+                  ? t('admin.users.states.emptyDescription')
+                  : t('admin.users.states.noMatches')
+              }
+              action={
+                users.length === 0 && isSystemAdmin ? (
+                  <Button onClick={() => setIsCreateOpen(true)} className="gap-2 rounded-full">
+                    <Plus className="h-4 w-4" />
+                    <span>{t('admin.users.actions.createUser')}</span>
+                  </Button>
+                ) : undefined
+              }
+            />
+          }
+        />
       )}
 
       {/* Modal: Create User */}
