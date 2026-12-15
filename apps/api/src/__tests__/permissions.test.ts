@@ -433,6 +433,19 @@ describe('Permissions - can() policy matrix', () => {
         expect(can(u, 'overtimeReport:read')).toBe(false);
       }
     });
+
+    it('grants leaveReport:readTeam and overtimeReport:readTeam to system_admin, hr_admin, and project_manager, and denies employee and viewer', () => {
+      for (const role of ['system_admin', 'hr_admin', 'project_manager'] as const) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'leaveReport:readTeam')).toBe(true);
+        expect(can(u, 'overtimeReport:readTeam')).toBe(true);
+      }
+      for (const role of ['employee', 'viewer'] as const) {
+        const u = createUserWithRole(role);
+        expect(can(u, 'leaveReport:readTeam')).toBe(false);
+        expect(can(u, 'overtimeReport:readTeam')).toBe(false);
+      }
+    });
   });
 
   describe('attachment permissions across all 5 system roles (Step 11)', () => {

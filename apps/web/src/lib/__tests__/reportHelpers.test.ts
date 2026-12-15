@@ -8,9 +8,12 @@ import fs from 'fs';
 import path from 'path';
 import {
   buildCsvString,
+  buildLeaveReportEmployeesCsv,
   buildLeaveReportTypesCsv,
   buildOvertimeReportEmployeesCsv,
+  buildOvertimeReportWeeksCsv,
   canAccessAdminReports,
+  canAccessReports,
   canAccessTeamCalendar,
   escapeCsvCell,
   isMonthWithinCalendarRange,
@@ -37,6 +40,65 @@ describe('reportHelpers (Step 16)', () => {
       expect(escapeCsvCell(null)).toBe('');
       expect(escapeCsvCell(undefined)).toBe('');
       expect(escapeCsvCell(12.5)).toBe('12.5');
+    });
+
+    it('leaves numbers (including negative numbers) unprefixed while escaping text formula prefixes', () => {
+      expect(escapeCsvCell(-2)).toBe('-2');
+      expect(escapeCsvCell(-1.5)).toBe('-1.5');
+      expect(escapeCsvCell(0)).toBe('0');
+      expect(escapeCsvCell(12.5)).toBe('12.5');
+      expect(escapeCsvCell('-2')).toBe("'-2");
+    });
+
+    it('pins exact headers for all 4 CSV exports and formats negative adjustments without a quote prefix', () => {
+      const typesCsv = buildLeaveReportTypesCsv([], 2026);
+      expect(typesCsv).toBe(
+        'Year,Leave Type Code,Leave Type Name,Paid,Active,Approved Days,Pending Requests,Approved Requests,Rejected Requests,Cancelled Requests'
+      );
+
+      const leaveEmpCsv = buildLeaveReportEmployeesCsv(
+        [
+          {
+            employeeProfileId: 'ep-1',
+            displayName: 'Alice Dev',
+            employeeCode: 'DEV-01',
+            department: '=Engineering',
+            totalAllocated: 18,
+            totalAdjusted: -2.5,
+            totalUsed: 1,
+            totalRemaining: 14.5,
+            balances: [
+              {
+                leaveTypeId: 'lt-1',
+                leaveTypeCode: 'ANNUAL',
+                leaveTypeName: 'Annual Leave',
+                allocated: 18,
+                adjusted: -2.5,
+                used: 1,
+                remaining: 14.5,
+              },
+            ],
+          },
+        ],
+        2026
+      );
+      const leaveEmpLines = leaveEmpCsv.split('\r\n');
+      expect(leaveEmpLines[0]).toBe(
+        'Year,Employee Name,Employee Code,Department,Leave Type Code,Leave Type Name,Allocated,Adjusted,Used,Remaining'
+      );
+      expect(leaveEmpLines[1]).toBe(
+        "2026,Alice Dev,DEV-01,'=Engineering,ANNUAL,Annual Leave,18,-2.5,1,14.5"
+      );
+
+      const otEmpCsv = buildOvertimeReportEmployeesCsv([], '2026-12-01', '2026-12-10');
+      expect(otEmpCsv).toBe(
+        'From,To,Employee Name,Employee Code,Department,Paid Hours,Compensatory Hours,Total Approved Hours,Approved Requests'
+      );
+
+      const otWeekCsv = buildOvertimeReportWeeksCsv([], '2026-12-01', '2026-12-10');
+      expect(otWeekCsv).toBe(
+        'From,To,Week Start,Week End,Paid Hours,Compensatory Hours,Total Approved Hours,Approved Requests'
+      );
     });
 
     it('builds safe CSV output for leave and overtime reports without reason fields', () => {
@@ -109,6 +171,12 @@ describe('reportHelpers (Step 16)', () => {
       expect(canAccessAdminReports('employee')).toBe(false);
       expect(canAccessAdminReports('viewer')).toBe(false);
 
+      expect(canAccessReports('system_admin')).toBe(true);
+      expect(canAccessReports('hr_admin')).toBe(true);
+      expect(canAccessReports('project_manager')).toBe(true);
+      expect(canAccessReports('employee')).toBe(false);
+      expect(canAccessReports('viewer')).toBe(false);
+
       const calSrc = fs.readFileSync(
         path.resolve(__dirname, '../../pages/leave/TeamCalendarPage.tsx'),
         'utf-8'
@@ -120,14 +188,14 @@ describe('reportHelpers (Step 16)', () => {
         path.resolve(__dirname, '../../pages/leave/LeaveReportPage.tsx'),
         'utf-8'
       );
-      expect(leaveRepSrc).toContain('canAccessAdminReports(user?.systemRole)');
+      expect(leaveRepSrc).toContain('canAccessReports(user?.systemRole)');
       expect(leaveRepSrc).toContain('enabled: Boolean(user && canView)');
 
       const otRepSrc = fs.readFileSync(
         path.resolve(__dirname, '../../pages/overtime/OvertimeReportPage.tsx'),
         'utf-8'
       );
-      expect(otRepSrc).toContain('canAccessAdminReports(user?.systemRole)');
+      expect(otRepSrc).toContain('canAccessReports(user?.systemRole)');
       expect(otRepSrc).toContain('enabled: Boolean(user && canView && rangeOk)');
     });
   });

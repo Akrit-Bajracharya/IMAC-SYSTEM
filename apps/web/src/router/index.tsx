@@ -115,6 +115,14 @@ function LeaveRedirect({ subpath = '' }: { subpath?: string }) {
           : '/employee';
     return <Navigate to={target} replace />;
   }
+  if (subpath === 'leave-report') {
+    const target = ['system_admin', 'hr_admin'].includes(user.systemRole)
+      ? '/admin/leave-report'
+      : user.systemRole === 'project_manager'
+        ? '/employee/leave-report'
+        : '/employee';
+    return <Navigate to={target} replace />;
+  }
   const base = ['system_admin', 'hr_admin'].includes(user.systemRole)
     ? '/admin'
     : '/employee';
@@ -126,6 +134,14 @@ function OvertimeRedirect({ subpath = '' }: { subpath?: string }) {
   const { user, isLoading } = useAuth();
   if (isLoading) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
+  if (subpath === 'overtime-report') {
+    const target = ['system_admin', 'hr_admin'].includes(user.systemRole)
+      ? '/admin/overtime-report'
+      : user.systemRole === 'project_manager'
+        ? '/employee/overtime-report'
+        : '/employee';
+    return <Navigate to={target} replace />;
+  }
   const base = ['system_admin', 'hr_admin'].includes(user.systemRole)
     ? '/admin'
     : '/employee';
@@ -200,12 +216,20 @@ export const routes: RouteObject[] = [
         element: <LeaveRedirect subpath="leave-calendar" />,
       },
       {
+        path: 'leave-report',
+        element: <LeaveRedirect subpath="leave-report" />,
+      },
+      {
         path: 'overtime',
         element: <OvertimeRedirect />,
       },
       {
         path: 'overtime-approvals',
         element: <OvertimeRedirect subpath="overtime-approvals" />,
+      },
+      {
+        path: 'overtime-report',
+        element: <OvertimeRedirect subpath="overtime-report" />,
       },
       {
         path: 'admin',
@@ -394,6 +418,19 @@ export const routes: RouteObject[] = [
                   {
                     path: 'overtime-approvals',
                     element: <OvertimeApprovalsPage />,
+                  },
+                ],
+              },
+              {
+                element: <ProtectedRoute allowedRoles={['project_manager']} />,
+                children: [
+                  {
+                    path: 'leave-report',
+                    element: <LeaveReportPage />,
+                  },
+                  {
+                    path: 'overtime-report',
+                    element: <OvertimeReportPage />,
                   },
                 ],
               },

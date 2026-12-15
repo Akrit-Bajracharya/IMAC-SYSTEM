@@ -521,11 +521,17 @@ describe('Step 10d: Route Inventory Test Suite', () => {
     }
   });
 
-  describe('Calendar & Admin Report Route Inventory (Step 16)', () => {
+  describe('Calendar & Admin Report Route Inventory (Step 16 & Step 26)', () => {
     const reportRoutes = [
       '/api/leave/calendar?month=2026-12',
       '/api/admin/leave/report?year=2026',
+      '/api/admin/leave/report/export?year=2026&section=employees',
       '/api/admin/overtime/report?from=2026-12-01&to=2026-12-04',
+      '/api/admin/overtime/report/export?from=2026-12-01&to=2026-12-04&section=employees',
+      '/api/leave/report?year=2026',
+      '/api/leave/report/export?year=2026&section=employees',
+      '/api/overtime/report?from=2026-12-01&to=2026-12-04',
+      '/api/overtime/report/export?from=2026-12-01&to=2026-12-04&section=employees',
     ];
 
     for (const path of reportRoutes) {

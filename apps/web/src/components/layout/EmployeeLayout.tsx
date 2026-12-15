@@ -10,6 +10,7 @@ import {
   Clock,
   CheckSquare,
   CalendarDays,
+  BarChart3,
   Bell,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -20,6 +21,7 @@ export function EmployeeLayout() {
   const { user } = useAuth();
   const location = useLocation();
   const isViewer = user?.systemRole === 'viewer';
+  const isProjectManager = user?.systemRole === 'project_manager';
 
   const navItems = [
     {
@@ -95,6 +97,20 @@ export function EmployeeLayout() {
       end: false,
       visible: !isViewer,
     },
+    {
+      to: '/employee/leave-report',
+      label: t('nav.leaveReport'),
+      icon: BarChart3,
+      end: false,
+      visible: isProjectManager,
+    },
+    {
+      to: '/employee/overtime-report',
+      label: t('nav.overtimeReport'),
+      icon: BarChart3,
+      end: false,
+      visible: isProjectManager,
+    },
   ];
 
   const visibleNavItems = navItems.filter((item: any) => item.visible !== false);
@@ -109,6 +125,7 @@ export function EmployeeLayout() {
 
 export const getEmployeeNavItems = (systemRole = 'employee') => {
   const isViewer = systemRole === 'viewer';
+  const isProjectManager = systemRole === 'project_manager';
   return [
     { to: '/employee', end: true, visible: true },
     { to: '/employee/projects', end: false, visible: true },
@@ -121,5 +138,7 @@ export const getEmployeeNavItems = (systemRole = 'employee') => {
     { to: '/employee/leave-calendar', end: false, visible: !isViewer },
     { to: '/employee/overtime', end: true, visible: !isViewer },
     { to: '/employee/overtime-approvals', end: false, visible: !isViewer },
+    { to: '/employee/leave-report', end: false, visible: isProjectManager },
+    { to: '/employee/overtime-report', end: false, visible: isProjectManager },
   ];
 };

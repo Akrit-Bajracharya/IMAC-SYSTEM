@@ -581,4 +581,498 @@ describe('Step 16: Team Calendar & Admin Reports', () => {
       expect(otSelect.decisionNote).toBeUndefined();
     });
   });
+
+  // ── 4. Step 26: Project Manager Scoped Reports & Server CSV Exports ──────────
+
+  describe('Step 26: Project Manager Reports & Server CSV Exports', () => {
+    const fourthUserId = '77777777-7777-4777-8777-777777777777';
+    const noReportsPmId = '88888888-8888-4888-8888-888888888888';
+
+    beforeEach(() => {
+      users[noReportsPmId] = {
+        id: noReportsPmId,
+        username: 'demo_pm_empty',
+        displayName: 'Empty PM',
+        systemRole: 'project_manager',
+        isActive: true,
+        mustChangePassword: false,
+      };
+    });
+
+    it('keeps /api/admin/* report and export endpoints restricted to system_admin & hr_admin (403 for PM, employee, viewer)', async () => {
+      const adminPaths = [
+        '/api/admin/leave/report?year=2026',
+        '/api/admin/leave/report/export?year=2026&section=employees',
+        '/api/admin/overtime/report?from=2026-12-01&to=2026-12-04',
+        '/api/admin/overtime/report/export?from=2026-12-01&to=2026-12-04&section=employees',
+      ];
+
+      for (const uid of [pmId, empId, viewerId]) {
+        const cookie = setupAuth(uid);
+        for (const p of adminPaths) {
+          const res = await request(app).get(p).set('Cookie', cookie);
+          expect(res.status, `Expected 403 for user ${uid} on ${p}`).toBe(403);
+        }
+      }
+
+      for (const uid of [adminId, hrId]) {
+        const cookie = setupAuth(uid);
+        for (const p of adminPaths) {
+          const res = await request(app).get(p).set('Cookie', cookie);
+          expect(res.status, `Expected 200 for user ${uid} on ${p}`).toBe(200);
+        }
+      }
+    });
+
+    it('denies employee and viewer with 403 on /api/leave/report* and /api/overtime/report*', async () => {
+      const pmReportPaths = [
+        '/api/leave/report?year=2026',
+        '/api/leave/report/export?year=2026&section=types',
+        '/api/leave/report/export?year=2026&section=employees',
+        '/api/overtime/report?from=2026-12-01&to=2026-12-04',
+        '/api/overtime/report/export?from=2026-12-01&to=2026-12-04&section=employees',
+        '/api/overtime/report/export?from=2026-12-01&to=2026-12-04&section=weeks',
+      ];
+
+      for (const uid of [empId, viewerId]) {
+        const cookie = setupAuth(uid);
+        for (const p of pmReportPaths) {
+          const res = await request(app).get(p).set('Cookie', cookie);
+          expect(res.status, `Expected 403 for ${uid} on ${p}`).toBe(403);
+        }
+      }
+    });
+
+    it('still denies project_manager and hr_admin with 403 on leave approval', async () => {
+      for (const uid of [pmId, hrId]) {
+        const cookie = setupAuth(uid);
+        const res = await request(app)
+          .post('/api/leave/requests/11111111-1111-4111-8111-111111111111/approve')
+          .set('Cookie', cookie)
+          .send({});
+        expect(res.status).toBe(403);
+      }
+    });
+
+    it('scopes PM leave report strictly to direct reports (managerUserId = pmId), excludes non-reports and reason/attachments', async () => {
+      const pmCookie = setupAuth(pmId);
+      (db.leaveType.findMany as any).mockResolvedValue([
+        { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave', paid: true, active: true },
+      ]);
+      (db.leaveRequest.findMany as any).mockResolvedValue([
+        {
+          leaveTypeId: 'lt-ann',
+          status: 'approved',
+          days: '2.00',
+          employeeProfileId: empProfileId,
+          employeeProfile: {
+            id: empProfileId,
+            managerUserId: pmId,
+            department: 'Engineering',
+            user: { isActive: true },
+          },
+        },
+        {
+          leaveTypeId: 'lt-ann',
+          status: 'approved',
+          days: '5.00',
+          employeeProfileId: thirdProfileId,
+          employeeProfile: {
+            id: thirdProfileId,
+            managerUserId: adminId,
+            department: 'Operations',
+            user: { isActive: true },
+          },
+        },
+      ]);
+      (db.leaveBalance.findMany as any).mockResolvedValue([
+        {
+          employeeProfileId: empProfileId,
+          leaveTypeId: 'lt-ann',
+          allocated: '18.00',
+          adjusted: '-2.00',
+          used: '2.00',
+          leaveType: { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave' },
+          employeeProfile: {
+            id: empProfileId,
+            employeeCode: 'DEV-01',
+            department: 'Engineering',
+            managerUserId: pmId,
+            user: { displayName: 'Alice Dev', isActive: true },
+          },
+        },
+        {
+          employeeProfileId: thirdProfileId,
+          leaveTypeId: 'lt-ann',
+          allocated: '18.00',
+          adjusted: '0.00',
+          used: '5.00',
+          leaveType: { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave' },
+          employeeProfile: {
+            id: thirdProfileId,
+            employeeCode: 'OPS-01',
+            department: 'Operations',
+            managerUserId: adminId,
+            user: { displayName: 'Carol Ops', isActive: true },
+          },
+        },
+      ]);
+
+      const res = await request(app)
+        .get('/api/leave/report?year=2026')
+        .set('Cookie', pmCookie);
+
+      expect(res.status).toBe(200);
+      // Query-level enforcement: managerUserId must be pinned to pmId
+      const reqWhere = (db.leaveRequest.findMany as any).mock.calls[0][0].where;
+      expect(reqWhere.employeeProfile.managerUserId).toBe(pmId);
+      const balWhere = (db.leaveBalance.findMany as any).mock.calls[0][0].where;
+      expect(balWhere.employeeProfile.managerUserId).toBe(pmId);
+
+      // Summary and employee rows include ONLY Alice Dev (direct report), never Carol Ops
+      expect(res.body.byLeaveType[0].approvedDays).toBe(2);
+      expect(res.body.byLeaveType[0].countsByStatus.approved).toBe(1);
+      expect(res.body.byEmployee).toHaveLength(1);
+      expect(res.body.byEmployee[0].displayName).toBe('Alice Dev');
+      expect(res.body.byEmployee[0].totalAdjusted).toBe(-2);
+      expect(res.body.byEmployee[0].totalRemaining).toBe(14);
+
+      // Privacy: never select reason, decisionNote, or attachments
+      const reqSelect = (db.leaveRequest.findMany as any).mock.calls[0][0].select;
+      expect(reqSelect.reason).toBeUndefined();
+      expect(reqSelect.decisionNote).toBeUndefined();
+      expect(reqSelect.attachments).toBeUndefined();
+      expect(JSON.stringify(res.body)).not.toContain('Carol Ops');
+    });
+
+    it('returns empty results for PM with zero direct reports and when filtering for a non-report (without widening scope)', async () => {
+      const emptyPmCookie = setupAuth(noReportsPmId);
+      (db.leaveType.findMany as any).mockResolvedValue([
+        { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave', paid: true, active: true },
+      ]);
+      (db.leaveRequest.findMany as any).mockResolvedValue([]);
+      (db.leaveBalance.findMany as any).mockResolvedValue([]);
+
+      const emptyLeave = await request(app)
+        .get('/api/leave/report?year=2026')
+        .set('Cookie', emptyPmCookie);
+      expect(emptyLeave.status).toBe(200);
+      expect(emptyLeave.body.byEmployee).toEqual([]);
+      expect(emptyLeave.body.byLeaveType[0].approvedDays).toBe(0);
+      expect(emptyLeave.body.byLeaveType[0].countsByStatus).toEqual({
+        pending: 0,
+        approved: 0,
+        rejected: 0,
+        cancelled: 0,
+      });
+
+      const emptyOt = await request(app)
+        .get('/api/overtime/report?from=2026-12-01&to=2026-12-10')
+        .set('Cookie', emptyPmCookie);
+      expect(emptyOt.status).toBe(200);
+      expect(emptyOt.body.totals).toEqual({
+        paidHours: 0,
+        compensatoryHours: 0,
+        totalHours: 0,
+        requestCount: 0,
+      });
+      expect(emptyOt.body.byEmployee).toEqual([]);
+      expect(emptyOt.body.byWeek).toEqual([]);
+
+      // Filtering for a non-report (thirdProfileId / Operations) by pmId still intersects managerUserId=pmId and returns nothing
+      const pmCookie = setupAuth(pmId);
+      (db.leaveRequest.findMany as any).mockResolvedValue([
+        {
+          leaveTypeId: 'lt-ann',
+          status: 'approved',
+          days: '5.00',
+          employeeProfileId: thirdProfileId,
+          employeeProfile: {
+            id: thirdProfileId,
+            managerUserId: adminId,
+            department: 'Operations',
+            user: { isActive: true },
+          },
+        },
+      ]);
+      (db.leaveBalance.findMany as any).mockResolvedValue([
+        {
+          employeeProfileId: thirdProfileId,
+          leaveTypeId: 'lt-ann',
+          allocated: '18.00',
+          adjusted: '0.00',
+          used: '5.00',
+          leaveType: { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave' },
+          employeeProfile: {
+            id: thirdProfileId,
+            employeeCode: 'OPS-01',
+            department: 'Operations',
+            managerUserId: adminId,
+            user: { displayName: 'Carol Ops', isActive: true },
+          },
+        },
+      ]);
+
+      const filteredLeaveByEmp = await request(app)
+        .get(`/api/leave/report?year=2026&employeeProfileId=${thirdProfileId}`)
+        .set('Cookie', pmCookie);
+      expect(filteredLeaveByEmp.status).toBe(200);
+      expect(filteredLeaveByEmp.body.byEmployee).toEqual([]);
+      expect(filteredLeaveByEmp.body.byLeaveType[0].approvedDays).toBe(0);
+
+      const filteredLeaveByDept = await request(app)
+        .get('/api/leave/report?year=2026&department=Operations')
+        .set('Cookie', pmCookie);
+      expect(filteredLeaveByDept.status).toBe(200);
+      expect(filteredLeaveByDept.body.byEmployee).toEqual([]);
+
+      // Attempting to pass managerUserId query param is rejected with 400
+      const spoofRes = await request(app)
+        .get(`/api/leave/report?year=2026&managerUserId=${adminId}`)
+        .set('Cookie', pmCookie);
+      expect(spoofRes.status).toBe(400);
+
+      // Filtering overtime for a non-report returns empty
+      (db.overtimeRequest.findMany as any).mockResolvedValue([
+        {
+          employeeProfileId: thirdProfileId,
+          workDate: new Date('2026-12-04T00:00:00.000Z'),
+          hours: '4.00',
+          compensation: 'paid',
+          employeeProfile: {
+            id: thirdProfileId,
+            employeeCode: 'OPS-01',
+            department: 'Operations',
+            managerUserId: adminId,
+            user: { displayName: 'Carol Ops', isActive: true },
+          },
+        },
+      ]);
+      const filteredOt = await request(app)
+        .get(`/api/overtime/report?from=2026-12-01&to=2026-12-10&employeeProfileId=${thirdProfileId}`)
+        .set('Cookie', pmCookie);
+      expect(filteredOt.status).toBe(200);
+      expect(filteredOt.body.totals.requestCount).toBe(0);
+      expect(filteredOt.body.byEmployee).toEqual([]);
+      expect(filteredOt.body.byWeek).toEqual([]);
+    });
+
+    it('scopes PM overtime report strictly to direct reports and excludes reason/attachments', async () => {
+      const pmCookie = setupAuth(pmId);
+      (db.overtimeRequest.findMany as any).mockResolvedValue([
+        {
+          employeeProfileId: empProfileId,
+          workDate: new Date('2026-12-04T00:00:00.000Z'),
+          hours: '2.50',
+          compensation: 'paid',
+          employeeProfile: {
+            id: empProfileId,
+            employeeCode: 'DEV-01',
+            department: 'Engineering',
+            managerUserId: pmId,
+            user: { displayName: 'Alice Dev', isActive: true },
+          },
+        },
+        {
+          employeeProfileId: thirdProfileId,
+          workDate: new Date('2026-12-04T00:00:00.000Z'),
+          hours: '6.00',
+          compensation: 'compensatory',
+          employeeProfile: {
+            id: thirdProfileId,
+            employeeCode: 'OPS-01',
+            department: 'Operations',
+            managerUserId: adminId,
+            user: { displayName: 'Carol Ops', isActive: true },
+          },
+        },
+      ]);
+
+      const res = await request(app)
+        .get('/api/overtime/report?from=2026-12-01&to=2026-12-10')
+        .set('Cookie', pmCookie);
+
+      expect(res.status).toBe(200);
+      const otWhere = (db.overtimeRequest.findMany as any).mock.calls[0][0].where;
+      expect(otWhere.employeeProfile.managerUserId).toBe(pmId);
+
+      expect(res.body.totals).toEqual({
+        paidHours: 2.5,
+        compensatoryHours: 0,
+        totalHours: 2.5,
+        requestCount: 1,
+      });
+      expect(res.body.byEmployee).toHaveLength(1);
+      expect(res.body.byEmployee[0].displayName).toBe('Alice Dev');
+      expect(res.body.byWeek).toHaveLength(1);
+      expect(JSON.stringify(res.body)).not.toContain('Carol Ops');
+
+      const otSelect = (db.overtimeRequest.findMany as any).mock.calls[0][0].select;
+      expect(otSelect.reason).toBeUndefined();
+      expect(otSelect.decisionNote).toBeUndefined();
+      expect(otSelect.attachments).toBeUndefined();
+    });
+
+    it('exports server CSVs with pinned headers, PM scoping, text-only formula escaping, and unprefixed negative numbers', async () => {
+      const pmCookie = setupAuth(pmId);
+      (db.leaveType.findMany as any).mockResolvedValue([
+        { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave', paid: true, active: true },
+      ]);
+      (db.leaveRequest.findMany as any).mockResolvedValue([
+        {
+          leaveTypeId: 'lt-ann',
+          status: 'approved',
+          days: '2.00',
+          employeeProfileId: empProfileId,
+          employeeProfile: {
+            id: empProfileId,
+            managerUserId: pmId,
+            department: '=Eng',
+            user: { isActive: true },
+          },
+        },
+        {
+          leaveTypeId: 'lt-ann',
+          status: 'approved',
+          days: '4.00',
+          employeeProfileId: thirdProfileId,
+          employeeProfile: {
+            id: thirdProfileId,
+            managerUserId: adminId,
+            department: 'Operations',
+            user: { isActive: true },
+          },
+        },
+      ]);
+      (db.leaveBalance.findMany as any).mockResolvedValue([
+        {
+          employeeProfileId: empProfileId,
+          leaveTypeId: 'lt-ann',
+          allocated: '18.00',
+          adjusted: '-2.50',
+          used: '2.00',
+          leaveType: { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave' },
+          employeeProfile: {
+            id: empProfileId,
+            employeeCode: 'DEV-01',
+            department: '=Eng',
+            managerUserId: pmId,
+            user: { displayName: 'Alice Dev', isActive: true },
+          },
+        },
+        {
+          employeeProfileId: thirdProfileId,
+          leaveTypeId: 'lt-ann',
+          allocated: '18.00',
+          adjusted: '0.00',
+          used: '4.00',
+          leaveType: { id: 'lt-ann', code: 'ANNUAL', name: 'Annual Leave' },
+          employeeProfile: {
+            id: thirdProfileId,
+            employeeCode: 'OPS-01',
+            department: 'Operations',
+            managerUserId: adminId,
+            user: { displayName: 'Carol Ops', isActive: true },
+          },
+        },
+      ]);
+
+      const leaveEmpCsvRes = await request(app)
+        .get('/api/leave/report/export?year=2026&section=employees')
+        .set('Cookie', pmCookie);
+      expect(leaveEmpCsvRes.status).toBe(200);
+      expect(leaveEmpCsvRes.headers['content-type']).toContain('text/csv');
+      expect(leaveEmpCsvRes.headers['content-type']).toContain('charset=utf-8');
+      const leaveEmpLines = leaveEmpCsvRes.text.split('\r\n');
+      expect(leaveEmpLines[0]).toBe(
+        'Year,Employee Name,Employee Code,Department,Leave Type Code,Leave Type Name,Allocated,Adjusted,Used,Remaining'
+      );
+      expect(leaveEmpLines).toHaveLength(2);
+      // Text '=Eng' is formula-escaped, while negative number -2.5 is NOT prefixed with '
+      expect(leaveEmpLines[1]).toBe(
+        "2026,Alice Dev,DEV-01,'=Eng,ANNUAL,Annual Leave,18,-2.5,2,13.5"
+      );
+      expect(leaveEmpCsvRes.text).not.toContain('Carol Ops');
+
+      const leaveTypesCsvRes = await request(app)
+        .get('/api/leave/report/export?year=2026&section=types')
+        .set('Cookie', pmCookie);
+      expect(leaveTypesCsvRes.status).toBe(200);
+      const leaveTypeLines = leaveTypesCsvRes.text.split('\r\n');
+      expect(leaveTypeLines[0]).toBe(
+        'Year,Leave Type Code,Leave Type Name,Paid,Active,Approved Days,Pending Requests,Approved Requests,Rejected Requests,Cancelled Requests'
+      );
+      expect(leaveTypeLines[1]).toBe('2026,ANNUAL,Annual Leave,Yes,Yes,2,0,1,0,0');
+
+      // Filtering leave CSV export for non-report returns header only
+      const filteredLeaveCsv = await request(app)
+        .get(`/api/leave/report/export?year=2026&section=employees&employeeProfileId=${thirdProfileId}`)
+        .set('Cookie', pmCookie);
+      expect(filteredLeaveCsv.status).toBe(200);
+      expect(filteredLeaveCsv.text.split('\r\n')).toHaveLength(1);
+
+      // Overtime CSV exports
+      (db.overtimeRequest.findMany as any).mockResolvedValue([
+        {
+          employeeProfileId: empProfileId,
+          workDate: new Date('2026-12-04T00:00:00.000Z'),
+          hours: '2.50',
+          compensation: 'paid',
+          employeeProfile: {
+            id: empProfileId,
+            employeeCode: 'DEV-01',
+            department: '-Eng',
+            managerUserId: pmId,
+            user: { displayName: 'Alice Dev', isActive: true },
+          },
+        },
+        {
+          employeeProfileId: thirdProfileId,
+          workDate: new Date('2026-12-04T00:00:00.000Z'),
+          hours: '5.00',
+          compensation: 'paid',
+          employeeProfile: {
+            id: thirdProfileId,
+            employeeCode: 'OPS-01',
+            department: 'Operations',
+            managerUserId: adminId,
+            user: { displayName: 'Carol Ops', isActive: true },
+          },
+        },
+      ]);
+
+      const otEmpCsvRes = await request(app)
+        .get('/api/overtime/report/export?from=2026-12-01&to=2026-12-10&section=employees')
+        .set('Cookie', pmCookie);
+      expect(otEmpCsvRes.status).toBe(200);
+      const otEmpLines = otEmpCsvRes.text.split('\r\n');
+      expect(otEmpLines[0]).toBe(
+        'From,To,Employee Name,Employee Code,Department,Paid Hours,Compensatory Hours,Total Approved Hours,Approved Requests'
+      );
+      expect(otEmpLines).toHaveLength(2);
+      expect(otEmpLines[1]).toBe("2026-12-01,2026-12-10,Alice Dev,DEV-01,'-Eng,2.5,0,2.5,1");
+      expect(otEmpCsvRes.text).not.toContain('Carol Ops');
+
+      const otWeeksCsvRes = await request(app)
+        .get('/api/overtime/report/export?from=2026-12-01&to=2026-12-10&section=weeks')
+        .set('Cookie', pmCookie);
+      expect(otWeeksCsvRes.status).toBe(200);
+      const otWeekLines = otWeeksCsvRes.text.split('\r\n');
+      expect(otWeekLines[0]).toBe(
+        'From,To,Week Start,Week End,Paid Hours,Compensatory Hours,Total Approved Hours,Approved Requests'
+      );
+      expect(otWeekLines).toHaveLength(2);
+      expect(otWeekLines[1]).toBe('2026-12-01,2026-12-10,2026-11-30,2026-12-06,2.5,0,2.5,1');
+
+      // HR Admin keeps full access across everyone on /api/admin/*/export
+      const hrCookie = setupAuth(hrId);
+      const hrCsvRes = await request(app)
+        .get('/api/admin/overtime/report/export?from=2026-12-01&to=2026-12-10&section=employees')
+        .set('Cookie', hrCookie);
+      expect(hrCsvRes.status).toBe(200);
+      expect(hrCsvRes.text).toContain('Alice Dev');
+      expect(hrCsvRes.text).toContain('Carol Ops');
+      expect(fourthUserId).toBeDefined();
+    });
+  });
 });

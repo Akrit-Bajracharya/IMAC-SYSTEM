@@ -3,13 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, BarChart3, Download, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
-import { fetchLeaveReport } from '../../api/reports.js';
+import { fetchLeaveReport, downloadLeaveReportCsv } from '../../api/reports.js';
 import { getKathmanduTodayDateStr } from '../../lib/leaveHelpers.js';
 import {
-  buildLeaveReportEmployeesCsv,
-  buildLeaveReportTypesCsv,
-  canAccessAdminReports,
-  downloadCsvFile,
+  canAccessReports,
   resolveReportError,
 } from '../../lib/reportHelpers.js';
 import { UnauthorizedPage } from '../errors/UnauthorizedPage.js';
@@ -26,7 +23,8 @@ import { Label } from '../../components/ui/label.js';
 export function LeaveReportPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const canView = canAccessAdminReports(user?.systemRole);
+  const canView = canAccessReports(user?.systemRole);
+  const [exportingSection, setExportingSection] = useState<'types' | 'employees' | null>(null);
 
   const currentYear = useMemo(
     () => parseInt(getKathmanduTodayDateStr().slice(0, 4), 10),
@@ -38,8 +36,8 @@ export function LeaveReportPage() {
     : currentYear;
 
   const reportQuery = useQuery({
-    queryKey: ['admin', 'leave', 'report', selectedYear],
-    queryFn: () => fetchLeaveReport(selectedYear),
+    queryKey: ['reports', 'leave', user?.systemRole ?? 'unknown', selectedYear],
+    queryFn: () => fetchLeaveReport(selectedYear, user?.systemRole),
     enabled: Boolean(user && canView),
   });
 
@@ -122,10 +120,12 @@ export function LeaveReportPage() {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 self-start sm:self-auto"
-                disabled={byLeaveType.length === 0}
+                disabled={byLeaveType.length === 0 || exportingSection !== null}
                 onClick={() => {
-                  const csv = buildLeaveReportTypesCsv(byLeaveType, selectedYear);
-                  downloadCsvFile(`leave-report-types-${selectedYear}.csv`, csv);
+                  setExportingSection('types');
+                  void downloadLeaveReportCsv(selectedYear, 'types', user?.systemRole)
+                    .catch(() => {})
+                    .finally(() => setExportingSection(null));
                 }}
               >
                 <Download className="h-4 w-4" />
@@ -179,10 +179,12 @@ export function LeaveReportPage() {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 self-start sm:self-auto"
-                disabled={byEmployee.length === 0}
+                disabled={byEmployee.length === 0 || exportingSection !== null}
                 onClick={() => {
-                  const csv = buildLeaveReportEmployeesCsv(byEmployee, selectedYear);
-                  downloadCsvFile(`leave-report-employees-${selectedYear}.csv`, csv);
+                  setExportingSection('employees');
+                  void downloadLeaveReportCsv(selectedYear, 'employees', user?.systemRole)
+                    .catch(() => {})
+                    .finally(() => setExportingSection(null));
                 }}
               >
                 <Download className="h-4 w-4" />

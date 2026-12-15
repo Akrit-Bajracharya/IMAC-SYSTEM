@@ -61,7 +61,9 @@ export type Action =
   | 'overtime:decide'
   | 'leaveCalendar:read'
   | 'leaveReport:read'
+  | 'leaveReport:readTeam'
   | 'overtimeReport:read'
+  | 'overtimeReport:readTeam'
   | 'attachment:read'
   | 'attachment:upload'
   | 'attachment:delete'
@@ -175,6 +177,11 @@ export function can(user: AuthUser, action: Action): boolean {
     case 'leaveReport:read':
     case 'overtimeReport:read':
       return role === 'system_admin' || role === 'hr_admin';
+
+    // Step 26: Team/scoped leave and overtime reports (admin/hr see all; project_manager scoped to direct reports)
+    case 'leaveReport:readTeam':
+    case 'overtimeReport:readTeam':
+      return role === 'system_admin' || role === 'hr_admin' || role === 'project_manager';
 
     // Step 11: File attachments (handler enforces parent project/task/leave scoping)
     case 'attachment:read':

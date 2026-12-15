@@ -3,13 +3,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { AlertCircle, Clock, Download, RefreshCw } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
-import { fetchOvertimeReport } from '../../api/reports.js';
+import { fetchOvertimeReport, downloadOvertimeReportCsv } from '../../api/reports.js';
 import { getKathmanduTodayDateStr } from '../../lib/leaveHelpers.js';
 import {
-  buildOvertimeReportEmployeesCsv,
-  buildOvertimeReportWeeksCsv,
-  canAccessAdminReports,
-  downloadCsvFile,
+  canAccessReports,
   resolveReportError,
   shiftCalendarDate,
 } from '../../lib/reportHelpers.js';
@@ -39,7 +36,8 @@ function isValidRange(from: string, to: string): boolean {
 export function OvertimeReportPage() {
   const { t } = useTranslation();
   const { user } = useAuth();
-  const canView = canAccessAdminReports(user?.systemRole);
+  const canView = canAccessReports(user?.systemRole);
+  const [exportingSection, setExportingSection] = useState<'employees' | 'weeks' | null>(null);
 
   const defaultDates = useMemo(() => {
     const today = getKathmanduTodayDateStr();
@@ -54,8 +52,8 @@ export function OvertimeReportPage() {
   const rangeOk = isValidRange(fromDate, toDate);
 
   const reportQuery = useQuery({
-    queryKey: ['admin', 'overtime', 'report', fromDate, toDate],
-    queryFn: () => fetchOvertimeReport(fromDate, toDate),
+    queryKey: ['reports', 'overtime', user?.systemRole ?? 'unknown', fromDate, toDate],
+    queryFn: () => fetchOvertimeReport(fromDate, toDate, user?.systemRole),
     enabled: Boolean(user && canView && rangeOk),
   });
 
@@ -205,10 +203,17 @@ export function OvertimeReportPage() {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 self-start sm:self-auto"
-                disabled={byEmployee.length === 0}
+                disabled={byEmployee.length === 0 || exportingSection !== null}
                 onClick={() => {
-                  const csv = buildOvertimeReportEmployeesCsv(byEmployee, fromDate, toDate);
-                  downloadCsvFile(`overtime-report-employees-${fromDate}-to-${toDate}.csv`, csv);
+                  setExportingSection('employees');
+                  void downloadOvertimeReportCsv(
+                    fromDate,
+                    toDate,
+                    'employees',
+                    user?.systemRole
+                  )
+                    .catch(() => {})
+                    .finally(() => setExportingSection(null));
                 }}
               >
                 <Download className="h-4 w-4" />
@@ -267,10 +272,12 @@ export function OvertimeReportPage() {
                 variant="outline"
                 size="sm"
                 className="gap-1.5 self-start sm:self-auto"
-                disabled={byWeek.length === 0}
+                disabled={byWeek.length === 0 || exportingSection !== null}
                 onClick={() => {
-                  const csv = buildOvertimeReportWeeksCsv(byWeek, fromDate, toDate);
-                  downloadCsvFile(`overtime-report-weeks-${fromDate}-to-${toDate}.csv`, csv);
+                  setExportingSection('weeks');
+                  void downloadOvertimeReportCsv(fromDate, toDate, 'weeks', user?.systemRole)
+                    .catch(() => {})
+                    .finally(() => setExportingSection(null));
                 }}
               >
                 <Download className="h-4 w-4" />

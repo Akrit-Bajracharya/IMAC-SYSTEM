@@ -75,34 +75,49 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       matchConcreteRoute('/employee/leave-calendar');
       matchConcreteRoute('/employee/overtime');
       matchConcreteRoute('/employee/overtime-approvals');
+      matchConcreteRoute('/employee/leave-report');
+      matchConcreteRoute('/employee/overtime-report');
       matchConcreteRoute('/employee/notifications');
     });
 
-    it('resolves top-level /notifications, /leave, /leave-approvals, /overtime, and /overtime-approvals redirects', () => {
+    it('resolves top-level /notifications, /leave, /leave-approvals, /overtime, /overtime-approvals, and report redirects', () => {
       matchConcreteRoute('/notifications');
       matchConcreteRoute('/leave');
       matchConcreteRoute('/leave-approvals');
       matchConcreteRoute('/leave-calendar');
+      matchConcreteRoute('/leave-report');
       matchConcreteRoute('/overtime');
       matchConcreteRoute('/overtime-approvals');
+      matchConcreteRoute('/overtime-report');
     });
 
-    it('shows leave-approvals ONLY in AdminLayout for system_admin and omits it for hr_admin, project_manager, employee, and viewer', () => {
+    it('shows leave-approvals ONLY in AdminLayout for system_admin and shows reports for PM in EmployeeLayout only', () => {
       const viewerNav = getEmployeeNavItems('viewer');
       expect(viewerNav.find((i) => i.to === '/employee/leave')?.visible).toBe(false);
       expect(viewerNav.some((i) => i.to === '/employee/leave-approvals')).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/overtime')?.visible).toBe(false);
       expect(viewerNav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/leave-report')?.visible).toBe(false);
+      expect(viewerNav.find((i) => i.to === '/employee/overtime-report')?.visible).toBe(false);
 
-      for (const role of ['employee', 'project_manager'] as const) {
-        const nav = getEmployeeNavItems(role);
-        expect(nav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
-        expect(nav.some((i) => i.to === '/employee/leave-approvals')).toBe(false);
-        expect(nav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(true);
-        expect(nav.find((i) => i.to === '/employee/overtime')?.visible).toBe(true);
-        expect(nav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(true);
-      }
+      const empNav = getEmployeeNavItems('employee');
+      expect(empNav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
+      expect(empNav.some((i) => i.to === '/employee/leave-approvals')).toBe(false);
+      expect(empNav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(true);
+      expect(empNav.find((i) => i.to === '/employee/overtime')?.visible).toBe(true);
+      expect(empNav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(true);
+      expect(empNav.find((i) => i.to === '/employee/leave-report')?.visible).toBe(false);
+      expect(empNav.find((i) => i.to === '/employee/overtime-report')?.visible).toBe(false);
+
+      const pmNav = getEmployeeNavItems('project_manager');
+      expect(pmNav.find((i) => i.to === '/employee/leave')?.visible).toBe(true);
+      expect(pmNav.some((i) => i.to === '/employee/leave-approvals')).toBe(false);
+      expect(pmNav.find((i) => i.to === '/employee/leave-calendar')?.visible).toBe(true);
+      expect(pmNav.find((i) => i.to === '/employee/overtime')?.visible).toBe(true);
+      expect(pmNav.find((i) => i.to === '/employee/overtime-approvals')?.visible).toBe(true);
+      expect(pmNav.find((i) => i.to === '/employee/leave-report')?.visible).toBe(true);
+      expect(pmNav.find((i) => i.to === '/employee/overtime-report')?.visible).toBe(true);
 
       const hrNav = getAdminNavItems(false);
       expect(hrNav.find((i) => i.to === '/admin/leave')?.visible).toBe(true);
@@ -226,6 +241,14 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       expect(viewerNav.find((i) => i.to === '/employee/work-log/export')?.visible).toBe(false);
       expect(isRoleAllowedOnPath('viewer', '/employee/work-log')).toBe(false);
       expect(isRoleAllowedOnPath('viewer', '/employee/leave')).toBe(false);
+      expect(isRoleAllowedOnPath('viewer', '/employee/leave-report')).toBe(false);
+      expect(isRoleAllowedOnPath('viewer', '/employee/overtime-report')).toBe(false);
+      expect(isRoleAllowedOnPath('employee', '/employee/leave-report')).toBe(false);
+      expect(isRoleAllowedOnPath('employee', '/employee/overtime-report')).toBe(false);
+      expect(isRoleAllowedOnPath('project_manager', '/employee/leave-report')).toBe(true);
+      expect(isRoleAllowedOnPath('project_manager', '/employee/overtime-report')).toBe(true);
+      expect(isRoleAllowedOnPath('project_manager', '/admin/leave-report')).toBe(false);
+      expect(isRoleAllowedOnPath('project_manager', '/admin/overtime-report')).toBe(false);
     });
 
     it('strictly restricts /admin branch to system_admin and hr_admin, excluding non-admins', () => {
