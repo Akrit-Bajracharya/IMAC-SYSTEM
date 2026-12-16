@@ -559,6 +559,7 @@ describe('Step 12b-1: Project Mutating Routes Permission Matrix Test Suite', () 
     vi.mocked(db.comment.count).mockResolvedValue(0);
     vi.mocked(db.timeLog.aggregate).mockResolvedValue({ _sum: { hours: 2.0 } } as any);
     vi.mocked(db.$queryRaw).mockResolvedValue([]);
+    vi.mocked(db.$executeRaw).mockResolvedValue(0);
   }
 
   beforeEach(() => {

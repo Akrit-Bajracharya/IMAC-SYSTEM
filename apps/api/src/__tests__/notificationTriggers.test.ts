@@ -105,6 +105,7 @@ describe('Step 17c: Notification Triggers & Constants Sync (Mock-Based)', () => 
     });
     (db.projectMember.findMany as any).mockResolvedValue([]);
     (db.$queryRaw as any).mockResolvedValue([{ id: projectId }]);
+    (db.$executeRaw as any).mockResolvedValue(0);
     (db.$transaction as any).mockImplementation(async (cb: any) => cb(db));
   });
 
@@ -546,6 +547,7 @@ describe('Step 17c: Notification Triggers & Constants Sync (Mock-Based)', () => 
         .send();
 
       expect(res.status).toBe(201);
+      expect(db.$executeRaw).toHaveBeenCalledTimes(1);
       expect(db.notification.create).toHaveBeenCalledTimes(1);
       const callArg = (db.notification.create as any).mock.calls[0][0].data;
       expect(callArg).toEqual({

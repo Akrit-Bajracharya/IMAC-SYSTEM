@@ -10,7 +10,7 @@ import { getKathmanduToday, getKathmanduDate } from './testDateHelper.js';
  *
  * 1. Mock-based Tests:
  *    The tests in this suite mock Prisma client methods (db.timeLog.*, db.task.*,
- *    db.project.*, db.projectMember.*, db.auditLog.*, db.$transaction, db.$queryRaw)
+ *    db.project.*, db.projectMember.*, db.auditLog.*, db.$transaction, db.$executeRaw)
  *    via Vitest spies.
  *
  * 2. What Mocks Cannot Prove:
@@ -101,7 +101,7 @@ describe('Step 10d: Time Logs Subsystem Tests', () => {
     todayStr = getKathmanduToday();
     vi.clearAllMocks();
     (db.auditLog.create as any).mockResolvedValue({});
-    (db.$queryRaw as any).mockResolvedValue([{ id: 'mock-id' }]);
+    (db.$executeRaw as any).mockResolvedValue(0);
   });
 
   afterEach(() => {
@@ -203,6 +203,8 @@ describe('Step 10d: Time Logs Subsystem Tests', () => {
         });
 
       expect(res.status).toBe(201);
+      expect(db.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(db.$queryRaw).not.toHaveBeenCalled();
       expect(res.body.id).toBe(validTimeLogId);
       expect(res.body.user.passwordHash).toBeUndefined();
       expect(res.body.user.systemRole).toBeUndefined();
@@ -610,6 +612,8 @@ describe('Step 10d: Time Logs Subsystem Tests', () => {
         .send({ hours: 5, note: 'New sensitive note' });
 
       expect(res.status).toBe(200);
+      expect(db.$executeRaw).toHaveBeenCalledTimes(1);
+      expect(db.$queryRaw).not.toHaveBeenCalled();
       expect(db.timeLog.aggregate).toHaveBeenCalledWith(
         expect.objectContaining({
           where: expect.objectContaining({

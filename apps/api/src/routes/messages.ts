@@ -325,7 +325,7 @@ messagesRouter.post(
 
     const result = await db.$transaction(async (tx) => {
       // Transaction advisory lock on message conversion to avoid concurrent duplication
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${'to-task:' + messageId}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${'to-task:' + messageId}))`;
 
       // Check if message was already converted
       const existingConversion = await tx.auditLog.findFirst({

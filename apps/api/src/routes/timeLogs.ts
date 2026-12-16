@@ -120,7 +120,7 @@ timeLogsRouter.post(
 
     const timeLog = await db.$transaction(async (tx) => {
       // Row/advisory lock for userId + workDate
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
       // Aggregate existing hours for this user on this date across all projects
       const aggregateResult = await tx.timeLog.aggregate({
@@ -408,7 +408,7 @@ timeLogsRouter.patch(
     const lockKey = `${req.user!.id}:${targetWorkDateStr}`;
 
     const updated = await db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${lockKey}))`;
 
       // Aggregate existing hours on targetWorkDate excluding this timeLog
       const aggregateResult = await tx.timeLog.aggregate({

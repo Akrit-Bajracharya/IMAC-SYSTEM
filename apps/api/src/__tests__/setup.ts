@@ -283,6 +283,7 @@ mockDb.$transaction = vi.fn(async (arg: any) => {
 });
 
 mockDb.$queryRaw = vi.fn().mockResolvedValue([{ id: 'mock-id' }]);
+mockDb.$executeRaw = vi.fn().mockResolvedValue(0);
 
 // Mock the db module
 vi.mock('../db.js', () => ({

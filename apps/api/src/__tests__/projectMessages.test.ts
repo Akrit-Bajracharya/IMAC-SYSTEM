@@ -135,7 +135,7 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(db.auditLog.create).mockResolvedValue({} as any);
-    vi.mocked(db.$queryRaw).mockResolvedValue([{ id: 'mock-lock' }] as any);
+    vi.mocked(db.$executeRaw).mockResolvedValue(0 as any);
     vi.mocked(db.$transaction).mockImplementation(async (cb: any) => cb(db));
   });
 
@@ -398,9 +398,10 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
         createdByUserId: memberUserId,
       };
 
+      const executeRaw1 = vi.fn().mockResolvedValue(0);
       vi.mocked(db.$transaction).mockImplementationOnce(async (cb: any) => {
         return cb({
-          $queryRaw: vi.fn().mockResolvedValue([{ id: 'lock' }]),
+          $executeRaw: executeRaw1,
           auditLog: {
             findFirst: vi.fn().mockResolvedValue(null), // Not previously converted
             create: vi.fn().mockResolvedValue({}),
@@ -425,6 +426,8 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
       expect(res.body.ok).toBe(true);
       expect(res.body.task.title).toBe('Design new payment gateway integration');
       expect(res.body.task.description).toBe(multiLineMessage.body);
+      expect(executeRaw1).toHaveBeenCalledTimes(1);
+      expect(db.$queryRaw).not.toHaveBeenCalled();
     });
 
     it('returns 409 already_converted when a message is turned into a task a second time', async () => {
@@ -432,9 +435,10 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
 
       vi.mocked(db.projectMessage.findFirst).mockResolvedValue(multiLineMessage as any);
 
+      const executeRaw2 = vi.fn().mockResolvedValue(0);
       vi.mocked(db.$transaction).mockImplementation(async (cb: any) => {
         return cb({
-          $queryRaw: vi.fn().mockResolvedValue([{ id: 'lock' }]),
+          $executeRaw: executeRaw2,
           auditLog: {
             // Already converted previously!
             findFirst: vi.fn().mockResolvedValue({
@@ -453,6 +457,8 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
 
       expect(res.status).toBe(409);
       expect(res.body.error).toBe('already_converted');
+      expect(executeRaw2).toHaveBeenCalledTimes(1);
+      expect(db.$queryRaw).not.toHaveBeenCalled();
     });
   });
 
@@ -516,10 +522,11 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
       };
 
       const auditCreateMock = vi.fn().mockResolvedValue({});
+      const executeRawAudit = vi.fn().mockResolvedValue(0);
 
       vi.mocked(db.$transaction).mockImplementation(async (cb: any) => {
         return cb({
-          $queryRaw: vi.fn().mockResolvedValue([{ id: 'lock' }]),
+          $executeRaw: executeRawAudit,
           auditLog: {
             findFirst: vi.fn().mockResolvedValue(null),
             create: auditCreateMock,
@@ -540,6 +547,7 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
         .post(`/api/projects/${validProjectId}/messages/${validMessageId}/to-task`)
         .set('Cookie', cookie);
 
+      expect(executeRawAudit).toHaveBeenCalledTimes(1);
       // Verify audit calls
       expect(auditCreateMock).toHaveBeenCalledTimes(2);
 
