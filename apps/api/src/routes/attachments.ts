@@ -18,7 +18,6 @@ import {
 } from '../middleware/auth.js';
 import { asyncHandler } from '../middleware/asyncHandler.js';
 import { isValidUuid, resolveProjectAccess } from '../services/projectAccess.js';
-import { isUserEligibleLeaveApprover } from '../services/leave.js';
 import {
   buildContentDispositionHeaders,
   detectAndVerifyFileSignature,
@@ -180,16 +179,9 @@ async function resolveAttachmentParentAccess(
   const requesterUserId = leaveRequest.employeeProfile.userId;
   const isRequester = requesterUserId === user.id && user.systemRole !== 'viewer';
   const isAdmin = user.systemRole === 'system_admin' || user.systemRole === 'hr_admin';
-  const isEligibleApprover = isUserEligibleLeaveApprover({
-    actorUserId: user.id,
-    actorSystemRole: user.systemRole,
-    actorIsActive: true,
-    requesterUserId,
-    managerUserId: leaveRequest.employeeProfile.managerUserId,
-  });
 
   if (mode === 'read') {
-    if (isRequester || isAdmin || isEligibleApprover) {
+    if (isRequester || isAdmin) {
       return { allowed: true, projectId: null, taskId: null };
     }
     return {

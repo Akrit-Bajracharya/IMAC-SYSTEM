@@ -801,7 +801,7 @@ tasksRouter.delete(
         data: {
           actorUserId: req.user!.id,
           action: 'task.deleted',
-          entityType: 'Task',
+          entityType: 'task',
           entityId: taskId,
           ipAddress: req.ip,
           beforeSnapshot: {

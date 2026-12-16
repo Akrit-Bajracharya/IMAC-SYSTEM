@@ -627,9 +627,22 @@ describe('Step 10b: Projects, Members and Status APIs Integration Tests', () => 
             action: 'project.updated',
             actorUserId: pmUserId,
             entityId: validProjectId,
+            beforeSnapshot: {
+              name: 'Old Name',
+              startDate: null,
+              targetDate: null,
+            },
+            afterSnapshot: {
+              name: 'Updated Name',
+              startDate: null,
+              targetDate: null,
+            },
           }),
         }),
       );
+      const auditCallData = vi.mocked(db.auditLog.create).mock.calls[0]![0].data as any;
+      expect(auditCallData.beforeSnapshot).not.toHaveProperty('description');
+      expect(auditCallData.afterSnapshot).not.toHaveProperty('description');
     });
 
     it('allows system_admin who is not a member to edit project details', async () => {

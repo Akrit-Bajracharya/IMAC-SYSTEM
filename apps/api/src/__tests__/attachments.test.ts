@@ -442,7 +442,7 @@ describe('Step 11: File Attachments API & Security Verification', () => {
       expect(delRejected.body.error).toBe('leave_attachments_locked');
     });
 
-    it('restricts leave document reads to requester, assigned approver, hr_admin, and system_admin', async () => {
+    it('restricts leave document reads to requester, hr_admin, and system_admin (denies direct manager PM and unrelated employee)', async () => {
       const storedName = `${crypto.randomUUID()}.pdf`;
       fs.writeFileSync(path.join(testUploadDir, storedName), validPdfBuffer);
 
@@ -451,7 +451,7 @@ describe('Step 11: File Attachments API & Security Verification', () => {
         status: 'pending',
         employeeProfile: { userId: empId, managerUserId: pmId },
       });
-      (db.attachment.findUnique as any).mockResolvedValue({
+      const attachmentRow = {
         id: attachmentId,
         entityType: 'leave_request',
         entityId: leaveId,
@@ -462,22 +462,60 @@ describe('Step 11: File Attachments API & Security Verification', () => {
         sha256: 'abc',
         uploadedByUserId: empId,
         createdAt: new Date(),
-      });
+        uploadedByUser: { id: empId, displayName: 'Emp One', username: 'emp1' },
+      };
+      (db.attachment.findUnique as any).mockResolvedValue(attachmentRow);
+      (db.attachment.findMany as any).mockResolvedValue([attachmentRow]);
 
-      const unrelatedRes = await request(app)
+      const unrelatedDownloadRes = await request(app)
         .get(`/api/attachments/${attachmentId}/download`)
         .set('Cookie', setupAuth(otherEmpId));
-      expect(unrelatedRes.status).toBe(403);
+      expect(unrelatedDownloadRes.status).toBe(403);
 
-      const approverRes = await request(app)
+      const unrelatedListRes = await request(app)
+        .get(`/api/attachments?entityType=leave_request&entityId=${leaveId}`)
+        .set('Cookie', setupAuth(otherEmpId));
+      expect(unrelatedListRes.status).toBe(403);
+
+      const pmDownloadRes = await request(app)
         .get(`/api/attachments/${attachmentId}/download`)
         .set('Cookie', setupAuth(pmId));
-      expect(approverRes.status).toBe(200);
+      expect(pmDownloadRes.status).toBe(403);
 
-      const hrRes = await request(app)
+      const pmListRes = await request(app)
+        .get(`/api/attachments?entityType=leave_request&entityId=${leaveId}`)
+        .set('Cookie', setupAuth(pmId));
+      expect(pmListRes.status).toBe(403);
+
+      const requesterDownloadRes = await request(app)
+        .get(`/api/attachments/${attachmentId}/download`)
+        .set('Cookie', setupAuth(empId));
+      expect(requesterDownloadRes.status).toBe(200);
+
+      const requesterListRes = await request(app)
+        .get(`/api/attachments?entityType=leave_request&entityId=${leaveId}`)
+        .set('Cookie', setupAuth(empId));
+      expect(requesterListRes.status).toBe(200);
+
+      const sysAdminDownloadRes = await request(app)
+        .get(`/api/attachments/${attachmentId}/download`)
+        .set('Cookie', setupAuth(adminId));
+      expect(sysAdminDownloadRes.status).toBe(200);
+
+      const sysAdminListRes = await request(app)
+        .get(`/api/attachments?entityType=leave_request&entityId=${leaveId}`)
+        .set('Cookie', setupAuth(adminId));
+      expect(sysAdminListRes.status).toBe(200);
+
+      const hrDownloadRes = await request(app)
+        .get(`/api/attachments/${attachmentId}/download`)
+        .set('Cookie', setupAuth(hrId));
+      expect(hrDownloadRes.status).toBe(200);
+
+      const hrListRes = await request(app)
         .get(`/api/attachments?entityType=leave_request&entityId=${leaveId}`)
         .set('Cookie', setupAuth(hrId));
-      expect(hrRes.status).toBe(200);
+      expect(hrListRes.status).toBe(200);
     });
 
     it('never returns "sha256" or "storedName" in list or upload response bodies', async () => {

@@ -549,6 +549,7 @@ describe('Step 10e Part B: Project Messages Subsystem Tests', () => {
 
       const taskCreatedAudit = auditCreateMock.mock.calls[1]![0]!;
       expect(taskCreatedAudit.data.action).toBe('task.created');
+      expect(taskCreatedAudit.data.entityType).toBe('task');
       expect(JSON.stringify(taskCreatedAudit)).not.toContain('Credit card processor credentials');
     });
   });

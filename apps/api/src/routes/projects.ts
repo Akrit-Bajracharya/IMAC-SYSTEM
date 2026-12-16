@@ -389,13 +389,11 @@ projectsRouter.patch(
           entityId: p.id,
           beforeSnapshot: {
             name: project.name,
-            description: project.description,
             startDate: project.startDate,
             targetDate: project.targetDate,
           },
           afterSnapshot: {
             name: p.name,
-            description: p.description,
             startDate: p.startDate,
             targetDate: p.targetDate,
           },

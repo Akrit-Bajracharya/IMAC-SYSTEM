@@ -2618,7 +2618,7 @@ it('returns warnings array with open_dependency and open_subtasks when completed
           expect.objectContaining({
             data: expect.objectContaining({
               action: 'task.deleted',
-              entityType: 'Task',
+              entityType: 'task',
               entityId: validTaskId,
               beforeSnapshot: {
                 title: 'Task to be deleted',

@@ -373,7 +373,7 @@ messagesRouter.post(
         data: {
           actorUserId: req.user!.id,
           action: 'task.created',
-          entityType: 'Task',
+          entityType: 'task',
           entityId: task.id,
           ipAddress: req.ip,
           afterSnapshot: {
