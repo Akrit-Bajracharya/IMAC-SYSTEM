@@ -126,3 +126,45 @@ Every `REWRITTEN` item below updates stale paths, personas, or permission expect
   > - `comment.created`, `comment.edited`, `comment.deleted`: records `taskId`, but **strictly omits comment `body`** from audit snapshots.
 - **REWRITTEN**:
   > - Every task/comment lifecycle mutation (task create, update, assign, dependency add and remove, comment create, edit, and delete, and task delete) writes one append-only `AuditLog` row with a sensible action name, correct entity (`task` / `comment`) and `entityId`, before/after snapshots that show what changed, and **none** of `description`, `body`, `message`, `note`, `password`, or `token`. (Exact non-schema field/action names are not asserted; additionally `TEST-DB-02` records the `DELETE` HTTP response and verifies `AuditLog` contains `action = 'task.deleted'` for the deleted root task ID.)
+
+---
+
+## 4. Batch 2 Rewrites (Notifications API & Step 27 Leave-Document Check)
+
+### `TEST-17A-01` — Own Notifications List and Unread Count
+- **Citations**:
+  - `apps/api/scripts/demoDataDefs.ts` (seeds zero `Notification` rows in `imac_demo`; `demo_admin` is `system_admin`, not `boss`)
+  - `apps/api/src/lib/permissions.ts:98-101` (`notification:read` allowed for all 5 roles)
+  - `apps/api/src/routes/notifications.ts:79-99, 130-235` (`GET /api/notifications/unread-count`, `GET /api/notifications` scoped to `userId`)
+- **OLD** (`docs/HAND-TEST-BACKLOG.md:1202-1210`):
+  > Role to Log In As: `employee` (`demo_dev`), `project_manager` (`demo_pm`), `system_admin` (`boss`).
+  > Assumes pre-existing notifications and checks `?unreadOnly=true` and `?offset=0&limit=5`.
+- **REWRITTEN**:
+  > Use `demo_admin` instead of `boss`. Require non-empty app-generated notifications (mark `BLOCKED` if empty). On `?unreadOnly=true`, assert every returned item has `readAt === null` and the fixture-marked-read notification ID is omitted (without asserting `items.length < total`).
+
+### `TEST-17A-03` — Refusal of Mutating Methods and Direct Creation
+- **Citations**: `apps/api/src/app.ts:192, 196-198` (`/api/notifications` mounted behind `csrfMiddleware`; unmatched methods fall through to 404 `'Route not found'`)
+- **OLD** (`docs/HAND-TEST-BACKLOG.md:1242-1244`):
+  > Log in as `boss` and send 6 mutating requests.
+- **REWRITTEN**:
+  > Log in as `demo_admin` and include a valid `x-csrf-token` header on all mutating requests so 404 `{ error: 'not_found', message: 'Route not found' }` comes from the router/404 handler rather than CSRF 403.
+
+### `TEST-17C-01`, `17C-02`, `17C-04`, `17C-05` — API Notification Assertions
+- **Citations**:
+  - `apps/api/src/routes/tasks.ts:329-349, 677-712, 952-975` (`task.assigned`, `task.status_changed`)
+  - `apps/api/src/routes/messages.ts:388-413` (`message.converted_to_task` without message body)
+  - `apps/api/src/routes/projects.ts:544-563` (`project.member_added`)
+  - `apps/api/src/services/notifications.ts:108-166` (`filterActiveProjectRecipients`, `createNotification` self-suppression)
+- **OLD** (`docs/HAND-TEST-BACKLOG.md:1344-1396`):
+  > Checks header bell badge counts/dropdowns in the browser, `demo_dev2`, and `boss`.
+- **REWRITTEN**:
+  > Replace `demo_dev2` -> `demo_designer` and `boss` -> `demo_admin`. Verify notifications via `GET /api/notifications` using specific `type` + `entityId` + recipient assertions (and payload allow-list checks) rather than UI bell dropdowns; treat `unreadCount` deltas as secondary diagnostic notes in case background `work_log.reminder` notifications arrive between steps.
+
+### `LEAVE-DOCUMENT-CHECK` (updates standing `INFO` rule for Step 27 F-1)
+- **Citations**:
+  - `apps/api/src/lib/permissions.ts:187-188` (`attachment:read`)
+  - `apps/api/src/routes/attachments.ts:157-193, 308-352, 572-599` (`leave_request` read access: `isRequester || isAdmin` only; `isUserEligibleLeaveApprover` removed by Step 27 F-1)
+- **OLD** (`docs/HAND-TEST-BACKLOG.md:1715-1725` / Pilot standing rule):
+  > Allowed `demo_pm` (`managerUserId`) to read direct reports' `leave_request` attachments (or recorded as `INFO`).
+- **REWRITTEN**:
+  > Real PASS/FAIL check on both `GET /api/attachments/:id/download` and `GET /api/attachments?entityType=leave_request&entityId=...` for a `demo_dev` leave document: `demo_dev` = `200`, `demo_admin` = `200`, `demo_hr` = `200`, `demo_pm` = `403`, `demo_designer` = `403`, `demo_viewer` = `403`.

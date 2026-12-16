@@ -5,7 +5,7 @@ export type TestStatus = 'PASS' | 'FAIL' | 'BLOCKED';
 
 export interface TestRecord {
   id: string;
-  suite: 'Phase 0 (CLI)' | 'Phase 1 (Read-Only)' | 'Phase 1 (Mutating)';
+  suite: string;
   status: TestStatus;
   summary: string;
   actual?: string;
@@ -28,6 +28,7 @@ export class PilotReporter {
   }
 
   writeMarkdown(outPath: string, meta: {
+    title?: string;
     executedAtKtm: string;
     currentDatabase: string;
     qaUserId: string;
@@ -39,7 +40,7 @@ export class PilotReporter {
     const blockedCount = this.records.filter((r) => r.status === 'BLOCKED').length;
 
     const lines: string[] = [
-      '# Pilot QA Results (`imac_qa`)',
+      meta.title ?? '# Pilot QA Results (`imac_qa`)',
       '',
       `- **Executed At (Asia/Kathmandu)**: \`${meta.executedAtKtm}\``,
       `- **Running API**: \`${meta.baseUrl}\``,

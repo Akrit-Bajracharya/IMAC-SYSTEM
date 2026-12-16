@@ -122,6 +122,47 @@ export class SessionClient {
       rawText,
     };
   }
+
+  async uploadMultipart<T = any>(
+    apiPath: string,
+    fileBytes: Uint8Array,
+    filename: string,
+    mimeType: string
+  ): Promise<HttpResponse<T>> {
+    await this.ensureCsrf();
+
+    const headers: Record<string, string> = {};
+    const cookieStr = this.cookieHeader();
+    if (cookieStr) {
+      headers['cookie'] = cookieStr;
+    }
+    if (this.csrfToken) {
+      headers['x-csrf-token'] = this.csrfToken;
+    }
+
+    const form = new FormData();
+    const copiedBytes = new Uint8Array(fileBytes);
+    form.append('file', new Blob([copiedBytes], { type: mimeType }), filename);
+
+    const res = await fetch(`${this.baseUrl}${apiPath}`, {
+      method: 'POST',
+      headers,
+      body: form,
+    });
+    this.absorbCookies(res);
+    const rawText = await res.text();
+    let parsed: any = null;
+    try {
+      parsed = rawText ? JSON.parse(rawText) : null;
+    } catch {
+      parsed = rawText;
+    }
+    return {
+      status: res.status,
+      data: parsed as T,
+      rawText,
+    };
+  }
 }
 
 export function getKathmanduTodayStr(now: Date = new Date()): string {
