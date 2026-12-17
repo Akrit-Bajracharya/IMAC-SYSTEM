@@ -9,6 +9,7 @@ const pwDir = path.dirname(thisFile);
 export const AUTH_DIR = path.join(pwDir, '.auth');
 export const SCREENSHOTS_DIR = path.join(pwDir, 'screenshots');
 export const META_PATH = path.join(AUTH_DIR, 'tier1-meta.json');
+export const TIER2_META_PATH = path.join(AUTH_DIR, 'tier2-meta.json');
 
 export const TIER1_ROLES = [
   'demo_admin',
@@ -19,6 +20,13 @@ export const TIER1_ROLES = [
 ] as const;
 
 export type Tier1Role = (typeof TIER1_ROLES)[number];
+
+export const TIER2_ROLES = [
+  ...TIER1_ROLES,
+  'demo_designer',
+] as const;
+
+export type Tier2Role = (typeof TIER2_ROLES)[number];
 
 export interface Tier1Meta {
   executedAtKtm: string;
@@ -36,10 +44,21 @@ export interface Tier1Meta {
       displayName: string;
       systemRole: string;
     }
-  >;
+  > &
+    Partial<
+      Record<
+        'demo_designer',
+        {
+          id: string;
+          username: string;
+          displayName: string;
+          systemRole: string;
+        }
+      >
+    >;
 }
 
-export function getStorageStatePath(role: Tier1Role): string {
+export function getStorageStatePath(role: Tier2Role): string {
   return path.join(AUTH_DIR, `${role}.json`);
 }
 
@@ -292,14 +311,17 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
   fs.mkdirSync(AUTH_DIR, { recursive: true });
   fs.mkdirSync(SCREENSHOTS_DIR, { recursive: true });
 
+  const isTier2 = process.env['QA_PW_TIER'] === 'tier2';
+  const rolesToLogin: readonly Tier2Role[] = isTier2 ? TIER2_ROLES : TIER1_ROLES;
+  const metaOutPath = isTier2 ? TIER2_META_PATH : META_PATH;
   const browser = await chromium.launch();
   const usersRecord = {} as Tier1Meta['users'];
-  const contextsByRole = new Map<Tier1Role, Awaited<ReturnType<typeof browser.newContext>>>();
+  const contextsByRole = new Map<Tier2Role, Awaited<ReturnType<typeof browser.newContext>>>();
 
   try {
-    // Log in ONCE per role through the real /login UI (5 logins + 1 DB proof = 6 total).
+    // Log in ONCE per role through the real /login UI (Tier 1: 5+1=6; Tier 2: 6+1=7).
     // All API calls below go through the Vite proxy (`${baseURL}/api/...`) so session cookies match `localhost`.
-    for (const role of TIER1_ROLES) {
+    for (const role of rolesToLogin) {
       const context = await browser.newContext({ baseURL });
       const page = await context.newPage();
 
@@ -357,14 +379,14 @@ export default async function globalSetup(config: FullConfig): Promise<void> {
       }).format(new Date()),
       currentDatabase: proof.currentDatabase,
       qaUserId: proof.qaUserId,
-      loginCount: 6,
+      loginCount: isTier2 ? 7 : 6,
       fixtureProjectId: fixture.fixtureProjectId,
       fixtureTaskId: fixture.fixtureTaskId,
       ...(fixture.fixtureBlockReason ? { fixtureBlockReason: fixture.fixtureBlockReason } : {}),
       users: usersRecord,
     };
 
-    fs.writeFileSync(META_PATH, `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
+    fs.writeFileSync(metaOutPath, `${JSON.stringify(meta, null, 2)}\n`, 'utf8');
   } finally {
     for (const ctx of contextsByRole.values()) {
       await ctx.close();

@@ -37,9 +37,15 @@ interface FinalCheckRow {
   attempts: RecordedAttempt[];
 }
 
+export interface TierReporterOptions {
+  tier?: 'tier1' | 'tier2';
+}
+
 export default class Tier1MarkdownReporter implements Reporter {
   private readonly attemptsByTestId = new Map<string, RecordedAttempt[]>();
   private readonly rows = new Map<string, FinalCheckRow>();
+
+  constructor(private readonly options: TierReporterOptions = {}) {}
 
   onBegin(_config: FullConfig): void {
     this.attemptsByTestId.clear();
@@ -71,7 +77,7 @@ export default class Tier1MarkdownReporter implements Reporter {
     );
 
     const checkId = parsed?.id ?? test.title;
-    const area = parsed?.area ?? test.parent?.title ?? 'Tier 1';
+    const area = parsed?.area ?? test.parent?.title ?? (this.options.tier === 'tier2' ? 'Tier 2' : 'Tier 1');
     const role = parsed?.role ?? 'unknown';
 
     let finalStatus: 'PASS' | 'FAIL' | 'BLOCKED';
@@ -108,8 +114,9 @@ export default class Tier1MarkdownReporter implements Reporter {
     const thisFile = fileURLToPath(import.meta.url);
     const pwDir = path.dirname(thisFile);
     const qaRoot = path.resolve(pwDir, '..');
-    const outPath = path.join(qaRoot, 'results-playwright-tier1.md');
-    const metaPath = path.join(pwDir, '.auth', 'tier1-meta.json');
+    const isTier2 = this.options.tier === 'tier2' || process.env['QA_PW_TIER'] === 'tier2';
+    const outPath = path.join(qaRoot, isTier2 ? 'results-playwright-tier2.md' : 'results-playwright-tier1.md');
+    const metaPath = path.join(pwDir, '.auth', isTier2 ? 'tier2-meta.json' : 'tier1-meta.json');
 
     let meta: {
       executedAtKtm?: string;
@@ -134,13 +141,20 @@ export default class Tier1MarkdownReporter implements Reporter {
     const retriedRows = allRows.filter((r) => r.retriesUsed > 0);
 
     const lines: string[] = [
-      '# Playwright Tier 1 QA Results (`imac_qa`)',
+      isTier2 ? '# Playwright Tier 2 QA Results (`imac_qa`)' : '# Playwright Tier 1 QA Results (`imac_qa`)',
       '',
       `- **Executed At (Asia/Kathmandu)**: \`${meta.executedAtKtm ?? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kathmandu', dateStyle: 'short', timeStyle: 'medium', hour12: false }).format(new Date())}\``,
       `- **Web URL -> API Proxy**: \`http://localhost:5173\` -> \`http://127.0.0.1:3001\``,
       `- **Database Proof**: \`current_database() = ${meta.currentDatabase ?? 'unknown'}\`, verified live via \`qa_noprofile_admin\` (\`${meta.qaUserId ?? 'unknown'}\`)`,
-      `- **Total Logins Used**: ${meta.loginCount ?? 6} (1 DB-proof login + 5 UI logins once per role, 0 failed logins)`,
+      isTier2
+        ? `- **Total Logins Used**: ${meta.loginCount ?? 7} (1 DB-proof login + 6 UI logins once per role, 0 failed logins)`
+        : `- **Total Logins Used**: ${meta.loginCount ?? 6} (1 DB-proof login + 5 UI logins once per role, 0 failed logins)`,
       `- **QA FIXTURES**: project=\`${meta.fixtureProjectId ?? 'none'}\`, task=\`${meta.fixtureTaskId ?? 'none'}\``,
+      ...(isTier2
+        ? [
+            '- **Database State Note**: Tier 2 leaves `QA FIXTURES` leave, overtime, project, and time-log records in `imac_qa`.',
+          ]
+        : []),
       `- **Totals**: **PASS**: ${passCount} | **FAIL**: ${failCount} | **BLOCKED**: ${blockedCount} | **Total**: ${allRows.length} | **Retried Checks**: ${retriedRows.length}`,
       '',
       '## Results Table',

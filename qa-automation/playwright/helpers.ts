@@ -3,12 +3,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
 import type { CheckAttachmentRecord } from './reporter.js';
-import type { Tier1Meta, Tier1Role } from './global-setup.js';
+import type { Tier1Meta, Tier2Role } from './global-setup.js';
 
 const thisFile = fileURLToPath(import.meta.url);
 const pwDir = path.dirname(thisFile);
 const AUTH_DIR = path.join(pwDir, '.auth');
 const META_PATH = path.join(AUTH_DIR, 'tier1-meta.json');
+const TIER2_META_PATH = path.join(AUTH_DIR, 'tier2-meta.json');
 const SCREENSHOTS_DIR = path.join(pwDir, 'screenshots');
 
 export function loadTier1Meta(): Tier1Meta {
@@ -16,6 +17,13 @@ export function loadTier1Meta(): Tier1Meta {
     throw new Error(`Missing Tier 1 setup metadata file at ${META_PATH}`);
   }
   return JSON.parse(fs.readFileSync(META_PATH, 'utf8')) as Tier1Meta;
+}
+
+export function loadTier2Meta(): Tier1Meta {
+  if (!fs.existsSync(TIER2_META_PATH)) {
+    throw new Error(`Missing Tier 2 setup metadata file at ${TIER2_META_PATH}`);
+  }
+  return JSON.parse(fs.readFileSync(TIER2_META_PATH, 'utf8')) as Tier1Meta;
 }
 
 export function getKathmanduTodayStr(now: Date = new Date()): string {
@@ -29,7 +37,7 @@ export function getKathmanduTodayStr(now: Date = new Date()): string {
 
 export async function openRoleContext(
   browser: Browser,
-  role: Tier1Role
+  role: Tier2Role
 ): Promise<{ context: BrowserContext; page: Page; errors: { pageErrors: string[]; consoleErrors: string[] } }> {
   const storageState = path.join(AUTH_DIR, `${role}.json`);
   const context = await browser.newContext({
