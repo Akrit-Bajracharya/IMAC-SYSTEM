@@ -34,24 +34,18 @@ import { WorkLogHistoryPage } from '../pages/workLogs/WorkLogHistoryPage.js';
 import { WorkLogExportPage } from '../pages/workLogs/WorkLogExportPage.js';
 import { NotFoundPage } from '../pages/errors/NotFoundPage.js';
 
+export function getDashboardRedirectPath(systemRole?: string): '/admin' | '/employee' {
+  if (systemRole === 'system_admin' || systemRole === 'hr_admin') {
+    return '/admin';
+  }
+  return '/employee';
+}
+
 function RootRedirect() {
   const { user, isLoading } = useAuth();
   if (isLoading) return <Spinner />;
   if (!user) return <Navigate to="/login" replace />;
-  if (['system_admin', 'hr_admin'].includes(user.systemRole)) {
-    return <Navigate to="/admin" replace />;
-  }
-  return <Navigate to="/employee" replace />;
-}
-
-function RoleBasedDashboard() {
-  const { user, isLoading } = useAuth();
-  if (isLoading) return <Spinner />;
-  if (!user) return <Navigate to="/login" replace />;
-  if (['system_admin', 'hr_admin'].includes(user.systemRole)) {
-    return <AdminDashboardPage />;
-  }
-  return <EmployeeDashboardPage />;
+  return <Navigate to={getDashboardRedirectPath(user.systemRole)} replace />;
 }
 
 function WorkLogRedirect({ subpath = '' }: { subpath?: string }) {
@@ -173,7 +167,7 @@ export const routes: RouteObject[] = [
       },
       {
         path: 'dashboard',
-        element: <RoleBasedDashboard />,
+        element: <RootRedirect />,
       },
       {
         path: 'projects',

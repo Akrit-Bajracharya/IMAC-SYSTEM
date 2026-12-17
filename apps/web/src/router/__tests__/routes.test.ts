@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { matchRoutes } from 'react-router-dom';
-import { routes, getProjectsRedirectPath } from '../index.js';
+import { routes, getDashboardRedirectPath, getProjectsRedirectPath } from '../index.js';
+import { ProtectedRoute } from '../../components/layout/ProtectedRoute.js';
 import { getTaskDetailPath } from '../../lib/taskLinks.js';
 import { getAdminNavItems } from '../../components/layout/AdminLayout.js';
 import { getEmployeeNavItems } from '../../components/layout/EmployeeLayout.js';
@@ -370,6 +371,32 @@ describe('Web App Route Table and Navigation Integrity Tests', () => {
       const redirectPath = getTaskDetailPath(sampleProjectId, sampleTaskId);
       const redirectMatch = matchConcreteRoute(redirectPath);
       expect(redirectMatch.route.path).toBe('projects/:id/tasks/:taskId');
+    });
+  });
+
+  describe('6. Dashboard Redirect Route (F-8)', () => {
+    it('nests /dashboard under ProtectedRoute and shares RootRedirect instead of rendering a layout-less dashboard', () => {
+      const dashMatches = matchRoutes(routes, '/dashboard');
+      const rootMatches = matchRoutes(routes, '/');
+      expect(dashMatches).not.toBeNull();
+      expect(rootMatches).not.toBeNull();
+
+      const guardMatch = dashMatches![0]!;
+      expect((guardMatch.route.element as any)?.type).toBe(ProtectedRoute);
+      expect((guardMatch.route.element as any)?.props?.requirePasswordChanged).toBe(true);
+
+      const dashLeaf = dashMatches![dashMatches!.length - 1]!;
+      const rootLeaf = rootMatches![rootMatches!.length - 1]!;
+      expect(dashLeaf.route.path).toBe('dashboard');
+      expect((dashLeaf.route.element as any)?.type).toBe((rootLeaf.route.element as any)?.type);
+    });
+
+    it('maps /dashboard target to /admin for admin/HR and /employee for PM/employee/viewer', () => {
+      expect(getDashboardRedirectPath('system_admin')).toBe('/admin');
+      expect(getDashboardRedirectPath('hr_admin')).toBe('/admin');
+      expect(getDashboardRedirectPath('project_manager')).toBe('/employee');
+      expect(getDashboardRedirectPath('employee')).toBe('/employee');
+      expect(getDashboardRedirectPath('viewer')).toBe('/employee');
     });
   });
 });
