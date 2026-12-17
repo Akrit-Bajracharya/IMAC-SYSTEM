@@ -118,6 +118,7 @@ async function ensureDemoDevLeaveWithAttachment(
   const [typesRes, balCurrRes, balNextRes, holCurrRes, holNextRes] = await Promise.all([
     dev.request<{
       items?: Array<{ id: string; code: string; active: boolean; preventNegativeBalance: boolean }>;
+      error?: string;
     }>('GET', '/api/leave/types'),
     dev.request<{
       items?: Array<{ leaveTypeId: string; remaining?: number }>;
@@ -136,7 +137,7 @@ async function ensureDemoDevLeaveWithAttachment(
   ]);
 
   if (typesRes.status !== 200 || !typesRes.data?.items?.length) {
-    const reason = `GET /api/leave/types failed: HTTP ${typesRes.status} ${typesRes.rawText}`;
+    const reason = `GET /api/leave/types failed: HTTP ${typesRes.status}${typesRes.data?.error ? ` ${typesRes.data.error}` : ''}`;
     reporter.record({
       id: 'LEAVE-DOCUMENT-CHECK',
       suite: 'Batch 2 (Read-Only)',
@@ -211,7 +212,11 @@ async function ensureDemoDevLeaveWithAttachment(
 
   for (const dateStr of candidateDates) {
     const lt = pickLeaveTypeForYear(dateStr.slice(0, 4));
-    const createRes = await dev.request<{ id?: string; error?: string; message?: string }>(
+    const createRes = await dev.request<{
+      request?: { id?: string };
+      error?: string;
+      message?: string;
+    }>(
       'POST',
       '/api/leave/requests',
       {
@@ -223,18 +228,25 @@ async function ensureDemoDevLeaveWithAttachment(
         reason: 'QA FIXTURES: Batch 2 leave-document check',
       }
     );
-    if (createRes.status === 201 && createRes.data?.id) {
-      createdLeaveId = createRes.data.id;
+    const createdId = createRes.data?.request?.id;
+    if (createRes.status >= 200 && createRes.status < 300 && createdId) {
+      createdLeaveId = createdId;
       chosenDate = dateStr;
       chosenTypeCode = lt.code;
       break;
     }
+    const errSuffix = createRes.data?.error
+      ? ` ${createRes.data.error}`
+      : createRes.status >= 200 && createRes.status < 300
+      ? ' missing_request_id'
+      : '';
     failureReasons.push(
-      `date=${dateStr} type=${lt.code}: HTTP ${createRes.status} ${createRes.data?.error ?? createRes.rawText}`
+      `date=${dateStr} type=${lt.code}: HTTP ${createRes.status}${errSuffix}`
     );
     if (createRes.status === 409 && createRes.data?.error === 'leave_overlap') {
       continue;
     }
+    break;
   }
 
   if (!createdLeaveId) {
@@ -264,7 +276,7 @@ async function ensureDemoDevLeaveWithAttachment(
     'application/pdf'
   );
   if (uploadRes.status !== 201 || !uploadRes.data?.id) {
-    const reasonText = `Created leave_request="${createdLeaveId}" (${chosenDate}) but PDF upload failed: HTTP ${uploadRes.status} ${uploadRes.rawText}`;
+    const reasonText = `Created leave_request="${createdLeaveId}" (${chosenDate}) but PDF upload failed: HTTP ${uploadRes.status}${uploadRes.data?.error ? ` ${uploadRes.data.error}` : ''}`;
     reporter.record({
       id: 'LEAVE-DOCUMENT-CHECK',
       suite: 'Batch 2 (Read-Only)',

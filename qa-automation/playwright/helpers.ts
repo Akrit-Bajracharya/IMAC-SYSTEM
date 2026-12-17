@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from '@playwright/test';
+import { expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from '@playwright/test';
 import type { CheckAttachmentRecord } from './reporter.js';
 import type { Tier1Meta, Tier2Role } from './global-setup.js';
 
@@ -123,4 +123,46 @@ export async function waitForAuthHydration(page: Page): Promise<void> {
   await expect(
     mainNav.or(unauthorized).or(notFound).or(loginHeading).or(changePwHeading).first()
   ).toBeVisible({ timeout: 15_000 });
+}
+
+export async function findRowAcrossTablePages(
+  table: Locator,
+  matcher: { primaryText: string; secondaryText?: string; statusText?: string },
+  options?: { loadMore?: () => Promise<boolean> }
+): Promise<{ row: Locator; pageNumber: number } | null> {
+  await expect(table).toBeVisible();
+  const nextBtn = table.getByRole('button', { name: 'Next page' });
+  let pageNumber = 1;
+
+  while (true) {
+    let candidate = table.locator('tbody tr', { hasText: matcher.primaryText });
+    if (matcher.secondaryText) {
+      candidate = candidate.filter({ hasText: matcher.secondaryText });
+    }
+    if (matcher.statusText) {
+      candidate = candidate.filter({ hasText: matcher.statusText });
+    }
+
+    if ((await candidate.count()) > 0) {
+      return { row: candidate.first(), pageNumber };
+    }
+
+    const canNext =
+      (await nextBtn.isVisible().catch(() => false)) && !(await nextBtn.isDisabled());
+    if (canNext) {
+      pageNumber += 1;
+      await nextBtn.click();
+      await expect(table.getByText(new RegExp(`^${pageNumber}\\s*/\\s*\\d+$`))).toBeVisible();
+      continue;
+    }
+
+    if (options?.loadMore) {
+      const loadedMore = await options.loadMore();
+      if (loadedMore) {
+        continue;
+      }
+    }
+
+    return null;
+  }
 }

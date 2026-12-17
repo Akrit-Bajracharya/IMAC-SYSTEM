@@ -171,6 +171,9 @@ export interface LeaveSetupContext {
   workingDaysPerWeek: number;
   leaveTypeId: string;
   leaveTypeCode: string;
+  preventNegativeBalance: boolean;
+  hasPreExistingBalanceRow: boolean;
+  usedUnallocatedFallback: boolean;
   initialUsed: number;
   initialRemaining: number;
   rangeStart: string;
@@ -182,51 +185,35 @@ export async function prepareLeaveFixtureContext(
   devReq: APIRequestContext
 ): Promise<LeaveSetupContext> {
   const ktmToday = getKathmanduTodayStr();
-  const year = parseInt(ktmToday.slice(0, 4), 10);
+  const currentYear = parseInt(ktmToday.slice(0, 4), 10);
 
   const meRes = await apiRequestJson<{
     employeeProfile?: { workingDaysPerWeek?: number } | null;
   }>(devReq, 'GET', '/api/employees/me');
   const workingDaysPerWeek = meRes.data?.employeeProfile?.workingDaysPerWeek ?? 5;
 
-  const [typesRes, balRes, myReqRes, holidays] = await Promise.all([
-    apiRequestJson<{
-      items?: Array<{
-        id: string;
-        code: string;
-        active: boolean;
-        preventNegativeBalance: boolean;
-      }>;
-    }>(devReq, 'GET', '/api/leave/types'),
-    apiRequestJson<{
-      items?: Array<{
-        leaveTypeId: string;
-        used: number;
-        remaining: number;
-        leaveType?: { code: string };
-      }>;
-    }>(devReq, 'GET', `/api/leave/balances/my?year=${year}`),
-    apiRequestJson<{
-      items?: Array<{
-        startDate: string;
-        endDate: string;
-        status: string;
-      }>;
-    }>(devReq, 'GET', `/api/leave/requests/my?year=${year}`),
-    getNonOptionalHolidayDates(devReq, year),
-  ]);
+  const typesRes = await apiRequestJson<{
+    items?: Array<{
+      id: string;
+      code: string;
+      active: boolean;
+      preventNegativeBalance: boolean;
+    }>;
+  }>(devReq, 'GET', '/api/leave/types');
 
   const activeTypes = (typesRes.data?.items ?? []).filter((t) => t.active);
-  const balances = balRes.data?.items ?? [];
   if (typesRes.status !== 200 || activeTypes.length === 0) {
     return {
       ok: false,
       reason: `No active leave types available (HTTP ${typesRes.status})`,
-      year,
+      year: currentYear,
       ktmToday,
       workingDaysPerWeek,
       leaveTypeId: '',
       leaveTypeCode: '',
+      preventNegativeBalance: true,
+      hasPreExistingBalanceRow: false,
+      usedUnallocatedFallback: false,
       initialUsed: 0,
       initialRemaining: 0,
       rangeStart: '',
@@ -235,132 +222,238 @@ export async function prepareLeaveFixtureContext(
     };
   }
 
-  // Prefer AL or any active type with >= 3 days remaining (or preventNegativeBalance=false).
-  let chosenType = activeTypes.find((t) => t.code === 'AL') ?? activeTypes[0]!;
-  let chosenBal = balances.find((b) => b.leaveTypeId === chosenType.id);
-  for (const lt of activeTypes) {
-    const b = balances.find((item) => item.leaveTypeId === lt.id);
-    if (!lt.preventNegativeBalance || (b && b.remaining >= 3)) {
-      if (lt.code === 'AL' || !chosenBal || chosenBal.remaining < 3) {
-        chosenType = lt;
-        chosenBal = b;
-        if (lt.code === 'AL') break;
+  const maxFutureAllowed = addCalendarDaysYmd(ktmToday, 360);
+  const yearObservations: string[] = [];
+
+  for (const candidateYear of [currentYear, currentYear + 1]) {
+    const [balRes, myReqRes, holidays] = await Promise.all([
+      apiRequestJson<{
+        items?: Array<{
+          leaveTypeId: string;
+          used: number;
+          remaining: number;
+          leaveType?: { code: string };
+        }>;
+      }>(devReq, 'GET', `/api/leave/balances/my?year=${candidateYear}`),
+      apiRequestJson<{
+        items?: Array<{
+          startDate: string;
+          endDate: string;
+          status: string;
+        }>;
+      }>(devReq, 'GET', `/api/leave/requests/my?year=${candidateYear}`),
+      getNonOptionalHolidayDates(devReq, candidateYear),
+    ]);
+
+    const balances = balRes.data?.items ?? [];
+
+    // Condition 2: prefer a leave type with a real balance >= 3d in candidateYear.
+    let chosenType: (typeof activeTypes)[number] | null = null;
+    let chosenBal: (typeof balances)[number] | undefined;
+    let usedUnallocatedFallback = false;
+
+    const realBalanceTypes = activeTypes.filter((lt) => {
+      const b = balances.find((item) => item.leaveTypeId === lt.id);
+      return Boolean(b && Number(b.remaining) >= 3);
+    });
+
+    if (realBalanceTypes.length > 0) {
+      chosenType =
+        realBalanceTypes.find((lt) => lt.code === 'AL' || lt.code === 'DEMO_ANNUAL') ??
+        realBalanceTypes[0]!;
+      chosenBal = balances.find((item) => item.leaveTypeId === chosenType!.id);
+    } else {
+      const fallbackType = activeTypes.find((lt) => !lt.preventNegativeBalance) ?? null;
+      if (fallbackType) {
+        chosenType = fallbackType;
+        chosenBal = balances.find((item) => item.leaveTypeId === fallbackType.id);
+        usedUnallocatedFallback = true;
       }
     }
-  }
 
-  const remaining = chosenBal?.remaining ?? 0;
-  if (chosenType.preventNegativeBalance && remaining < 3) {
-    return {
-      ok: false,
-      reason: `Insufficient remaining ${chosenType.code} balance for demo_dev (remaining=${remaining}, need >= 3)`,
-      year,
-      ktmToday,
-      workingDaysPerWeek,
-      leaveTypeId: chosenType.id,
-      leaveTypeCode: chosenType.code,
-      initialUsed: chosenBal?.used ?? 0,
-      initialRemaining: remaining,
-      rangeStart: '',
-      rangeEnd: '',
-      cancelSingleDate: '',
-    };
-  }
+    if (!chosenType) {
+      yearObservations.push(
+        `year=${candidateYear}: no active type with balance>=3d (balances=${balances.length}) or preventNegativeBalance=false`
+      );
+      continue;
+    }
 
-  const bookedDates = new Set<string>();
-  for (const r of myReqRes.data?.items ?? []) {
-    if (r.status === 'pending' || r.status === 'approved') {
-      let cur = r.startDate.slice(0, 10);
-      const end = r.endDate.slice(0, 10);
-      let guard = 0;
-      while (cur <= end && guard < 400) {
-        bookedDates.add(cur);
-        cur = addCalendarDaysYmd(cur, 1);
-        guard += 1;
+    const bookedDates = new Set<string>();
+    for (const r of myReqRes.data?.items ?? []) {
+      if (r.status === 'pending' || r.status === 'approved') {
+        let cur = r.startDate.slice(0, 10);
+        const end = r.endDate.slice(0, 10);
+        let guard = 0;
+        while (cur <= end && guard < 400) {
+          bookedDates.add(cur);
+          cur = addCalendarDaysYmd(cur, 1);
+          guard += 1;
+        }
       }
     }
-  }
 
-  const yearStart = `${year}-01-01`;
-  const yearEnd = `${year}-12-31`;
-  const minAllowed = addCalendarDaysYmd(ktmToday, -25) < yearStart ? yearStart : addCalendarDaysYmd(ktmToday, -25);
+    const yearStart = `${candidateYear}-01-01`;
+    const yearEnd = `${candidateYear}-12-31`;
+    const minAllowed =
+      candidateYear === currentYear
+        ? addCalendarDaysYmd(ktmToday, -25) < yearStart
+          ? yearStart
+          : addCalendarDaysYmd(ktmToday, -25)
+        : yearStart;
+    const maxAllowed =
+      candidateYear === currentYear
+        ? yearEnd
+        : yearEnd < maxFutureAllowed
+        ? yearEnd
+        : maxFutureAllowed;
 
-  const isFreeWorkday = (ymd: string): boolean =>
-    ymd >= minAllowed &&
-    ymd <= yearEnd &&
-    isWorkingDayForCount(ymd, workingDaysPerWeek) &&
-    !holidays.has(ymd) &&
-    !bookedDates.has(ymd);
+    const isFreeWorkday = (ymd: string): boolean =>
+      ymd >= minAllowed &&
+      ymd <= maxAllowed &&
+      isWorkingDayForCount(ymd, workingDaysPerWeek) &&
+      !holidays.has(ymd) &&
+      !bookedDates.has(ymd);
 
-  // Build candidate dates preferring ktmToday..yearEnd, then ktmToday-1..minAllowed.
-  const candidates: string[] = [];
-  for (let d = ktmToday; d <= yearEnd && candidates.length < 120; d = addCalendarDaysYmd(d, 1)) {
-    if (isFreeWorkday(d)) candidates.push(d);
-  }
-  if (candidates.length < 3) {
-    for (let d = addCalendarDaysYmd(ktmToday, -1); d >= minAllowed && candidates.length < 120; d = addCalendarDaysYmd(d, -1)) {
+    const candidates: string[] = [];
+    const scanStart = candidateYear === currentYear ? ktmToday : yearStart;
+    for (let d = scanStart; d <= maxAllowed && candidates.length < 120; d = addCalendarDaysYmd(d, 1)) {
       if (isFreeWorkday(d)) candidates.push(d);
     }
-    candidates.sort();
-  }
+    if (candidateYear === currentYear && candidates.length < 3) {
+      for (
+        let d = addCalendarDaysYmd(ktmToday, -1);
+        d >= minAllowed && candidates.length < 120;
+        d = addCalendarDaysYmd(d, -1)
+      ) {
+        if (isFreeWorkday(d)) candidates.push(d);
+      }
+      candidates.sort();
+    }
 
-  let rangeStart = '';
-  let rangeEnd = '';
-  for (let i = 0; i < candidates.length - 1; i += 1) {
-    const a = candidates[i]!;
-    const b = candidates[i + 1]!;
-    // Ensure a..b spans exclusively free working days (consecutive working days with no booked days between)
-    let validSpan = true;
-    let workingInSpan = 0;
-    for (let cur = a; cur <= b; cur = addCalendarDaysYmd(cur, 1)) {
-      if (bookedDates.has(cur)) {
-        validSpan = false;
+    let rangeStart = '';
+    let rangeEnd = '';
+    for (let i = 0; i < candidates.length - 1; i += 1) {
+      const a = candidates[i]!;
+      const b = candidates[i + 1]!;
+      let validSpan = true;
+      let workingInSpan = 0;
+      for (let cur = a; cur <= b; cur = addCalendarDaysYmd(cur, 1)) {
+        if (bookedDates.has(cur)) {
+          validSpan = false;
+          break;
+        }
+        if (isWorkingDayForCount(cur, workingDaysPerWeek) && !holidays.has(cur)) {
+          workingInSpan += 1;
+        }
+      }
+      if (validSpan && workingInSpan === 2) {
+        rangeStart = a;
+        rangeEnd = b;
         break;
       }
-      if (isWorkingDayForCount(cur, workingDaysPerWeek) && !holidays.has(cur)) {
-        workingInSpan += 1;
-      }
     }
-    if (validSpan && workingInSpan === 2) {
-      rangeStart = a;
-      rangeEnd = b;
-      break;
+
+    const cancelSingleDate =
+      candidates.find((d) => !rangeStart || d < rangeStart || d > rangeEnd) ?? '';
+
+    if (rangeStart && rangeEnd && cancelSingleDate) {
+      return {
+        ok: true,
+        year: candidateYear,
+        ktmToday,
+        workingDaysPerWeek,
+        leaveTypeId: chosenType.id,
+        leaveTypeCode: chosenType.code,
+        preventNegativeBalance: chosenType.preventNegativeBalance,
+        hasPreExistingBalanceRow: Boolean(chosenBal),
+        usedUnallocatedFallback,
+        initialUsed: Number(chosenBal?.used ?? 0),
+        initialRemaining: Number(chosenBal?.remaining ?? 0),
+        rangeStart,
+        rangeEnd,
+        cancelSingleDate,
+      };
     }
-  }
 
-  const cancelSingleDate =
-    candidates.find((d) => !rangeStart || d < rangeStart || d > rangeEnd) ?? '';
-
-  if (!rangeStart || !rangeEnd || !cancelSingleDate) {
-    return {
-      ok: false,
-      reason: `Could not find 2 consecutive free working days + 1 separate free working day in ${year}`,
-      year,
-      ktmToday,
-      workingDaysPerWeek,
-      leaveTypeId: chosenType.id,
-      leaveTypeCode: chosenType.code,
-      initialUsed: chosenBal?.used ?? 0,
-      initialRemaining: remaining,
-      rangeStart: '',
-      rangeEnd: '',
-      cancelSingleDate: '',
-    };
+    yearObservations.push(
+      `year=${candidateYear}: freeCandidates=${candidates.length} in [${minAllowed}..${maxAllowed}], bookedDays=${bookedDates.size}, could not find 2 consecutive + 1 separate`
+    );
   }
 
   return {
-    ok: true,
-    year,
+    ok: false,
+    reason: `No eligible free leave dates found (${yearObservations.join(' | ')})`,
+    year: currentYear,
     ktmToday,
     workingDaysPerWeek,
-    leaveTypeId: chosenType.id,
-    leaveTypeCode: chosenType.code,
-    initialUsed: chosenBal?.used ?? 0,
-    initialRemaining: remaining,
-    rangeStart,
-    rangeEnd,
-    cancelSingleDate,
+    leaveTypeId: '',
+    leaveTypeCode: '',
+    preventNegativeBalance: true,
+    hasPreExistingBalanceRow: false,
+    usedUnallocatedFallback: false,
+    initialUsed: 0,
+    initialRemaining: 0,
+    rangeStart: '',
+    rangeEnd: '',
+    cancelSingleDate: '',
   };
+}
+
+export interface MyOvertimeRow {
+  workDate: string;
+  hours: number | string;
+  status: string;
+}
+
+export interface OvertimePolicyShape {
+  dailyMaxHours: number;
+  weeklyMaxHours: number;
+  maxDaysPast: number;
+  maxDaysAhead: number;
+}
+
+export async function fetchAllMyOvertimeRequests(
+  devReq: APIRequestContext
+): Promise<{
+  ok: boolean;
+  status: number;
+  items: MyOvertimeRow[];
+  total: number;
+  policy: OvertimePolicyShape;
+}> {
+  const defaultPolicy: OvertimePolicyShape = {
+    dailyMaxHours: 4,
+    weeklyMaxHours: 12,
+    maxDaysPast: 30,
+    maxDaysAhead: 7,
+  };
+  const allItems: MyOvertimeRow[] = [];
+  let offset = 0;
+  let total = 0;
+  let policy = defaultPolicy;
+
+  while (true) {
+    const res = await apiRequestJson<{
+      items?: MyOvertimeRow[];
+      total?: number;
+      policy?: OvertimePolicyShape;
+    }>(devReq, 'GET', `/api/overtime/requests/my?status=all&limit=100&offset=${offset}`);
+
+    if (res.status !== 200) {
+      return { ok: false, status: res.status, items: allItems, total, policy };
+    }
+    if (res.data?.policy) {
+      policy = res.data.policy;
+    }
+    total = res.data?.total ?? allItems.length;
+    const pageItems = res.data?.items ?? [];
+    allItems.push(...pageItems);
+
+    if (pageItems.length === 0 || allItems.length >= total) {
+      return { ok: true, status: 200, items: allItems, total, policy };
+    }
+    offset += pageItems.length;
+  }
 }
 
 export interface OvertimeWeekPlan {
@@ -383,21 +476,13 @@ export async function prepareOvertimeWeekPlan(
   const ktmToday = getKathmanduTodayStr();
   const year = parseInt(ktmToday.slice(0, 4), 10);
 
-  const [meRes, otRes, leaveRes, holidays] = await Promise.all([
+  const [meRes, otAll, leaveRes, holidays] = await Promise.all([
     apiRequestJson<{ employeeProfile?: { workingDaysPerWeek?: number } | null }>(
       devReq,
       'GET',
       '/api/employees/me'
     ),
-    apiRequestJson<{
-      items?: Array<{ workDate: string; hours: number | string; status: string }>;
-      policy?: {
-        dailyMaxHours: number;
-        weeklyMaxHours: number;
-        maxDaysPast: number;
-        maxDaysAhead: number;
-      };
-    }>(devReq, 'GET', '/api/overtime/requests/my?status=all&limit=100'),
+    fetchAllMyOvertimeRequests(devReq),
     apiRequestJson<{
       items?: Array<{ startDate: string; endDate: string; status: string }>;
     }>(devReq, 'GET', `/api/leave/requests/my?year=${year}`),
@@ -405,17 +490,12 @@ export async function prepareOvertimeWeekPlan(
   ]);
 
   const workingDaysPerWeek = meRes.data?.employeeProfile?.workingDaysPerWeek ?? 5;
-  const policy = otRes.data?.policy ?? {
-    dailyMaxHours: 4,
-    weeklyMaxHours: 12,
-    maxDaysPast: 30,
-    maxDaysAhead: 7,
-  };
+  const policy = otAll.policy;
 
-  if (otRes.status !== 200) {
+  if (!otAll.ok) {
     return {
       ok: false,
-      reason: `GET /api/overtime/requests/my failed: HTTP ${otRes.status}`,
+      reason: `GET /api/overtime/requests/my failed: HTTP ${otAll.status}`,
       ktmToday,
       ...policy,
       weekStart: '',
@@ -426,7 +506,7 @@ export async function prepareOvertimeWeekPlan(
   }
 
   const activeOtByDate = new Map<string, number>();
-  for (const item of otRes.data?.items ?? []) {
+  for (const item of otAll.items) {
     if (item.status === 'pending' || item.status === 'approved') {
       const d = item.workDate.slice(0, 10);
       activeOtByDate.set(d, (activeOtByDate.get(d) ?? 0) + Number(item.hours));

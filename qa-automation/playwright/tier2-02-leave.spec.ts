@@ -1,7 +1,8 @@
 import { assertQaDatabaseUrl } from '../lib/dbGuard.js';
-import { expect, test, type Locator } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import {
   failWithScreenshot,
+  findRowAcrossTablePages,
   openRoleContext,
   recordBlocked,
   recordPass,
@@ -17,37 +18,6 @@ import {
 assertQaDatabaseUrl();
 
 const DUMMY_RUN_TAG = `T2-${Date.now().toString(36)}`;
-
-async function findRowAcrossTablePages(
-  table: Locator,
-  matcher: { startDate: string; endDate?: string; statusText?: string }
-): Promise<{ row: Locator; pageNumber: number } | null> {
-  await expect(table).toBeVisible();
-  const nextBtn = table.getByRole('button', { name: 'Next page' });
-  let pageNumber = 1;
-
-  while (true) {
-    let candidate = table.locator('tbody tr', { hasText: matcher.startDate });
-    if (matcher.endDate) {
-      candidate = candidate.filter({ hasText: matcher.endDate });
-    }
-    if (matcher.statusText) {
-      candidate = candidate.filter({ hasText: matcher.statusText });
-    }
-
-    if ((await candidate.count()) > 0) {
-      return { row: candidate.first(), pageNumber };
-    }
-
-    if (!(await nextBtn.isVisible().catch(() => false)) || (await nextBtn.isDisabled())) {
-      return null;
-    }
-
-    pageNumber += 1;
-    await nextBtn.click();
-    await expect(table.getByText(new RegExp(`^${pageNumber}\\s*/\\s*\\d+$`))).toBeVisible();
-  }
-}
 
 test.describe('Tier 2 Leave Workflows', () => {
   let setup: LeaveSetupContext | null = null;
@@ -147,8 +117,8 @@ test.describe('Tier 2 Leave Workflows', () => {
       await expect(page.getByText('Leave request submitted successfully.')).toBeVisible();
       const myTable = page.getByTestId('my-leave-table');
       const foundOnPage = await findRowAcrossTablePages(myTable, {
-        startDate: setup.rangeStart,
-        endDate: setup.rangeEnd,
+        primaryText: setup.rangeStart,
+        secondaryText: setup.rangeEnd,
         statusText: 'Pending',
       });
       if (!foundOnPage) {
@@ -161,12 +131,16 @@ test.describe('Tier 2 Leave Workflows', () => {
         });
       }
 
+      const balanceModeNote = setup.usedUnallocatedFallback
+        ? 'preventNegativeBalance=false fallback (no real balance>=3d)'
+        : `realBalance(remaining=${setup.initialRemaining})`;
+
       await recordPass(testInfo, {
         id: 'PW2-LV-02',
         area,
         role: 'demo_dev',
         summary: 'demo_dev submits multi-day leave request and sees Pending in My Leave',
-        actual: `leaveRequestId=${rangeRequestId}, type=${setup.leaveTypeCode}, range=${setup.rangeStart}..${setup.rangeEnd}, days=${rangeRequestDays}, status=pending, myLeavePage=${foundOnPage!.pageNumber}`,
+        actual: `leaveRequestId=${rangeRequestId}, year=${setup.year}, type=${setup.leaveTypeCode}, balanceMode=${balanceModeNote}, range=${setup.rangeStart}..${setup.rangeEnd}, days=${rangeRequestDays}, status=pending, myLeavePage=${foundOnPage!.pageNumber}`,
       });
     } finally {
       await context.close();
@@ -191,23 +165,35 @@ test.describe('Tier 2 Leave Workflows', () => {
     const devCtx = await openRoleContext(browser, 'demo_dev');
     const adminCtx = await openRoleContext(browser, 'demo_admin');
     try {
-      // Condition 5: capture used/remaining immediately before approval
+      const requestYear = parseInt(setup.rangeStart.slice(0, 4), 10);
+      // Condition 1 & 5: capture used/remaining for the request's year immediately before approval
       const preBalRes = await apiRequestJson<{
         items?: Array<{ leaveTypeId: string; used: number | string; remaining: number | string }>;
-      }>(devCtx.context.request, 'GET', `/api/leave/balances/my?year=${setup.year}`);
-      const preBal = (preBalRes.data?.items ?? []).find((b) => b.leaveTypeId === setup!.leaveTypeId);
-      if (preBalRes.status !== 200 || !preBal) {
+      }>(devCtx.context.request, 'GET', `/api/leave/balances/my?year=${requestYear}`);
+      if (preBalRes.status !== 200) {
         await recordBlocked(testInfo, {
           id: 'PW2-LV-03',
           area,
           role: 'demo_admin, demo_dev',
           summary: 'System admin approves leave request and status/balance update',
-          actual: `Could not read pre-approval balance for ${setup.leaveTypeCode}: HTTP ${preBalRes.status}`,
+          actual: `Could not read pre-approval balance for ${setup.leaveTypeCode} year=${requestYear}: HTTP ${preBalRes.status}`,
         });
         return;
       }
-      const beforeUsed = Number(preBal.used);
-      const beforeRemaining = Number(preBal.remaining);
+      const preBal = (preBalRes.data?.items ?? []).find((b) => b.leaveTypeId === setup!.leaveTypeId);
+      const preBalanceRowExisted = Boolean(preBal);
+      if (!preBal && setup.preventNegativeBalance) {
+        await recordBlocked(testInfo, {
+          id: 'PW2-LV-03',
+          area,
+          role: 'demo_admin, demo_dev',
+          summary: 'System admin approves leave request and status/balance update',
+          actual: `No pre-approval LeaveBalance row for ${setup.leaveTypeCode} year=${requestYear} (preventNegativeBalance=true)`,
+        });
+        return;
+      }
+      const beforeUsed = preBal ? Number(preBal.used) : 0;
+      const beforeRemaining = preBal ? Number(preBal.remaining) : 0;
 
       const [approvalsLoadRes] = await Promise.all([
         adminCtx.page.waitForResponse(
@@ -225,8 +211,8 @@ test.describe('Tier 2 Leave Workflows', () => {
 
       const approvalsTable = adminCtx.page.getByTestId('leave-approvals-table');
       const approvalsFound = await findRowAcrossTablePages(approvalsTable, {
-        startDate: setup.rangeStart,
-        endDate: setup.rangeEnd,
+        primaryText: setup.rangeStart,
+        secondaryText: setup.rangeEnd,
         statusText: 'Pending',
       });
       if (!approvalsFound) {
@@ -277,8 +263,8 @@ test.describe('Tier 2 Leave Workflows', () => {
       await waitForAuthHydration(devCtx.page);
       expect(devLeaveLoadRes.status()).toBe(200);
       const devFound = await findRowAcrossTablePages(devCtx.page.getByTestId('my-leave-table'), {
-        startDate: setup.rangeStart,
-        endDate: setup.rangeEnd,
+        primaryText: setup.rangeStart,
+        secondaryText: setup.rangeEnd,
         statusText: 'Approved',
       });
       if (!devFound) {
@@ -293,10 +279,19 @@ test.describe('Tier 2 Leave Workflows', () => {
 
       const postBalRes = await apiRequestJson<{
         items?: Array<{ leaveTypeId: string; used: number | string; remaining: number | string }>;
-      }>(devCtx.context.request, 'GET', `/api/leave/balances/my?year=${setup.year}`);
+      }>(devCtx.context.request, 'GET', `/api/leave/balances/my?year=${requestYear}`);
       const postBal = (postBalRes.data?.items ?? []).find((b) => b.leaveTypeId === setup!.leaveTypeId);
-      const afterUsed = Number(postBal?.used ?? NaN);
-      const afterRemaining = Number(postBal?.remaining ?? NaN);
+      if (postBalRes.status !== 200 || !postBal) {
+        return await failWithScreenshot(devCtx.page, testInfo, {
+          id: 'PW2-LV-03',
+          area,
+          role: 'demo_admin, demo_dev',
+          summary: 'System admin approves leave request and status/balance update',
+          actual: `Expected LeaveBalance row for ${setup.leaveTypeCode} year=${requestYear} after approval, got HTTP ${postBalRes.status} row=${Boolean(postBal)}`,
+        });
+      }
+      const afterUsed = Number(postBal.used);
+      const afterRemaining = Number(postBal.remaining);
 
       const deltaUsed = Math.round((afterUsed - beforeUsed) * 100);
       const deltaRemaining = Math.round((beforeRemaining - afterRemaining) * 100);
@@ -308,16 +303,20 @@ test.describe('Tier 2 Leave Workflows', () => {
           area,
           role: 'demo_admin, demo_dev',
           summary: 'System admin approves leave request and status/balance update',
-          actual: `Balance mismatch for days=${rangeRequestDays}: used ${beforeUsed}->${afterUsed}, remaining ${beforeRemaining}->${afterRemaining}`,
+          actual: `Balance mismatch for ${setup.leaveTypeCode} year=${requestYear} days=${rangeRequestDays}: used ${beforeUsed}->${afterUsed}, remaining ${beforeRemaining}->${afterRemaining}`,
         });
       }
+
+      const balFallbackNote = setup.usedUnallocatedFallback
+        ? 'preventNegativeBalance=false fallback (no real balance>=3d)'
+        : 'realBalance';
 
       await recordPass(testInfo, {
         id: 'PW2-LV-03',
         area,
         role: 'demo_admin, demo_dev',
         summary: 'System admin approves leave request; status becomes Approved and balance updates by exact days',
-        actual: `leaveRequestId=${rangeRequestId}, days=${rangeRequestDays}, used=${beforeUsed}->${afterUsed}, remaining=${beforeRemaining}->${afterRemaining}, approvalsPage=${approvalsFound.pageNumber}, myLeavePage=${devFound.pageNumber}`,
+        actual: `leaveRequestId=${rangeRequestId}, leaveType=${setup.leaveTypeCode}, year=${requestYear}, preBalanceRowExisted=${preBalanceRowExisted}, balanceMode=${balFallbackNote}, days=${rangeRequestDays}, used=${beforeUsed}->${afterUsed}, remaining=${beforeRemaining}->${afterRemaining}, approvalsPage=${approvalsFound.pageNumber}, myLeavePage=${devFound.pageNumber}`,
       });
     } finally {
       await devCtx.context.close();
@@ -464,7 +463,7 @@ test.describe('Tier 2 Leave Workflows', () => {
       expect(myLoadRes.status()).toBe(200);
 
       const foundPending = await findRowAcrossTablePages(page.getByTestId('my-leave-table'), {
-        startDate: setup.cancelSingleDate,
+        primaryText: setup.cancelSingleDate,
         statusText: 'Pending',
       });
       if (!foundPending) {

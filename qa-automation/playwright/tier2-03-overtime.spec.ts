@@ -1,7 +1,8 @@
 import { assertQaDatabaseUrl } from '../lib/dbGuard.js';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import {
   failWithScreenshot,
+  findRowAcrossTablePages,
   loadTier2Meta,
   openRoleContext,
   recordBlocked,
@@ -11,22 +12,35 @@ import {
 import {
   addCalendarDaysYmd,
   apiRequestJson,
+  fetchAllMyOvertimeRequests,
   getNonOptionalHolidayDates,
   isWorkingDayForCount,
   prepareOvertimeWeekPlan,
   verifyDevManagerIsPm,
   WEB_BASE_URL,
-  type DevProfileCheckResult,
-  type OvertimeWeekPlan,
 } from './tier2-fixtures.js';
 
 assertQaDatabaseUrl();
 
 const OT_RUN_TAG = `T2OT-${Date.now().toString(36)}`;
 
+function makeOvertimeLoadMore(page: Page, urlSubstring: string): () => Promise<boolean> {
+  return async () => {
+    const loadMoreBtn = page.getByRole('button', { name: 'Load More' });
+    if (!(await loadMoreBtn.isVisible().catch(() => false)) || (await loadMoreBtn.isDisabled())) {
+      return false;
+    }
+    await Promise.all([
+      page.waitForResponse(
+        (res) => res.url().includes(urlSubstring) && res.request().method() === 'GET'
+      ),
+      loadMoreBtn.click(),
+    ]);
+    return true;
+  };
+}
+
 test.describe('Tier 2 Overtime Workflows', () => {
-  let devManagerCheck: DevProfileCheckResult | null = null;
-  let otPlan: OvertimeWeekPlan | null = null;
   let createdOtId = '';
   let d1 = '';
 
@@ -34,11 +48,9 @@ test.describe('Tier 2 Overtime Workflows', () => {
     browser,
   }, testInfo) => {
     const area = 'Overtime';
-    const meta = loadTier2Meta();
     const { context, page } = await openRoleContext(browser, 'demo_dev');
     try {
-      devManagerCheck = await verifyDevManagerIsPm(context.request, meta.users.demo_pm.id);
-      otPlan = await prepareOvertimeWeekPlan(context.request);
+      const otPlan = await prepareOvertimeWeekPlan(context.request);
 
       if (!otPlan.ok || otPlan.freeDatesInWeek.length === 0) {
         await recordBlocked(testInfo, {
@@ -46,7 +58,7 @@ test.describe('Tier 2 Overtime Workflows', () => {
           area,
           role: 'demo_dev',
           summary: 'demo_dev submits overtime request via UI',
-          actual: otPlan.reason ?? 'No free overtime date available in policy window',
+          actual: otPlan.reason ?? `No free overtime date available (week=${otPlan.weekStart}..${otPlan.weekEnd}, used=${otPlan.existingWeekHours}h/${otPlan.weeklyMaxHours}h)`,
         });
         return;
       }
@@ -62,12 +74,17 @@ test.describe('Tier 2 Overtime Workflows', () => {
       await page.locator('#ot-compensation').selectOption('paid');
       await page.locator('#ot-reason').fill(`QA FIXTURES: Tier 2 OT request ${OT_RUN_TAG}`);
 
-      const [createRes] = await Promise.all([
+      const [createRes, myRefetchRes] = await Promise.all([
         page.waitForResponse(
           (res) =>
             res.url().startsWith(`${WEB_BASE_URL}/api/overtime/requests`) &&
             !res.url().includes('/approvals') &&
             res.request().method() === 'POST'
+        ),
+        page.waitForResponse(
+          (res) =>
+            res.url().startsWith(`${WEB_BASE_URL}/api/overtime/requests/my`) &&
+            res.request().method() === 'GET'
         ),
         page.getByRole('button', { name: 'Submit Overtime Request' }).click(),
       ]);
@@ -77,7 +94,7 @@ test.describe('Tier 2 Overtime Workflows', () => {
       } | null;
 
       if (createRes.status() !== 201 || !createBody?.request?.id) {
-        await failWithScreenshot(page, testInfo, {
+        return await failWithScreenshot(page, testInfo, {
           id: 'PW2-OT-01',
           area,
           role: 'demo_dev',
@@ -86,19 +103,40 @@ test.describe('Tier 2 Overtime Workflows', () => {
         });
       }
 
-      createdOtId = createBody!.request!.id!;
+      createdOtId = createBody.request.id;
+      if (myRefetchRes.status() !== 200) {
+        return await failWithScreenshot(page, testInfo, {
+          id: 'PW2-OT-01',
+          area,
+          role: 'demo_dev',
+          summary: 'demo_dev submits overtime request via UI',
+          actual: `Refetch GET /api/overtime/requests/my returned HTTP ${myRefetchRes.status()}`,
+        });
+      }
+
       await expect(page.getByText('Overtime request submitted successfully.')).toBeVisible();
 
-      const row = page.getByTestId('my-overtime-table').locator('tr', { hasText: d1 }).first();
-      await expect(row).toBeVisible();
-      await expect(row).toContainText('Pending');
+      const found = await findRowAcrossTablePages(
+        page.getByTestId('my-overtime-table'),
+        { primaryText: d1, statusText: 'Pending' },
+        { loadMore: makeOvertimeLoadMore(page, '/api/overtime/requests/my') }
+      );
+      if (!found) {
+        return await failWithScreenshot(page, testInfo, {
+          id: 'PW2-OT-01',
+          area,
+          role: 'demo_dev',
+          summary: 'demo_dev submits overtime request via UI',
+          actual: `Created overtimeRequestId=${createdOtId} (${d1}, Pending) not found on any page of my-overtime-table`,
+        });
+      }
 
       await recordPass(testInfo, {
         id: 'PW2-OT-01',
         area,
         role: 'demo_dev',
         summary: 'demo_dev submits overtime request and sees Pending status',
-        actual: `overtimeRequestId=${createdOtId}, workDate=${d1}, hours=2, status=pending`,
+        actual: `overtimeRequestId=${createdOtId}, workDate=${d1}, hours=2, status=pending, myOvertimePage=${found.pageNumber}`,
       });
     } finally {
       await context.close();
@@ -115,30 +153,47 @@ test.describe('Tier 2 Overtime Workflows', () => {
         area,
         role: 'demo_dev',
         summary: 'Self-approval of overtime request is refused',
-        actual: 'Blocked because PW2-OT-01 did not create an overtime request',
+        actual: `Blocked because PW2-OT-01 did not create an overtime request (createdOtId=none, d1=${d1 || 'none'})`,
       });
       return;
     }
 
     const { context, page } = await openRoleContext(browser, 'demo_dev');
     try {
-      await page.goto('/employee/overtime-approvals');
+      const [approvalsLoad] = await Promise.all([
+        page.waitForResponse(
+          (res) =>
+            res.url().includes('/api/overtime/requests/approvals') &&
+            res.request().method() === 'GET'
+        ),
+        page.goto('/employee/overtime-approvals'),
+      ]);
       await waitForAuthHydration(page);
+      expect(approvalsLoad.status()).toBe(200);
       await expect(
         page.getByRole('heading', { level: 1, name: 'Overtime Approvals' })
       ).toBeVisible();
 
-      // Even if demo_dev's own row appears in approvals table, Approve/Reject must never be rendered on own row
-      const ownRow = page.getByTestId('overtime-approvals-table').locator('tr', { hasText: d1 });
-      const ownApproveCount = await ownRow.getByRole('button', { name: 'Approve' }).count();
-      if (ownApproveCount > 0) {
-        await failWithScreenshot(page, testInfo, {
-          id: 'PW2-OT-02',
-          area,
-          role: 'demo_dev',
-          summary: 'Self-approval of overtime request is refused',
-          actual: `Own overtime row unexpectedly shows ${ownApproveCount} Approve button(s)`,
-        });
+      // If overtime-approvals-table renders, page through it and verify Approve never renders on demo_dev's own row
+      const approvalsTable = page.getByTestId('overtime-approvals-table');
+      if (await approvalsTable.isVisible().catch(() => false)) {
+        const ownFound = await findRowAcrossTablePages(
+          approvalsTable,
+          { primaryText: d1 },
+          { loadMore: makeOvertimeLoadMore(page, '/api/overtime/requests/approvals') }
+        );
+        if (ownFound) {
+          const ownApproveCount = await ownFound.row.getByRole('button', { name: 'Approve' }).count();
+          if (ownApproveCount > 0) {
+            await failWithScreenshot(page, testInfo, {
+              id: 'PW2-OT-02',
+              area,
+              role: 'demo_dev',
+              summary: 'Self-approval of overtime request is refused',
+              actual: `Own overtime row unexpectedly shows ${ownApproveCount} Approve button(s)`,
+            });
+          }
+        }
       }
 
       const selfApproveRes = await apiRequestJson<{ error?: string }>(
@@ -173,61 +228,87 @@ test.describe('Tier 2 Overtime Workflows', () => {
     browser,
   }, testInfo) => {
     const area = 'Overtime';
-    // Condition 3: verify via API that demo_pm is demo_dev's managerUserId; else BLOCKED
-    if (!devManagerCheck?.ok) {
-      await recordBlocked(testInfo, {
-        id: 'PW2-OT-03',
-        area,
-        role: 'demo_pm',
-        summary: 'Manager (demo_pm) approves direct report overtime request',
-        actual: devManagerCheck?.reason ?? 'Could not confirm demo_pm is demo_dev managerUserId via API',
-      });
-      return;
-    }
-
-    if (!createdOtId) {
-      await recordBlocked(testInfo, {
-        id: 'PW2-OT-03',
-        area,
-        role: 'demo_pm',
-        summary: 'Manager (demo_pm) approves direct report overtime request',
-        actual: 'Blocked because PW2-OT-01 did not create an overtime request',
-      });
-      return;
-    }
-
-    const { context, page } = await openRoleContext(browser, 'demo_pm');
+    const meta = loadTier2Meta();
+    const devCtx = await openRoleContext(browser, 'demo_dev');
+    const pmCtx = await openRoleContext(browser, 'demo_pm');
     try {
-      await page.goto('/employee/overtime-approvals');
-      await waitForAuthHydration(page);
+      // Condition 3 & 4: work out precondition independently via GET /api/employees/me
+      const managerCheck = await verifyDevManagerIsPm(
+        devCtx.context.request,
+        meta.users.demo_pm.id
+      );
+      if (!managerCheck.ok) {
+        await recordBlocked(testInfo, {
+          id: 'PW2-OT-03',
+          area,
+          role: 'demo_pm',
+          summary: 'Manager (demo_pm) approves direct report overtime request',
+          actual: managerCheck.reason ?? `Expected managerUserId=${meta.users.demo_pm.id}, got ${String(managerCheck.managerUserId)}`,
+        });
+        return;
+      }
+
+      if (!createdOtId) {
+        await recordBlocked(testInfo, {
+          id: 'PW2-OT-03',
+          area,
+          role: 'demo_pm',
+          summary: 'Manager (demo_pm) approves direct report overtime request',
+          actual: `Blocked because PW2-OT-01 did not create a pending overtime request (observed managerUserId=${managerCheck.managerUserId}, createdOtId=none)`,
+        });
+        return;
+      }
+
+      const [approvalsLoad] = await Promise.all([
+        pmCtx.page.waitForResponse(
+          (res) =>
+            res.url().includes('/api/overtime/requests/approvals') &&
+            res.request().method() === 'GET'
+        ),
+        pmCtx.page.goto('/employee/overtime-approvals'),
+      ]);
+      await waitForAuthHydration(pmCtx.page);
+      expect(approvalsLoad.status()).toBe(200);
       await expect(
-        page.getByRole('heading', { level: 1, name: 'Overtime Approvals' })
+        pmCtx.page.getByRole('heading', { level: 1, name: 'Overtime Approvals' })
       ).toBeVisible();
 
-      const table = page.getByTestId('overtime-approvals-table');
-      await expect(table).toBeVisible();
-      const targetRow = table
-        .locator('tr', { hasText: 'Demo Full-Stack Engineer' })
-        .filter({ hasText: d1 })
-        .first();
-      await expect(targetRow).toBeVisible();
+      const table = pmCtx.page.getByTestId('overtime-approvals-table');
+      const approvalsFound = await findRowAcrossTablePages(
+        table,
+        {
+          primaryText: 'Demo Full-Stack Engineer',
+          secondaryText: d1,
+          statusText: 'Pending',
+        },
+        { loadMore: makeOvertimeLoadMore(pmCtx.page, '/api/overtime/requests/approvals') }
+      );
+      if (!approvalsFound) {
+        return await failWithScreenshot(pmCtx.page, testInfo, {
+          id: 'PW2-OT-03',
+          area,
+          role: 'demo_pm',
+          summary: 'Manager (demo_pm) approves direct report overtime request',
+          actual: `Pending overtimeRequestId=${createdOtId} (Demo Full-Stack Engineer, ${d1}) not found on any page of overtime-approvals-table`,
+        });
+      }
 
-      await targetRow.getByRole('button', { name: 'Approve' }).click();
+      await approvalsFound.row.getByRole('button', { name: 'Approve' }).click();
       await expect(
-        page.getByRole('heading', { name: 'Approve Overtime Request' })
+        pmCtx.page.getByRole('heading', { name: 'Approve Overtime Request' })
       ).toBeVisible();
 
       const [approveRes] = await Promise.all([
-        page.waitForResponse(
+        pmCtx.page.waitForResponse(
           (res) =>
             res.url().includes(`/api/overtime/requests/${createdOtId}/approve`) &&
             res.request().method() === 'POST'
         ),
-        page.getByRole('button', { name: 'Confirm Approval' }).click(),
+        pmCtx.page.getByRole('button', { name: 'Confirm Approval' }).click(),
       ]);
 
       if (approveRes.status() !== 200) {
-        await failWithScreenshot(page, testInfo, {
+        await failWithScreenshot(pmCtx.page, testInfo, {
           id: 'PW2-OT-03',
           area,
           role: 'demo_pm',
@@ -236,26 +317,21 @@ test.describe('Tier 2 Overtime Workflows', () => {
         });
       }
 
-      await expect(page.getByText('Overtime request approved.')).toBeVisible();
+      await expect(pmCtx.page.getByText('Overtime request approved.')).toBeVisible();
 
       // Verify in demo_dev's list
-      const devCtx = await openRoleContext(browser, 'demo_dev');
-      try {
-        const verify = await apiRequestJson<{
-          items?: Array<{ id: string; status: string }>;
-        }>(devCtx.context.request, 'GET', '/api/overtime/requests/my?status=approved&limit=50');
-        const approved = (verify.data?.items ?? []).find((r) => r.id === createdOtId);
-        if (!approved || approved.status !== 'approved') {
-          await failWithScreenshot(page, testInfo, {
-            id: 'PW2-OT-03',
-            area,
-            role: 'demo_pm',
-            summary: 'Manager (demo_pm) approves direct report overtime request',
-            actual: `Expected overtimeRequestId=${createdOtId} status=approved, found ${approved?.status ?? 'missing'}`,
-          });
-        }
-      } finally {
-        await devCtx.context.close();
+      const verify = await apiRequestJson<{
+        items?: Array<{ id: string; status: string }>;
+      }>(devCtx.context.request, 'GET', '/api/overtime/requests/my?status=approved&limit=100');
+      const approved = (verify.data?.items ?? []).find((r) => r.id === createdOtId);
+      if (!approved || approved.status !== 'approved') {
+        await failWithScreenshot(pmCtx.page, testInfo, {
+          id: 'PW2-OT-03',
+          area,
+          role: 'demo_pm',
+          summary: 'Manager (demo_pm) approves direct report overtime request',
+          actual: `Expected overtimeRequestId=${createdOtId} status=approved, found ${approved?.status ?? 'missing'}`,
+        });
       }
 
       await recordPass(testInfo, {
@@ -263,10 +339,11 @@ test.describe('Tier 2 Overtime Workflows', () => {
         area,
         role: 'demo_pm',
         summary: 'demo_pm (verified managerUserId) approves demo_dev overtime request via UI',
-        actual: `overtimeRequestId=${createdOtId}, managerUserId=${devManagerCheck.managerUserId}, workDate=${d1}, status=approved`,
+        actual: `overtimeRequestId=${createdOtId}, managerUserId=${managerCheck.managerUserId}, workDate=${d1}, status=approved, approvalsPage=${approvalsFound.pageNumber}`,
       });
     } finally {
-      await context.close();
+      await devCtx.context.close();
+      await pmCtx.context.close();
     }
   });
 
@@ -280,7 +357,7 @@ test.describe('Tier 2 Overtime Workflows', () => {
         area,
         role: 'demo_dev',
         summary: 'Duplicate overtime date shows expected error message',
-        actual: 'Blocked because PW2-OT-01 did not create an initial overtime request',
+        actual: `Blocked because PW2-OT-01 did not create an initial overtime request (createdOtId=none, d1=${d1 || 'none'})`,
       });
       return;
     }
@@ -334,51 +411,52 @@ test.describe('Tier 2 Overtime Workflows', () => {
     browser,
   }, testInfo) => {
     const area = 'Overtime';
-    if (!otPlan?.ok) {
-      await recordBlocked(testInfo, {
-        id: 'PW2-OT-05',
-        area,
-        role: 'demo_dev',
-        summary: 'Daily and weekly overtime caps produce exact error messages',
-        actual: otPlan?.reason ?? 'No eligible overtime week plan available',
-      });
-      return;
-    }
-
+    const meta = loadTier2Meta();
     const { context, page } = await openRoleContext(browser, 'demo_dev');
     try {
-      // 1. Recompute live weekly usage and free dates without editing/deleting any existing non-QA requests
-      const [otRes, leaveRes, holidays] = await Promise.all([
-        apiRequestJson<{
-          items?: Array<{ workDate: string; hours: number | string; status: string }>;
-          policy?: {
-            dailyMaxHours: number;
-            weeklyMaxHours: number;
-            maxDaysPast: number;
-            maxDaysAhead: number;
-          };
-        }>(context.request, 'GET', '/api/overtime/requests/my?status=all&limit=100'),
-        apiRequestJson<{
-          items?: Array<{ startDate: string; endDate: string; status: string }>;
-        }>(
-          context.request,
-          'GET',
-          `/api/leave/requests/my?year=${parseInt(otPlan.ktmToday.slice(0, 4), 10)}`
-        ),
-        getNonOptionalHolidayDates(context.request, parseInt(otPlan.ktmToday.slice(0, 4), 10)),
+      // Condition 4: work out PW2-OT-05 preconditions independently
+      const [profileCheck, otPlan, otAll] = await Promise.all([
+        verifyDevManagerIsPm(context.request, meta.users.demo_pm.id),
+        prepareOvertimeWeekPlan(context.request),
+        fetchAllMyOvertimeRequests(context.request),
       ]);
 
-      const policy = otRes.data?.policy ?? {
-        dailyMaxHours: otPlan.dailyMaxHours,
-        weeklyMaxHours: otPlan.weeklyMaxHours,
-        maxDaysPast: otPlan.maxDaysPast,
-        maxDaysAhead: otPlan.maxDaysAhead,
-      };
-      const workingDaysPerWeek = devManagerCheck?.workingDaysPerWeek ?? 5;
+      if (!otPlan.ok) {
+        await recordBlocked(testInfo, {
+          id: 'PW2-OT-05',
+          area,
+          role: 'demo_dev',
+          summary: 'Daily and weekly overtime caps produce exact error messages',
+          actual: otPlan.reason ?? `No eligible overtime week plan (week=${otPlan.weekStart}..${otPlan.weekEnd}, observedWeeklyTotal=${otPlan.existingWeekHours}h/${otPlan.weeklyMaxHours}h, freeDays=${otPlan.freeDatesInWeek.length})`,
+        });
+        return;
+      }
+
+      if (!otAll.ok) {
+        await recordBlocked(testInfo, {
+          id: 'PW2-OT-05',
+          area,
+          role: 'demo_dev',
+          summary: 'Daily and weekly overtime caps produce exact error messages',
+          actual: `GET /api/overtime/requests/my failed: HTTP ${otAll.status}`,
+        });
+        return;
+      }
+
+      const year = parseInt(otPlan.ktmToday.slice(0, 4), 10);
+      const [leaveRes, holidays] = await Promise.all([
+        apiRequestJson<{
+          items?: Array<{ startDate: string; endDate: string; status: string }>;
+        }>(context.request, 'GET', `/api/leave/requests/my?year=${year}`),
+        getNonOptionalHolidayDates(context.request, year),
+      ]);
+
+      const policy = otAll.policy;
+      const workingDaysPerWeek = profileCheck.workingDaysPerWeek;
 
       const activeOtDates = new Set<string>();
       let usedWeekCents = 0;
-      for (const item of otRes.data?.items ?? []) {
+      for (const item of otAll.items) {
         if (item.status === 'pending' || item.status === 'approved') {
           const dt = item.workDate.slice(0, 10);
           activeOtDates.add(dt);
@@ -421,7 +499,7 @@ test.describe('Tier 2 Overtime Workflows', () => {
       const usedWeekHours = Math.round(usedWeekCents) / 100;
       let headroomLeft = Math.round((policy.weeklyMaxHours - usedWeekHours) * 100) / 100;
 
-      // Condition 4: if insufficient headroom on free days, BLOCKED with observed weekly total
+      // If insufficient headroom on free days, BLOCKED with observed weekly total
       if (
         remFreeDates.length === 0 ||
         remFreeDates.length * policy.dailyMaxHours <= headroomLeft
@@ -431,7 +509,7 @@ test.describe('Tier 2 Overtime Workflows', () => {
           area,
           role: 'demo_dev',
           summary: 'Daily and weekly overtime caps produce exact error messages',
-          actual: `Insufficient weekly headroom without modifying existing requests: week=${otPlan.weekStart}..${otPlan.weekEnd}, observedWeeklyTotal=${usedWeekHours}h/${policy.weeklyMaxHours}h, remainingFreeDays=${remFreeDates.length}, dailyMax=${policy.dailyMaxHours}h`,
+          actual: `Insufficient weekly headroom without modifying existing requests: week=${otPlan.weekStart}..${otPlan.weekEnd}, observedWeeklyTotal=${usedWeekHours}h/${policy.weeklyMaxHours}h, totalRequests=${otAll.total}, remainingFreeDays=${remFreeDates.length}, dailyMax=${policy.dailyMaxHours}h`,
         });
         return;
       }
