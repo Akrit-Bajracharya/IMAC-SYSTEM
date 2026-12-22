@@ -22,6 +22,43 @@ function isMonToFriYmd(ymd: string): boolean {
   return dow >= 1 && dow <= 5;
 }
 
+interface AttachmentUploadResponse {
+  attachment?: { id?: string };
+  id?: string;
+  error?: string;
+  message?: string;
+}
+
+function extractUploadedAttachmentId(data: unknown): string | undefined {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return undefined;
+  }
+  const rec = data as AttachmentUploadResponse;
+  return rec.attachment?.id ?? rec.id;
+}
+
+function getTopLevelKeys(data: unknown): string[] {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    return [];
+  }
+  return Object.keys(data as Record<string, unknown>);
+}
+
+function recordLeaveDocBlocked(reporter: PilotReporter, reason: string): void {
+  reporter.record({
+    id: 'LEAVE-DOCUMENT-CHECK',
+    suite: 'Batch 2 (Read-Only)',
+    status: 'BLOCKED',
+    summary: 'Leave supporting document download & list access matrix (F-1)',
+    actual: reason,
+  });
+  const origRecord = reporter.record.bind(reporter);
+  reporter.record = (entry) => {
+    if (entry.id === 'LEAVE-DOCUMENT-CHECK') return;
+    origRecord(entry);
+  };
+}
+
 /**
  * Resolves a demo_dev leave_request with an attached PDF in imac_qa:
  * 1. Lists existing requests via GET /api/leave/requests/my (apps/api/src/routes/leave.ts:235-330,
@@ -92,21 +129,31 @@ async function ensureDemoDevLeaveWithAttachment(
   // (requester upload requires `attachment:upload` at permissions.ts:191 and status === 'pending' at attachments.ts:195-213)
   for (const lr of requestsWithoutAttachment) {
     if (lr.status !== 'pending') continue;
-    const uploadRes = await dev.uploadMultipart<{ id?: string }>(
+    const uploadRes = await dev.uploadMultipart<AttachmentUploadResponse>(
       `/api/attachments?entityType=leave_request&entityId=${lr.id}`,
       VALID_PDF_BYTES,
       'qa-leave-proof.pdf',
       'application/pdf'
     );
-    if (uploadRes.status === 201 && uploadRes.data?.id) {
+    const is2xx = uploadRes.status >= 200 && uploadRes.status < 300;
+    const uploadedAttachmentId = extractUploadedAttachmentId(uploadRes.data);
+    if (is2xx && uploadedAttachmentId) {
       reporter.addNote(
-        `LEAVE-DOCUMENT-CHECK fixture: reused existing pending demo_dev leave_request="${lr.id}" after uploading PDF attachment="${uploadRes.data.id}".`
+        `LEAVE-DOCUMENT-CHECK fixture: reused existing pending demo_dev leave_request="${lr.id}" after uploading PDF attachment="${uploadedAttachmentId}".`
       );
       return {
         leaveId: lr.id,
-        attachmentId: uploadRes.data.id,
+        attachmentId: uploadedAttachmentId,
         created: false,
       };
+    }
+    if (is2xx) {
+      const topKeys = getTopLevelKeys(uploadRes.data);
+      recordLeaveDocBlocked(
+        reporter,
+        `Existing leave_request="${lr.id}" PDF upload returned HTTP ${uploadRes.status} without attachment id (top-level keys: [${topKeys.join(', ')}])`
+      );
+      return { leaveId: '', attachmentId: '', created: false };
     }
   }
 
@@ -269,36 +316,29 @@ async function ensureDemoDevLeaveWithAttachment(
     return { leaveId: '', attachmentId: '', created: false };
   }
 
-  const uploadRes = await dev.uploadMultipart<{ id?: string; error?: string; message?: string }>(
+  const uploadRes = await dev.uploadMultipart<AttachmentUploadResponse>(
     `/api/attachments?entityType=leave_request&entityId=${createdLeaveId}`,
     VALID_PDF_BYTES,
     'qa-leave-proof.pdf',
     'application/pdf'
   );
-  if (uploadRes.status !== 201 || !uploadRes.data?.id) {
-    const reasonText = `Created leave_request="${createdLeaveId}" (${chosenDate}) but PDF upload failed: HTTP ${uploadRes.status}${uploadRes.data?.error ? ` ${uploadRes.data.error}` : ''}`;
-    reporter.record({
-      id: 'LEAVE-DOCUMENT-CHECK',
-      suite: 'Batch 2 (Read-Only)',
-      status: 'BLOCKED',
-      summary: 'Leave supporting document download & list access matrix (F-1)',
-      actual: reasonText,
-    });
-    const origRecord = reporter.record.bind(reporter);
-    reporter.record = (entry) => {
-      if (entry.id === 'LEAVE-DOCUMENT-CHECK') return;
-      origRecord(entry);
-    };
+  const uploadIs2xx = uploadRes.status >= 200 && uploadRes.status < 300;
+  const uploadedAttachmentId = extractUploadedAttachmentId(uploadRes.data);
+  if (!uploadIs2xx || !uploadedAttachmentId) {
+    const reasonText = uploadIs2xx
+      ? `Created leave_request="${createdLeaveId}" (${chosenDate}) but PDF upload returned HTTP ${uploadRes.status} without attachment id (top-level keys: [${getTopLevelKeys(uploadRes.data).join(', ')}])`
+      : `Created leave_request="${createdLeaveId}" (${chosenDate}) but PDF upload failed: HTTP ${uploadRes.status}${uploadRes.data?.error ? ` ${uploadRes.data.error}` : ''}`;
+    recordLeaveDocBlocked(reporter, reasonText);
     return { leaveId: '', attachmentId: '', created: false };
   }
 
   reporter.addNote(
-    `QA FIXTURES: created leave_request="${createdLeaveId}" (${chosenDate}, ${chosenTypeCode}) for demo_dev with supporting PDF attachment="${uploadRes.data.id}".`
+    `QA FIXTURES: created leave_request="${createdLeaveId}" (${chosenDate}, ${chosenTypeCode}) for demo_dev with supporting PDF attachment="${uploadedAttachmentId}".`
   );
 
   return {
     leaveId: createdLeaveId,
-    attachmentId: uploadRes.data.id,
+    attachmentId: uploadedAttachmentId,
     created: true,
   };
 }
