@@ -118,21 +118,21 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
   };
 
   const mockRoleDev = {
-    id: 'role-dev-id',
+    id: '11111111-1111-4111-8111-111111111101',
     name: 'Developer',
     description: 'Dev work',
     isActive: true,
   };
 
   const mockRoleTest = {
-    id: 'role-test-id',
+    id: '11111111-1111-4111-8111-111111111102',
     name: 'QA Tester',
     description: 'Testing work',
     isActive: true,
   };
 
   const mockRoleUnassigned = {
-    id: 'role-unassigned-id',
+    id: '11111111-1111-4111-8111-111111111103',
     name: 'Marketing Specialist',
     description: 'Not assigned to dev',
     isActive: true,
@@ -198,7 +198,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       setupAuth(mockEmployeeSession);
 
       const existingLog = {
-        id: 'log-past-id',
+        id: '22222222-2222-4222-8222-222222222201',
         employeeProfileId: mockEmployeeProfile.id,
         date: new Date('2026-10-20'),
         status: 'submitted',
@@ -235,7 +235,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
 
       const res = await request(app)
-        .patch('/api/work-logs/log-past-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222201')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [
@@ -329,14 +329,14 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       setupAuth(mockEmployeeSession);
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-empty-id',
+        id: '22222222-2222-4222-8222-222222222202',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [],
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/draft-empty-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222202/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(400);
@@ -441,14 +441,14 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       setupAuth(mockEmployeeSession);
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'already-sub-log-id',
+        id: '22222222-2222-4222-8222-222222222203',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'submitted',
         entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/already-sub-log-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222203/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(400);
@@ -468,7 +468,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       });
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-mismatch-id',
+        id: '22222222-2222-4222-8222-222222222204',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ workRoleId: mockRoleDev.id, hours: 6 }], // 6 != 8
@@ -478,7 +478,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
 
       const res = await request(app)
-        .post('/api/work-logs/draft-mismatch-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222204/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(422);
@@ -532,7 +532,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       });
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-warn-id',
+        id: '22222222-2222-4222-8222-222222222205',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ workRoleId: mockRoleDev.id, hours: 7 }], // 7 != 8
@@ -542,13 +542,13 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       vi.mocked(db.workLogDay.updateMany).mockResolvedValue({ count: 1 });
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'draft-warn-id',
+        id: '22222222-2222-4222-8222-222222222205',
         status: 'submitted',
         entries: [{ workRoleId: mockRoleDev.id, hours: 7 }],
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/draft-warn-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222205/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(200);
@@ -569,7 +569,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       });
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-allow-id',
+        id: '22222222-2222-4222-8222-222222222206',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ workRoleId: mockRoleDev.id, hours: 5 }],
@@ -579,13 +579,13 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       vi.mocked(db.workLogDay.updateMany).mockResolvedValue({ count: 1 });
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'draft-allow-id',
+        id: '22222222-2222-4222-8222-222222222206',
         status: 'submitted',
         entries: [{ workRoleId: mockRoleDev.id, hours: 5 }],
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/draft-allow-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222206/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(200);
@@ -601,7 +601,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       setupAuth(mockEmployeeSession);
       vi.mocked(db.systemSetting.findUnique).mockResolvedValue(null); // default 'warn'
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-dynamic-id',
+        id: '22222222-2222-4222-8222-222222222207',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
@@ -611,13 +611,13 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       vi.mocked(db.workLogDay.updateMany).mockResolvedValue({ count: 1 });
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'draft-dynamic-id',
+        id: '22222222-2222-4222-8222-222222222207',
         status: 'submitted',
         entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
       } as any);
 
       const submit1 = await request(app)
-        .post('/api/work-logs/draft-dynamic-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222207/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(submit1.status).toBe(200);
@@ -644,14 +644,14 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         return null;
       });
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-dynamic-2',
+        id: '22222222-2222-4222-8222-222222222208',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
       } as any);
 
       const submit2 = await request(app)
-        .post('/api/work-logs/draft-dynamic-2/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222208/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(submit2.status).toBe(422);
@@ -670,7 +670,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       });
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-fallback-id',
+        id: '22222222-2222-4222-8222-222222222209',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
@@ -680,13 +680,13 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       vi.mocked(db.workLogDay.updateMany).mockResolvedValue({ count: 1 });
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'draft-fallback-id',
+        id: '22222222-2222-4222-8222-222222222209',
         status: 'submitted',
         entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/draft-fallback-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222209/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       // Mismatch handling should fall back to 'warn', succeeding with warning
@@ -708,7 +708,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       const submittedTwoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'sub-mismatch-id',
+        id: '22222222-2222-4222-8222-222222222210',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'submitted',
         submittedAt: submittedTwoHoursAgo,
@@ -716,7 +716,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/sub-mismatch-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222210')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 6 }], // 6 != 8
@@ -745,20 +745,20 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       const submittedTwoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'sub-warn-id',
+        id: '22222222-2222-4222-8222-222222222211',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'submitted',
         submittedAt: submittedTwoHoursAgo,
         entries: [{ id: 'e1', workRoleId: mockRoleDev.id, hours: 8 }],
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'sub-warn-id',
+        id: '22222222-2222-4222-8222-222222222211',
         status: 'submitted',
         entries: [{ id: 'e2', workRoleId: mockRoleDev.id, hours: 6 }],
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/sub-warn-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222211')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
@@ -784,20 +784,20 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       ]);
       const submittedTwoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'sub-allow-id',
+        id: '22222222-2222-4222-8222-222222222212',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'submitted',
         submittedAt: submittedTwoHoursAgo,
         entries: [{ id: 'e1', workRoleId: mockRoleDev.id, hours: 8 }],
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'sub-allow-id',
+        id: '22222222-2222-4222-8222-222222222212',
         status: 'submitted',
         entries: [{ id: 'e2', workRoleId: mockRoleDev.id, hours: 6 }],
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/sub-allow-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222212')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 6 }],
@@ -821,19 +821,19 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         { workRoleId: mockRoleDev.id } as any,
       ]);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-block-edit-id',
+        id: '22222222-2222-4222-8222-222222222213',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ id: 'e1', workRoleId: mockRoleDev.id, hours: 8 }],
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'draft-block-edit-id',
+        id: '22222222-2222-4222-8222-222222222213',
         status: 'draft',
         entries: [{ id: 'e2', workRoleId: mockRoleDev.id, hours: 5 }], // 5 != 8
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/draft-block-edit-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222213')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 5 }],
@@ -855,20 +855,20 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
 
       vi.mocked(db.workRole.findMany).mockResolvedValue([mockRoleDev as any]);
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'admin-override-mismatch-id',
+        id: '22222222-2222-4222-8222-222222222214',
         employeeProfileId: 'target-profile-id',
         status: 'submitted',
         entries: [{ id: 'e1', workRoleId: mockRoleDev.id, hours: 8 }],
         employeeProfile: { standardShiftHours: 8 },
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'admin-override-mismatch-id',
+        id: '22222222-2222-4222-8222-222222222214',
         status: 'submitted',
         entries: [{ id: 'e2', workRoleId: mockRoleDev.id, hours: 4 }], // 4 != 8, admin override allowed!
       } as any);
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/admin-override-mismatch-id/override')
+        .patch('/api/admin/work-logs/22222222-2222-4222-8222-222222222214/override')
         .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`])
         .send({
           reason: 'Correcting system error on shift hours',
@@ -890,19 +890,19 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         { workRoleId: mockRoleDev.id } as any,
       ]);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'draft-to-edit',
+        id: '22222222-2222-4222-8222-222222222215',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         entries: [{ id: 'old-e', workRoleId: mockRoleDev.id, hours: 4 }],
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'draft-to-edit',
+        id: '22222222-2222-4222-8222-222222222215',
         status: 'draft',
         entries: [{ id: 'new-e', workRoleId: mockRoleDev.id, hours: 8 }],
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/draft-to-edit')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222215')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
@@ -922,21 +922,21 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       // Submitted 2 hours ago (within 24h default window)
       const submittedTwoHoursAgo = new Date(Date.now() - 2 * 3600 * 1000);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'submitted-recent-id',
+        id: '22222222-2222-4222-8222-222222222216',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'submitted',
         submittedAt: submittedTwoHoursAgo,
         entries: [{ id: 'old-e', workRoleId: mockRoleDev.id, hours: 8 }],
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'submitted-recent-id',
+        id: '22222222-2222-4222-8222-222222222216',
         status: 'submitted',
         submittedAt: submittedTwoHoursAgo,
         entries: [{ id: 'new-e', workRoleId: mockRoleDev.id, hours: 8, description: 'Updated' }],
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/submitted-recent-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222216')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 8, description: 'Updated' }],
@@ -948,7 +948,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
           data: expect.objectContaining({
             action: 'work_log.edited_after_submit',
             entityType: 'WorkLogDay',
-            entityId: 'submitted-recent-id',
+            entityId: '22222222-2222-4222-8222-222222222216',
             actorUserId: mockEmployeeUser.id,
           }),
         }),
@@ -965,7 +965,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       // Submitted 30 hours ago (> 24h window)
       const submitted30HoursAgo = new Date(Date.now() - 30 * 3600 * 1000);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'submitted-old-id',
+        id: '22222222-2222-4222-8222-222222222217',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'submitted',
         submittedAt: submitted30HoursAgo,
@@ -973,7 +973,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/submitted-old-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222217')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
@@ -992,7 +992,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         { workRoleId: mockRoleDev.id } as any,
       ]);
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'approved-log-id',
+        id: '22222222-2222-4222-8222-222222222218',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'approved',
         submittedAt: new Date(),
@@ -1000,7 +1000,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       } as any);
 
       const res = await request(app)
-        .patch('/api/work-logs/approved-log-id')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222218')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
@@ -1017,7 +1017,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       vi.mocked(db.workRole.findMany).mockResolvedValue([mockRoleDev as any]);
       const submitted30HoursAgo = new Date(Date.now() - 30 * 3600 * 1000);
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'submitted-old-id',
+        id: '22222222-2222-4222-8222-222222222217',
         employeeProfileId: 'some-other-emp-profile-id',
         status: 'submitted',
         submittedAt: submitted30HoursAgo,
@@ -1025,13 +1025,13 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         employeeProfile: { standardShiftHours: 8 },
       } as any);
       vi.mocked(db.workLogDay.update).mockResolvedValue({
-        id: 'submitted-old-id',
+        id: '22222222-2222-4222-8222-222222222217',
         status: 'submitted',
         entries: [{ id: 'new-e', workRoleId: mockRoleDev.id, hours: 8, description: 'Admin corrected' }],
       } as any);
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/submitted-old-id/override')
+        .patch('/api/admin/work-logs/22222222-2222-4222-8222-222222222217/override')
         .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`])
         .send({
           reason: 'Manager approved correction for missed clock-out',
@@ -1046,7 +1046,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
             action: 'work_log.admin_override',
             actorUserId: mockAdminUser.id,
             entityType: 'WorkLogDay',
-            entityId: 'submitted-old-id',
+            entityId: '22222222-2222-4222-8222-222222222217',
             afterSnapshot: expect.objectContaining({
               reason: 'Manager approved correction for missed clock-out',
             }),
@@ -1060,7 +1060,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       setupAuth(mockAdminSession, null);
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/some-id/override')
+        .patch('/api/admin/work-logs/22222222-2222-4222-8222-222222222219/override')
         .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`])
         .send({
           reason: '   ',
@@ -1083,7 +1083,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       for (const { session } of nonAdmins) {
         setupAuth(session);
         const res = await request(app)
-          .patch('/api/admin/work-logs/any-id/override')
+          .patch('/api/admin/work-logs/22222222-2222-4222-8222-222222222220/override')
           .set('Cookie', [`IMAC_SESSION=${session.id}`])
           .send({
             reason: 'Unauthorized override attempt',
@@ -1106,7 +1106,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue(null);
 
       const res = await request(app)
-        .get('/api/work-logs/other-emp-log')
+        .get('/api/work-logs/22222222-2222-4222-8222-222222222221')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(404);
@@ -1123,7 +1123,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue(null);
 
       const res = await request(app)
-        .patch('/api/work-logs/other-emp-log')
+        .patch('/api/work-logs/22222222-2222-4222-8222-222222222221')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
         .send({
           entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
@@ -1259,7 +1259,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         vi.mocked(db.workLogDay.findFirst).mockResolvedValue(null);
 
         const res = await request(app)
-          .get('/api/work-logs/someone-elses-log-id')
+          .get('/api/work-logs/22222222-2222-4222-8222-222222222222')
           .set('Cookie', [`IMAC_SESSION=${session.id}`]);
 
         expect(res.status).toBe(404);
@@ -1276,7 +1276,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
 
       const oldUpdatedAt = new Date('2026-10-27T10:00:00.000Z');
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'optimistic-lock-id',
+        id: '22222222-2222-4222-8222-222222222223',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         updatedAt: oldUpdatedAt,
@@ -1289,13 +1289,13 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       vi.mocked(db.workLogDay.updateMany).mockResolvedValue({ count: 0 });
       // findUnique shows the log is still draft
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'optimistic-lock-id',
+        id: '22222222-2222-4222-8222-222222222223',
         status: 'draft',
         updatedAt: new Date('2026-10-27T10:05:00.000Z'),
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/optimistic-lock-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222223/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(409);
@@ -1307,7 +1307,7 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       setupAuth(mockEmployeeSession);
 
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue({
-        id: 'already-sub-id',
+        id: '22222222-2222-4222-8222-222222222224',
         employeeProfileId: mockEmployeeProfile.id,
         status: 'draft',
         updatedAt: new Date(),
@@ -1319,12 +1319,12 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
       vi.mocked(db.workLogDay.updateMany).mockResolvedValue({ count: 0 });
       // findUnique shows another request already submitted it
       vi.mocked(db.workLogDay.findUnique).mockResolvedValue({
-        id: 'already-sub-id',
+        id: '22222222-2222-4222-8222-222222222224',
         status: 'submitted',
       } as any);
 
       const res = await request(app)
-        .post('/api/work-logs/already-sub-id/submit')
+        .post('/api/work-logs/22222222-2222-4222-8222-222222222224/submit')
         .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
 
       expect(res.status).toBe(400);
@@ -1384,6 +1384,117 @@ describe('Daily Work Log Subsystem (Step 8b)', () => {
         .send({
           date: '2026-10-27',
           entries: [{ workRoleId: mockRoleDev.id, hours: 0.254 }],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+    });
+  });
+
+  // ── 12. Step 27d: UUID Route Guards, workRoleId & Override Reason Limits ───────
+  describe('12. Step 27d: UUID Route Guards, workRoleId & Override Reason Limits', () => {
+    it('GET /api/work-logs/:id returns 404 not_found for non-UUID id without querying DB', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockEmployeeSession);
+
+      const res = await request(app)
+        .get('/api/work-logs/not-a-uuid')
+        .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
+
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe('not_found');
+      expect(db.workLogDay.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('PATCH /api/work-logs/:id returns 404 not_found for non-UUID id without querying DB', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockEmployeeSession);
+
+      const res = await request(app)
+        .patch('/api/work-logs/not-a-uuid')
+        .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
+        .send({
+          entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
+        });
+
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe('not_found');
+      expect(db.workLogDay.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('POST /api/work-logs/:id/submit returns 404 not_found for non-UUID id without querying DB', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockEmployeeSession);
+
+      const res = await request(app)
+        .post('/api/work-logs/not-a-uuid/submit')
+        .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
+
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe('not_found');
+      expect(db.workLogDay.findFirst).not.toHaveBeenCalled();
+    });
+
+    it('PATCH /api/admin/work-logs/:id/override returns 404 not_found for non-UUID id without querying DB', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockAdminSession, null);
+
+      const res = await request(app)
+        .patch('/api/admin/work-logs/not-a-uuid/override')
+        .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`])
+        .send({
+          reason: 'Admin correction',
+          entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
+        });
+
+      expect(res.status).toBe(404);
+      expect(res.body.error).toBe('not_found');
+      expect(db.workLogDay.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('POST /api/work-logs rejects non-UUID workRoleId with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockEmployeeSession);
+
+      const res = await request(app)
+        .post('/api/work-logs')
+        .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`])
+        .send({
+          date: '2026-10-27',
+          entries: [{ workRoleId: 'not-a-uuid', hours: 8 }],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+    });
+
+    it('PATCH /api/admin/work-logs/:id/override rejects non-UUID workRoleId with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockAdminSession, null);
+
+      const res = await request(app)
+        .patch('/api/admin/work-logs/22222222-2222-4222-8222-222222222219/override')
+        .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`])
+        .send({
+          reason: 'Admin correction',
+          entries: [{ workRoleId: 'not-a-uuid', hours: 8 }],
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.workRole.findMany).not.toHaveBeenCalled();
+    });
+
+    it('PATCH /api/admin/work-logs/:id/override rejects reason exceeding 1000 characters with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockAdminSession, null);
+
+      const res = await request(app)
+        .patch('/api/admin/work-logs/22222222-2222-4222-8222-222222222219/override')
+        .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`])
+        .send({
+          reason: 'R'.repeat(1001),
+          entries: [{ workRoleId: mockRoleDev.id, hours: 8 }],
         });
 
       expect(res.status).toBe(400);

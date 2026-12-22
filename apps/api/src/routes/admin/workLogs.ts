@@ -18,6 +18,7 @@ import {
   validateWorkLogEntriesProjectAndTask,
   enrichSingleWorkLogWithProjectAndTask,
 } from '../../services/workLog.js';
+import { isValidUuid } from '../../services/projectAccess.js';
 
 export const adminWorkLogsRouter = Router();
 
@@ -37,6 +38,13 @@ adminWorkLogsRouter.patch(
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const { reason, entries } = req.body as AdminWorkLogOverrideInput;
     const logId = req.params['id'];
+
+    if (!isValidUuid(logId)) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Work log not found',
+      });
+    }
 
     // Verify all roles in entries exist and are active in the system
     const rolesCheck = await validateActiveWorkRoles(entries);

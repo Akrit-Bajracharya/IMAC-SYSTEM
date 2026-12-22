@@ -22,6 +22,7 @@ async function main(): Promise<void> {
   const { setupBatch3Fixtures } = await import('./batch3/fixtures.js');
   const { runBatch3ReportScopingTests } = await import('./batch3/reportScoping.js');
   const { runBatch3TimeLogTests } = await import('./batch3/timeLogs.js');
+  const { runBatch3HrOvertimeApprovalTest } = await import('./batch3/overtimeHrApproval.js');
   const { db } = await import('../apps/api/src/db.js');
 
   const reporter = new PilotReporter();
@@ -46,10 +47,11 @@ async function main(): Promise<void> {
       sessions: { admin, hr, pm, designer },
     };
 
-    // Modular Batch 3 suite runners (Part 3 + Part 2).
+    // Modular Batch 3 suite runners (Part 3 + Part 2 + Step 27d HR OT approval).
     const suites: Array<(context: typeof ctx, rep: typeof reporter) => Promise<void>> = [
       runBatch3ReportScopingTests,
       runBatch3TimeLogTests,
+      runBatch3HrOvertimeApprovalTest,
     ];
 
     for (const runSuite of suites) {

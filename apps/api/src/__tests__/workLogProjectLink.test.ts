@@ -66,7 +66,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
     updatedAt: new Date(),
   };
 
-  const mockRoleDevId = 'role-dev-uuid-1111';
+  const mockRoleDevId = '44444444-4444-4444-8444-444444444401';
   const validProjectId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
   const otherProjectId = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
   const validTaskId = '10101010-1010-4010-8010-101010101010';
@@ -239,14 +239,14 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       ] as any);
 
       const mockCreatedLog = {
-        id: 'log-1',
+        id: '55555555-5555-4555-8555-555555555501',
         employeeProfileId: mockEmpProfile.id,
         date: new Date('2026-10-29'),
         status: 'draft',
         entries: [
           {
             id: 'entry-1',
-            workLogDayId: 'log-1',
+            workLogDayId: '55555555-5555-4555-8555-555555555501',
             workRoleId: mockRoleDevId,
             hours: 4,
             description: 'Coding',
@@ -300,7 +300,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       vi.mocked(db.projectMember.findMany).mockResolvedValue([]); // Not a member
 
       const res = await request(app)
-        .patch('/api/work-logs/log-1')
+        .patch('/api/work-logs/55555555-5555-4555-8555-555555555501')
         .set('Cookie', cookie)
         .send({
           entries: [
@@ -322,7 +322,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       const cookie = setupAuth(mockAdminUser);
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/log-1/override')
+        .patch('/api/admin/work-logs/55555555-5555-4555-8555-555555555501/override')
         .set('Cookie', cookie)
         .send({
           reason: 'Correcting billing info',
@@ -343,7 +343,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       const cookie = setupAuth(mockAdminUser);
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/log-1/override')
+        .patch('/api/admin/work-logs/55555555-5555-4555-8555-555555555501/override')
         .set('Cookie', cookie)
         .send({
           reason: 'Correcting billing info',
@@ -365,7 +365,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       vi.mocked(db.project.findMany).mockResolvedValue([]);
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/log-1/override')
+        .patch('/api/admin/work-logs/55555555-5555-4555-8555-555555555501/override')
         .set('Cookie', cookie)
         .send({
           reason: 'Admin override test',
@@ -392,14 +392,14 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       ] as any);
 
       const mockUpdatedLog = {
-        id: 'log-1',
+        id: '55555555-5555-4555-8555-555555555501',
         employeeProfileId: mockEmpProfile.id,
         date: new Date('2026-10-29'),
         status: 'draft',
         entries: [
           {
             id: 'entry-1',
-            workLogDayId: 'log-1',
+            workLogDayId: '55555555-5555-4555-8555-555555555501',
             workRoleId: mockRoleDevId,
             hours: 4,
             projectId: validProjectId,
@@ -413,7 +413,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
         return cb({
           workLogDay: {
             findUnique: vi.fn().mockResolvedValue({
-              id: 'log-1',
+              id: '55555555-5555-4555-8555-555555555501',
               status: 'draft',
               entries: [],
               employeeProfile: mockEmpProfile,
@@ -431,7 +431,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       });
 
       const res = await request(app)
-        .patch('/api/admin/work-logs/log-1/override')
+        .patch('/api/admin/work-logs/55555555-5555-4555-8555-555555555501/override')
         .set('Cookie', cookie)
         .send({
           reason: 'Admin adjustment without project membership',
@@ -457,14 +457,14 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       const cookie = setupAuth(mockEmpUser);
 
       const mockOldLog = {
-        id: 'old-log-1',
+        id: '55555555-5555-4555-8555-555555555502',
         employeeProfileId: mockEmpProfile.id,
         date: new Date('2026-10-01'),
         status: 'draft',
         entries: [
           {
             id: 'entry-old',
-            workLogDayId: 'old-log-1',
+            workLogDayId: '55555555-5555-4555-8555-555555555502',
             workRoleId: mockRoleDevId,
             hours: 4,
             description: 'Legacy work',
@@ -478,7 +478,7 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       vi.mocked(db.workLogDay.findFirst).mockResolvedValue(mockOldLog as any);
 
       const res = await request(app)
-        .get('/api/work-logs/old-log-1')
+        .get('/api/work-logs/55555555-5555-4555-8555-555555555502')
         .set('Cookie', cookie);
 
       expect(res.status).toBe(200);
@@ -492,14 +492,14 @@ describe('Step 10e Part A: Daily Work Log Project/Task Linking & Read Resolution
       const cookie = setupAuth(mockOtherEmpUser, { ...mockEmpProfile, userId: otherEmpUserId });
 
       const mockLog = {
-        id: 'log-departed',
+        id: '55555555-5555-4555-8555-555555555503',
         employeeProfileId: mockEmpProfile.id,
         date: new Date('2026-10-15'),
         status: 'submitted',
         entries: [
           {
             id: 'entry-dep',
-            workLogDayId: 'log-departed',
+            workLogDayId: '55555555-5555-4555-8555-555555555503',
             workRoleId: mockRoleDevId,
             hours: 5,
             projectId: validProjectId,

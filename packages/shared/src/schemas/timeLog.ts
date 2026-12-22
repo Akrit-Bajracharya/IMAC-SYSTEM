@@ -1,12 +1,15 @@
 import { z } from 'zod';
-import { isQuarterHourIncrement } from './workLog.js';
+import { isQuarterHourIncrement, isValidCalendarDate } from './workLog.js';
 
 const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
 
 export const createTimeLogSchema = z
   .object({
     taskId: z.string().uuid('Invalid taskId format').nullable().optional(),
-    workDate: z.string().regex(dateRegex, 'workDate must be in YYYY-MM-DD format'),
+    workDate: z
+      .string()
+      .regex(dateRegex, 'workDate must be in YYYY-MM-DD format')
+      .refine(isValidCalendarDate, { message: 'Invalid calendar date' }),
     hours: z
       .number()
       .positive('Hours must be greater than 0')
@@ -28,7 +31,11 @@ export type CreateTimeLogInput = z.infer<typeof createTimeLogSchema>;
 export const patchTimeLogSchema = z
   .object({
     taskId: z.string().uuid('Invalid taskId format').nullable().optional(),
-    workDate: z.string().regex(dateRegex, 'workDate must be in YYYY-MM-DD format').optional(),
+    workDate: z
+      .string()
+      .regex(dateRegex, 'workDate must be in YYYY-MM-DD format')
+      .refine(isValidCalendarDate, { message: 'Invalid calendar date' })
+      .optional(),
     hours: z
       .number()
       .positive('Hours must be greater than 0')

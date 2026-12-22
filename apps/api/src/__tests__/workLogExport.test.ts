@@ -70,7 +70,7 @@ describe('Daily Work Log Excel Export Subsystem (Step 8c)', () => {
   };
 
   const mockEmployeeProfile = {
-    id: 'profile-uuid-john',
+    id: '11111111-1111-4111-8111-111111111111',
     userId: mockEmployeeUser.id,
     employeeCode: 'EMP-001',
     department: 'Engineering',
@@ -81,7 +81,7 @@ describe('Daily Work Log Excel Export Subsystem (Step 8c)', () => {
   };
 
   const mockOtherProfile = {
-    id: 'profile-uuid-jane',
+    id: '22222222-2222-4222-8222-222222222222',
     userId: mockOtherEmployeeUser.id,
     employeeCode: 'EMP-002',
     department: 'Design',
@@ -92,13 +92,13 @@ describe('Daily Work Log Excel Export Subsystem (Step 8c)', () => {
   };
 
   const mockRoleDev = {
-    id: 'role-dev-id',
+    id: '33333333-3333-4333-8333-333333333333',
     name: 'Developer',
     isActive: true,
   };
 
   const mockRoleDesign = {
-    id: 'role-des-id',
+    id: '44444444-4444-4444-8444-444444444444',
     name: 'Designer',
     isActive: true,
   };
@@ -703,6 +703,63 @@ describe('Daily Work Log Excel Export Subsystem (Step 8c)', () => {
       const res3 = await request(testApp).get('/api/work-logs/export');
       expect(res3.status).toBe(429);
       expect(res3.body.error).toBe('too_many_requests');
+    });
+  });
+
+  // ── 10. Step 27d Export Filter Validation ──────────────────────────────────────
+  describe('10. Step 27d Export Filter Validation', () => {
+    it('rejects non-UUID employee filter with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockAdminSession, null);
+
+      const res = await request(app)
+        .get('/api/work-logs/export?startDate=2026-10-01&endDate=2026-10-15&employee=not-a-uuid')
+        .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`]);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.workLogEntry.count).not.toHaveBeenCalled();
+    });
+
+    it('rejects non-UUID workRoleId filter with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockEmployeeSession);
+
+      const res = await request(app)
+        .get('/api/work-logs/export?startDate=2026-10-01&endDate=2026-10-15&workRoleId=not-a-uuid')
+        .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.workLogEntry.count).not.toHaveBeenCalled();
+    });
+
+    it('rejects team filter exceeding 100 chars with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockAdminSession, null);
+
+      const longTeam = 'T'.repeat(101);
+      const res = await request(app)
+        .get(`/api/work-logs/export?startDate=2026-10-01&endDate=2026-10-15&team=${longTeam}`)
+        .set('Cookie', [`IMAC_SESSION=${mockAdminSession.id}`]);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.workLogEntry.count).not.toHaveBeenCalled();
+    });
+
+    it('rejects projectId filter exceeding 100 chars with 400 validation_error', async () => {
+      const app = createApp({ csrfDisabled: true });
+      setupAuth(mockEmployeeSession);
+
+      const longProject = 'P'.repeat(101);
+      const res = await request(app)
+        .get(`/api/work-logs/export?startDate=2026-10-01&endDate=2026-10-15&projectId=${longProject}`)
+        .set('Cookie', [`IMAC_SESSION=${mockEmployeeSession.id}`]);
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.workLogEntry.count).not.toHaveBeenCalled();
     });
   });
 });

@@ -29,6 +29,7 @@ import {
   enrichWorkLogsWithProjectAndTask,
   enrichSingleWorkLogWithProjectAndTask,
 } from '../services/workLog.js';
+import { isValidUuid } from '../services/projectAccess.js';
 import { getWorkLogPolicies } from '../services/workLogPolicies.js';
 import {
   buildWorkLogExcelWorkbook,
@@ -392,6 +393,14 @@ workLogsRouter.get(
   '/:id',
   requirePermission('worklog:readOwn'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
+    const logId = req.params['id'];
+    if (!isValidUuid(logId)) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Work log not found',
+      });
+    }
+
     const profile = await getEmployeeProfile(req.user!.id);
     if (!profile) {
       return res.status(404).json({
@@ -402,7 +411,7 @@ workLogsRouter.get(
 
     const log = await db.workLogDay.findFirst({
       where: {
-        id: req.params['id'],
+        id: logId,
         employeeProfileId: profile.id,
       },
       include: {
@@ -596,6 +605,13 @@ workLogsRouter.patch(
     const { entries } = req.body as PatchWorkLogInput;
     const logId = req.params['id'];
 
+    if (!isValidUuid(logId)) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Work log not found',
+      });
+    }
+
     const profile = await getEmployeeProfile(req.user!.id);
     if (!profile) {
       return res.status(404).json({
@@ -767,6 +783,13 @@ workLogsRouter.post(
   requirePermission('worklog:writeOwn'),
   asyncHandler(async (req: AuthRequest, res: Response) => {
     const logId = req.params['id'];
+
+    if (!isValidUuid(logId)) {
+      return res.status(404).json({
+        error: 'not_found',
+        message: 'Work log not found',
+      });
+    }
 
     const profile = await getEmployeeProfile(req.user!.id);
     if (!profile) {

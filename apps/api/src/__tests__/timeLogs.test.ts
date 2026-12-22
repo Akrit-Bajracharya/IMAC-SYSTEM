@@ -669,4 +669,49 @@ describe('Step 10d: Time Logs Subsystem Tests', () => {
       );
     });
   });
+
+  describe('Step 27d: Impossible Calendar Date Rejection', () => {
+    it('rejects impossible calendar date (2026-02-30) on POST with 400 validation_error', async () => {
+      const cookie = setupAuth(employeeUserId);
+      vi.mocked(db.project.findUnique).mockResolvedValue({ id: validProjectId } as any);
+      vi.mocked(db.projectMember.findUnique as any).mockResolvedValue({
+        projectId: validProjectId,
+        userId: employeeUserId,
+        projectRole: 'member',
+      } as any);
+
+      const res = await request(app)
+        .post(`/api/projects/${validProjectId}/time-logs`)
+        .set('Cookie', cookie)
+        .send({
+          workDate: '2026-02-30',
+          hours: 2,
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.$transaction).not.toHaveBeenCalled();
+    });
+
+    it('rejects impossible calendar date (2026-04-31) on PATCH with 400 validation_error', async () => {
+      const cookie = setupAuth(employeeUserId);
+      vi.mocked(db.project.findUnique).mockResolvedValue({ id: validProjectId } as any);
+      vi.mocked(db.projectMember.findUnique as any).mockResolvedValue({
+        projectId: validProjectId,
+        userId: employeeUserId,
+        projectRole: 'member',
+      } as any);
+
+      const res = await request(app)
+        .patch(`/api/projects/${validProjectId}/time-logs/${validTimeLogId}`)
+        .set('Cookie', cookie)
+        .send({
+          workDate: '2026-04-31',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error).toBe('validation_error');
+      expect(db.$transaction).not.toHaveBeenCalled();
+    });
+  });
 });

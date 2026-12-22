@@ -17,9 +17,11 @@ export function isValidCalendarDate(dateStr: string): boolean {
   return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
 }
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export const workLogEntrySchema = z.object({
   id: z.string().uuid().optional(),
-  workRoleId: z.string().min(1, 'workRoleId is required'),
+  workRoleId: z.string().regex(UUID_REGEX, 'workRoleId must be a valid UUID'),
   hours: z
     .number()
     .positive('Hours must be greater than 0')
@@ -56,7 +58,11 @@ export const patchWorkLogSchema = z.object({
 });
 
 export const adminWorkLogOverrideSchema = z.object({
-  reason: z.string().trim().min(1, 'Reason is required and cannot be empty'),
+  reason: z
+    .string()
+    .trim()
+    .min(1, 'Reason is required and cannot be empty')
+    .max(1000, 'Reason cannot exceed 1000 characters'),
   entries: workLogEntriesArraySchema,
 });
 
@@ -97,10 +103,10 @@ export const workLogExportQuerySchema = z
       .string()
       .regex(/^\d{4}-\d{2}-\d{2}$/, 'endDate must be formatted as YYYY-MM-DD')
       .refine(isValidCalendarDate, { message: 'Invalid calendar date for endDate' }),
-    employee: z.string().trim().min(1).optional(),
-    team: z.string().trim().min(1).optional(),
-    workRoleId: z.string().trim().min(1).optional(),
-    projectId: z.string().trim().min(1).optional(),
+    employee: z.string().trim().regex(UUID_REGEX, 'Invalid employee ID format').optional(),
+    team: z.string().trim().min(1).max(100).optional(),
+    workRoleId: z.string().trim().regex(UUID_REGEX, 'Invalid workRoleId format').optional(),
+    projectId: z.string().trim().min(1).max(100).optional(),
     status: z.enum(['draft', 'submitted', 'approved', 'rejected']).optional(),
   })
   .refine(
