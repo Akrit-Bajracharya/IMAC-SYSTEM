@@ -1,6 +1,6 @@
 # Pilot QA Results (`imac_qa`)
 
-- **Executed At (Asia/Kathmandu)**: `2026-12-22, 09:38:32`
+- **Executed At (Asia/Kathmandu)**: `2026-12-22, 14:05:01`
 - **Running API**: `http://127.0.0.1:3001`
 - **Database Proof**: `current_database() = imac_qa`, verified live via `qa_noprofile_admin` (`d1ae5baa-e9af-49f4-b3bf-02f9ecd0322b`)
 - **Total Logins Used**: 6 (once per role, 0 failed logins)
@@ -15,7 +15,7 @@
 | `TEST-19A-01` | Phase 1 (Read-Only) | **PASS** | Audit Log API RBAC 401/403/200 across all roles |  |
 | `TEST-19A-02` | Phase 1 (Read-Only) | **PASS** | Audit Log API PM project scoping & 404 isolation |  |
 | `TEST-19A-03` | Phase 1 (Read-Only) | **PASS** | Audit Log API query validation & dynamic Asia/Kathmandu date bounds |  |
-| `TEST-19A-04` | Phase 1 (Read-Only) | **PASS** | Audit Log API privacy & snapshot allow-list sanitization (null-actor verified via SEEDED FIXTURE) | Verified on adminItems=100, pmItems=3; null-actor checked via SEEDED FIXTURE (4eabcf16-5dce-4e79-ac34-65269b69c3e9). |
+| `TEST-19A-04` | Phase 1 (Read-Only) | **PASS** | Audit Log API privacy & snapshot allow-list sanitization (null-actor verified via SEEDED FIXTURE) | Verified on adminItems=100, pmItems=100; null-actor checked via SEEDED FIXTURE (84b5da4d-9a3d-4a4b-a66a-bdb33cb94ae2). |
 | `TEST-19A-05` | Phase 1 (Read-Only) | **PASS** | Audit Log API read-only invariant (404/405 on mutations, no read audit entry) |  |
 | `TEST-19A-FIX-01` | Phase 1 (Read-Only) | **PASS** | Audit Log API rejects duplicate array & nested object query params with 400 |  |
 | `TEST-19A-FIX-02` | Phase 1 (Read-Only) | **PASS** | Audit Log API PM isolation from WorkLogDay / work_log.* rows |  |
@@ -26,10 +26,10 @@
 | `LIVE-19A-03` | Phase 1 (Mutating) | **PASS** | Live Postgres project-linked work_log.edited_after_submit never leaks to PM |  |
 | `LIVE-19A-05` | Phase 1 (Mutating) | **PASS** | Live Postgres task & message audit snapshot omits sensitive description/body |  |
 | `TEST-DB-01` | Phase 1 (Mutating) | **PASS** | Project lifecycle append-only AuditLog entries and snapshot privacy |  |
-| `TEST-DB-02` | Phase 1 (Mutating) | **PASS** | Task lifecycle append-only AuditLog entries and privacy | DELETE /api/projects/6cfc15fa-089c-4619-ab62-a28fcf24e566/tasks/5ac04900-d7ed-4036-9a19-2a9452d9c503 -> HTTP 200 body={"ok":true,"deletedTaskId":"5ac04900-d7ed-4036-9a19-2a9452d9c503"}; AuditLog(action='task.deleted', entityId='5ac04900-d7ed-4036-9a19-2a9452d9c503')={"id":"6b0f0f96-eac7-4981-adf6-61246509d318","action":"task.deleted","entityType":"task","entityId":"5ac04900-d7ed-4036-9a19-2a9452d9c503","actorUserId":"4dc56e98-20a2-42a7-b7d8-bd86cce5fee9","beforeSnapshot":{"title":"QA DB-02 Root Task Updated","projectId":"6cfc15fa-089c-4619-ab62-a28fcf24e566","commentCount":0,"subtaskCount":0},"afterSnapshot":null,"createdAt":"2026-12-22T03:53:32.291Z"} |
+| `TEST-DB-02` | Phase 1 (Mutating) | **PASS** | Task lifecycle append-only AuditLog entries and privacy | DELETE /api/projects/589fa1ac-815a-4f73-88da-e63d82172818/tasks/1865e1f1-155e-4c83-b4ca-1eaadc6049ac -> HTTP 200 body={"ok":true,"deletedTaskId":"1865e1f1-155e-4c83-b4ca-1eaadc6049ac"}; AuditLog(action='task.deleted', entityId='1865e1f1-155e-4c83-b4ca-1eaadc6049ac')={"id":"0b79c04a-1034-418e-9822-ba8d0f71178b","action":"task.deleted","entityType":"task","entityId":"1865e1f1-155e-4c83-b4ca-1eaadc6049ac","actorUserId":"4dc56e98-20a2-42a7-b7d8-bd86cce5fee9","beforeSnapshot":{"title":"QA DB-02 Root Task Updated","projectId":"589fa1ac-815a-4f73-88da-e63d82172818","commentCount":0,"subtaskCount":0},"afterSnapshot":null,"createdAt":"2026-12-22T08:20:01.269Z"} |
 
 ## Known Seed / Environment Findings
 
 - Known demo-seed bug (not fixed per QA rules): apps/api/scripts/demoDataDefs.ts:1425 getDemoAttachments() references non-existent project "[DEMO] Mobile Water-Quality Monitoring App" instead of one of the 4 seeded DEMO_PROJECTS.
-- SEEDED FIXTURE (not app-produced): inserted AuditLog row id="4eabcf16-5dce-4e79-ac34-65269b69c3e9" with actorUserId=null, entityType="project", entityId="f5063b66-0a9a-453e-9fb1-ec8bd0936f95", action="project.updated", afterSnapshot={name:"QA fixture managed 2026-12-22T03:53:25.045Z"} for TEST-19A-04.
-- Disposable fixture projects created in imac_qa: managed="QA fixture managed 2026-12-22T03:53:25.045Z" (f5063b66-0a9a-453e-9fb1-ec8bd0936f95), unmanaged="QA fixture unmanaged 2026-12-22T03:53:25.045Z" (df4f0f69-681e-4bb2-81a4-446b8279c506).
+- SEEDED FIXTURE (not app-produced): inserted AuditLog row id="84b5da4d-9a3d-4a4b-a66a-bdb33cb94ae2" with actorUserId=null, entityType="project", entityId="9153fd53-8910-4f1b-8e4b-aca10ee2a76e", action="project.updated", afterSnapshot={name:"QA fixture managed 2026-12-22T08:19:55.445Z"} for TEST-19A-04.
+- Disposable fixture projects created in imac_qa: managed="QA fixture managed 2026-12-22T08:19:55.445Z" (9153fd53-8910-4f1b-8e4b-aca10ee2a76e), unmanaged="QA fixture unmanaged 2026-12-22T08:19:55.445Z" (bf5f937b-ecd4-41c7-a066-0ede6347244a).
