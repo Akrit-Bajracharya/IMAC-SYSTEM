@@ -1,6 +1,6 @@
 # Playwright Tier 1 QA Results (`imac_qa`)
 
-- **Executed At (Asia/Kathmandu)**: `2026-12-22, 12:12:19`
+- **Executed At (Asia/Kathmandu)**: `2026-12-22, 14:56:54`
 - **Web URL -> API Proxy**: `http://localhost:5173` -> `http://127.0.0.1:3001`
 - **Database Proof**: `current_database() = imac_qa`, verified live via `qa_noprofile_admin` (`d1ae5baa-e9af-49f4-b3bf-02f9ecd0322b`)
 - **Total Logins Used**: 6 (1 DB-proof login + 5 UI logins once per role, 0 failed logins)
@@ -11,9 +11,9 @@
 
 | Check ID | Area | Role | Status | Retries | Summary | Actual / Details | Screenshot |
 | :--- | :--- | :--- | :---: | :---: | :--- | :--- | :--- |
-| `PW-DASH-ADMIN` | Area 3: Dashboard Counts vs API | `demo_admin` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_admin) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22); leaveAwaiting=2 vs listDecidable=2, otAwaiting=7 vs listDecidable=7. | — |
-| `PW-DASH-HR` | Area 3: Dashboard Counts vs API | `demo_hr` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_hr) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22); otAwaiting=8 vs listDecidable=8. | — |
-| `PW-DASH-PM` | Area 3: Dashboard Counts vs API | `demo_pm` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_pm) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22); otAwaiting=7 vs listDecidable=7. | — |
+| `PW-DASH-ADMIN` | Area 3: Dashboard Counts vs API | `demo_admin` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_admin) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22); leaveAwaiting=2 vs listDecidable=2, otAwaiting=8 vs listDecidable=8. | — |
+| `PW-DASH-HR` | Area 3: Dashboard Counts vs API | `demo_hr` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_hr) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22); otAwaiting=9 vs listDecidable=9. | — |
+| `PW-DASH-PM` | Area 3: Dashboard Counts vs API | `demo_pm` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_pm) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22); otAwaiting=8 vs listDecidable=8. | — |
 | `PW-DASH-DEV` | Area 3: Dashboard Counts vs API | `demo_dev` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_dev) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22). | — |
 | `PW-DASH-VIEWER` | Area 3: Dashboard Counts vs API | `demo_viewer` | **PASS** | 0 | Dashboard counts match live API & approvals list (demo_viewer) | All rendered cards matched captured /api/dashboard/summary (ktmToday=2026-12-22). | — |
 | `PW-REP-LEAVE-ADMIN` | Area 4: Reports & OT Approvals | `demo_admin` | **PASS** | 0 | demo_admin Leave Report renders (5 employee rows) and cross-portal URL refused | GET /api/admin/leave/report -> 200 (5 employee rows for 2026); /employee/leave-report -> 403. | — |
@@ -26,9 +26,9 @@
 | `PW-REP-OT-PM` | Area 4: Reports & OT Approvals | `demo_pm` | **PASS** | 0 | demo_pm Overtime Report renders (2 employee rows) and cross-portal URL refused | GET /api/overtime/report -> 200 (2 employee rows); /admin/overtime-report -> 403. | — |
 | `PW-REP-OT-DEV` | Area 4: Reports & OT Approvals | `demo_dev` | **PASS** | 0 | demo_dev receives 403 on /employee/overtime-report & /admin/overtime-report | Both overtime report URLs rendered 403 UnauthorizedPage. | — |
 | `PW-REP-OT-VIEWER` | Area 4: Reports & OT Approvals | `demo_viewer` | **PASS** | 0 | demo_viewer receives 403 on /employee/overtime-report & /admin/overtime-report | Both overtime report URLs rendered 403 UnauthorizedPage. | — |
-| `PW-OTAPP-ADMIN` | Area 4: Reports & OT Approvals | `demo_admin` | **PASS** | 0 | demo_admin Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=8) on /admin/overtime-approvals. | — |
-| `PW-OTAPP-HR` | Area 4: Reports & OT Approvals | `demo_hr` | **PASS** | 0 | demo_hr Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=8) on /admin/overtime-approvals. | — |
-| `PW-OTAPP-PM` | Area 4: Reports & OT Approvals | `demo_pm` | **PASS** | 0 | demo_pm Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=7) on /employee/overtime-approvals. | — |
+| `PW-OTAPP-ADMIN` | Area 4: Reports & OT Approvals | `demo_admin` | **PASS** | 0 | demo_admin Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=9) on /admin/overtime-approvals. | — |
+| `PW-OTAPP-HR` | Area 4: Reports & OT Approvals | `demo_hr` | **PASS** | 0 | demo_hr Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=9) on /admin/overtime-approvals. | — |
+| `PW-OTAPP-PM` | Area 4: Reports & OT Approvals | `demo_pm` | **PASS** | 0 | demo_pm Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=8) on /employee/overtime-approvals. | — |
 | `PW-OTAPP-DEV` | Area 4: Reports & OT Approvals | `demo_dev` | **PASS** | 0 | demo_dev Overtime Approvals loads cleanly (permissions.ts:169-171) | GET /api/overtime/requests/approvals -> 200 (pending total=0) on /employee/overtime-approvals. | — |
 | `PW-OTAPP-VIEWER` | Area 4: Reports & OT Approvals | `demo_viewer` | **PASS** | 0 | viewer receives 403 on Overtime Approvals routes | Both Overtime Approvals URLs rendered 403 UnauthorizedPage. | — |
 | `PW-URL-AUTH-REDIRECTS-ADMIN` | Area 2: Direct URL Access | `demo_admin` | **PASS** | 0 | Direct URL checks for Auth & Redirects (demo_admin) | Verified 16 route(s): /change-password->allow, /->/admin, /projects->/admin/projects, /projects/6075b4ce-c9ee-49c0-bece-a35a1b8f46f1->/admin/projects/, /projects/6075b4ce-c9ee-49c0-bece-a35a1b8f46f1/tasks/9ec987cb-c0dc-4cd0-93a7-7acbce2d4aba->/admin/projects/, /work-log->/admin/work-log, /work-log/history->/admin/work-log/history, /work-log/export->/admin/work-log/export, /notifications->/admin/notifications, /leave->/admin/leave, /leave-approvals->/admin/leave-approvals, /leave-calendar->/admin/leave-calendar, /leave-report->/admin/leave-report, /overtime->/admin/overtime, /overtime-approvals->/admin/overtime-approvals, /overtime-report->/admin/overtime-report | — |
