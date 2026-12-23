@@ -15,6 +15,7 @@ import { Label } from '../ui/label.js';
 import { Select } from '../ui/select.js';
 import { Alert, AlertDescription } from '../ui/alert.js';
 import { ActiveManagerPicker } from './ActiveManagerPicker.js';
+import { EmployeePhotoControl } from '../common/EmployeePhotoControl.js';
 import type { AdminUser } from '../../types/index.js';
 import { updateEmployeeProfile, updateUserRole } from '../../api/adminUsers.js';
 import { useAuth } from '../../hooks/useAuth.js';
@@ -121,6 +122,18 @@ export function EmployeeProfileModal({
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            {/* Employee Photo */}
+            {user && (
+              <div className="space-y-1.5 sm:col-span-2 pb-2 border-b">
+                <Label>{t('profile.photo.label', { defaultValue: 'Profile photo' })}</Label>
+                <EmployeePhotoControl
+                  targetId={user.id}
+                  name={user.displayName || user.username}
+                  photoUrl={user.photoUrl ?? null}
+                />
+              </div>
+            )}
+
             {/* System Role */}
             <div className="space-y-1.5 sm:col-span-2">
               <Label htmlFor="systemRole">

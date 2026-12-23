@@ -185,8 +185,8 @@ export function createApp(options: AppOptions = {}) {
   app.use('/api/overtime', csrfMiddleware, overtimeReportRouter);
   app.use('/api/overtime', csrfMiddleware, overtimeRouter);
   app.use('/api/attachments', uploadLimiter, csrfMiddleware, attachmentsRouter);
-  app.use('/api/employees', employeesRouter);
-  app.use('/api/directory', employeesRouter);
+  app.use('/api/employees', uploadLimiter, csrfMiddleware, employeesRouter);
+  app.use('/api/directory', uploadLimiter, csrfMiddleware, employeesRouter);
   app.use('/api/projects', csrfMiddleware, projectsRouter);
   app.use('/api/audit-logs', auditLogsRouter);
   app.use('/api/notifications', csrfMiddleware, notificationsRouter);

@@ -61,7 +61,7 @@ const DASHBOARD_CHECKS: DashboardRoleCheck[] = [
 ];
 
 async function readCardPrimaryValue(card: Locator): Promise<string> {
-  const valueEl = card.locator('div.text-2xl').first();
+  const valueEl = card.locator('[data-testid="dashboard-card-value"], div.text-2xl').first();
   return (await valueEl.innerText()).trim();
 }
 

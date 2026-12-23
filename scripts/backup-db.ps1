@@ -114,6 +114,37 @@ try {
     }
   }
 
+  # Back up the whole uploads volume/directory (attachments + employee photos)
+  $dockerUploadsVol = docker volume ls --format '{{.Name}}' | Where-Object { $_ -in @('imac-system_uploads', 'uploads') } | Select-Object -First 1
+  if ($dockerUploadsVol) {
+    $uploadsArchiveName = "uploads-$timestamp.tar.gz"
+    $uploadsArchivePath = Join-Path $BackupDir $uploadsArchiveName
+    Write-Host "Backing up Docker volume '$dockerUploadsVol' to $uploadsArchivePath..."
+    docker run --rm -v "${dockerUploadsVol}:/data:ro" -v "${BackupDir}:/backup" alpine tar czf "/backup/$uploadsArchiveName" -C /data .
+    if ($LASTEXITCODE -ne 0) {
+      throw "Uploads volume backup failed (exit code $LASTEXITCODE)."
+    }
+  } else {
+    $localUploadsDir = Join-Path $RepoRoot 'uploads'
+    if (Test-Path $localUploadsDir) {
+      $uploadsZipPath = Join-Path $BackupDir "uploads-$timestamp.zip"
+      Write-Host "Backing up local uploads directory '$localUploadsDir' to $uploadsZipPath..."
+      Compress-Archive -Path (Join-Path $localUploadsDir '*') -DestinationPath $uploadsZipPath -Force
+    } else {
+      Write-Host "No Docker uploads volume or local uploads directory found; skipping uploads backup."
+    }
+  }
+
+  $allUploads = Get-ChildItem -Path $BackupDir -Filter 'uploads-*' -File |
+    Sort-Object -Property LastWriteTime -Descending
+  if ($allUploads.Count -gt $KeepCount) {
+    $toDeleteUploads = $allUploads | Select-Object -Skip $KeepCount
+    foreach ($oldUpload in $toDeleteUploads) {
+      Write-Host "Removing old uploads backup: $($oldUpload.Name)"
+      Remove-Item -Path $oldUpload.FullName -Force
+    }
+  }
+
   Write-Host "Backup succeeded: $localDumpPath ($($fileInfo.Length) bytes)"
   exit 0
 }

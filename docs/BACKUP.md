@@ -114,4 +114,14 @@ Dropping throwaway database 'imac_restore_test'...
    ```powershell
    docker exec imac-postgres psql -U postgres -d imac -c "SELECT count(*) FROM \"User\";"
    ```
-7. Restart the application (`npm run dev`).
+7. **Restore the `uploads` volume/directory** (attachments and employee photos in `photos/`):
+   - **If using the Docker `uploads` volume** (from `uploads-YYYYMMDD-HHmmss.tar.gz`):
+     ```powershell
+     docker run --rm -v imac-system_uploads:/data -v ${PWD}\backups:/backup alpine sh -c "rm -rf /data/* && tar xzf /backup/uploads-YYYYMMDD-HHmmss.tar.gz -C /data"
+     ```
+     *(Replace `imac-system_uploads` with `uploads` if your Docker volume is named `uploads`.)*
+   - **If using the local `./uploads` directory** (from `uploads-YYYYMMDD-HHmmss.zip`):
+     ```powershell
+     Expand-Archive -Path .\backups\uploads-YYYYMMDD-HHmmss.zip -DestinationPath .\uploads -Force
+     ```
+8. Restart the application (`npm run dev` or `docker compose up -d`).

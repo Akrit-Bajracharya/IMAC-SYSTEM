@@ -21,6 +21,7 @@ import { Badge } from '../../components/ui/badge.js';
 import { Button } from '../../components/ui/button.js';
 import { Alert, AlertDescription } from '../../components/ui/alert.js';
 import { AvailabilityBadge } from '../../components/common/AvailabilityBadge.js';
+import { Avatar } from '../../components/common/Avatar.js';
 
 export function DirectoryPage() {
   const { t } = useTranslation();
@@ -160,9 +161,7 @@ export function DirectoryPage() {
                   {/* Top Bar: Avatar, Name, Availability */}
                   <div className="flex items-start justify-between gap-3 mb-3">
                     <div className="flex items-center gap-3">
-                      <div className="h-11 w-11 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-base shrink-0">
-                        {emp.displayName.charAt(0).toUpperCase()}
-                      </div>
+                      <Avatar name={emp.displayName} src={emp.photoUrl} size="md" />
                       <div>
                         <h3 className="font-semibold text-base leading-tight text-foreground flex items-center gap-1.5">
                           {emp.displayName}

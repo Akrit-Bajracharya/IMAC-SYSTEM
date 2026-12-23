@@ -9,7 +9,9 @@ import {
   type AuthRequest,
 } from '../middleware/auth.js';
 import { parseDateOnlyUtc } from '../services/workLog.js';
-import { getKathmanduDateTime, isWorkingDayForProfile } from '../services/workLogReminder.js';
+import { getKathmanduDateTime, isWorkingDayForProfile, startOfKathmanduDayUtc } from '../services/workLogReminder.js';
+import { buildDashboardChartsData } from '../services/dashboardCharts.js';
+import { getSettingNumber } from '../services/settings.js';
 import { fromHundredths, toHundredths } from '../services/leave.js';
 
 export const dashboardRouter = Router();
@@ -548,6 +550,103 @@ dashboardRouter.get(
       res.status(500).json({
         error: 'internal_error',
         message: 'Failed to load dashboard summary',
+      });
+    }
+  }
+);
+
+/**
+ * GET /api/dashboard/charts
+ * Returns per-user chart series:
+ * - workingDays: hours logged per working day this week (plus any non-working day with hours > 0)
+ * - completedTasksByWeek: tasks completed per week over the last 5 weeks (using Task.completedAt)
+ */
+dashboardRouter.get(
+  '/charts',
+  requireAuth,
+  requirePasswordChanged,
+  requirePermission('dashboard:read'),
+  async (req: AuthRequest, res: Response) => {
+    if (Object.keys(req.query).length > 0) {
+      res.status(400).json({
+        error: 'validation_error',
+        message: 'Query parameters are not supported on this endpoint',
+      });
+      return;
+    }
+
+    const user = req.user!;
+    const now = new Date();
+    const ktmNow = getKathmanduDateTime(now);
+    const todayUtc = parseDateOnlyUtc(ktmNow.dateStr);
+    const { weekStartUtc, nextWeekStartUtc } = getKathmanduWeekBoundsUtc(todayUtc, ktmNow.dayOfWeek);
+
+    const fiveWeeksStartDate = new Date(weekStartUtc.getTime() - 4 * 7 * DAY_MS);
+    const fiveWeeksStartStr = `${fiveWeeksStartDate.getUTCFullYear()}-${String(fiveWeeksStartDate.getUTCMonth() + 1).padStart(2, '0')}-${String(fiveWeeksStartDate.getUTCDate()).padStart(2, '0')}`;
+    const fiveWeeksStartKtmUtc = startOfKathmanduDayUtc(fiveWeeksStartStr);
+    const nextWeekStartStr = `${nextWeekStartUtc.getUTCFullYear()}-${String(nextWeekStartUtc.getUTCMonth() + 1).padStart(2, '0')}-${String(nextWeekStartUtc.getUTCDate()).padStart(2, '0')}`;
+    const nextWeekEndKtmUtc = startOfKathmanduDayUtc(nextWeekStartStr);
+
+    try {
+      const [profile, defaultWorkingDays, defaultShiftHours] = await Promise.all([
+        db.employeeProfile.findUnique({
+          where: { userId: user.id },
+          select: { id: true, workingDaysPerWeek: true, standardShiftHours: true },
+        }),
+        getSettingNumber('employee.defaultWorkingDays', DEFAULT_COMPANY_WORKING_DAYS_PER_WEEK),
+        getSettingNumber('employee.defaultShiftHours', 8),
+      ]);
+
+      const workingDaysPerWeek = profile?.workingDaysPerWeek ?? defaultWorkingDays;
+      const standardShiftHours = profile?.standardShiftHours ?? defaultShiftHours;
+
+      const [workLogDays, completedTasks] = await Promise.all([
+        profile
+          ? db.workLogDay.findMany({
+              where: {
+                employeeProfileId: profile.id,
+                date: {
+                  gte: weekStartUtc,
+                  lt: nextWeekStartUtc,
+                },
+              },
+              select: {
+                date: true,
+                entries: {
+                  select: { hours: true },
+                },
+              },
+            })
+          : Promise.resolve([]),
+        db.task.findMany({
+          where: {
+            assigneeUserId: user.id,
+            status: 'done',
+            completedAt: {
+              gte: fiveWeeksStartKtmUtc,
+              lt: nextWeekEndKtmUtc,
+            },
+          },
+          select: { completedAt: true },
+        }),
+      ]);
+
+      const data = buildDashboardChartsData({
+        weekStartUtc,
+        workingDaysPerWeek,
+        standardShiftHours,
+        workLogDays,
+        completedTaskDates: completedTasks
+          .map((t) => t.completedAt)
+          .filter((d): d is Date => d instanceof Date),
+      });
+
+      res.json(data);
+    } catch (err) {
+      logger.error({ err, userId: user.id, role: user.systemRole }, 'Failed to load dashboard charts');
+      res.status(500).json({
+        error: 'internal_error',
+        message: 'Failed to load dashboard charts',
       });
     }
   }

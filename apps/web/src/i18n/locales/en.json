@@ -122,12 +122,83 @@
   "dashboard": {
     "greeting": "Welcome, {{name}}!",
     "subtitle": "IMAC Nepal Internal Operations Platform",
+    "requestLeave": "Request leave",
     "quickLinks": "Quick Actions",
     "todayWorkLog": "Today's Work Log",
     "todayDate": "Today: {{date}}",
     "hoursLogged": "{{logged}}h / {{expected}}h logged",
     "notStarted": "Not started yet",
+    "notSubmitted": "Not submitted",
     "openWorkLog": "Open Today's Log",
+    "workLogBanner": {
+      "hoursOfExpected": "{{logged}} of {{expected}} hours logged",
+      "logToday": "Log today's work",
+      "continue": "Continue today's log",
+      "view": "View today's log",
+      "fixResubmit": "Fix & resubmit today's log"
+    },
+    "myTasks": {
+      "title": "My tasks",
+      "overdue": "Overdue",
+      "dueSoon": "Due in next 7 days",
+      "openTotal": "Open in total",
+      "laterOrNoDue": "Later or no due date",
+      "viewProjectsCount": "View projects",
+      "noOpenTasks": "No open tasks"
+    },
+    "requestsAndUpdates": {
+      "title": "Requests and updates",
+      "pendingOvertime": "Pending overtime",
+      "pendingLeave": "Pending leave",
+      "approvedUpcomingLeave": "Approved upcoming leave",
+      "unreadNotifications": "Unread notifications"
+    },
+    "summaryTable": {
+      "title": "Overview",
+      "columns": {
+        "item": "Item",
+        "count": "Count",
+        "status": "Status",
+        "nextStep": "Next step"
+      },
+      "items": {
+        "overdueTasks": "Overdue tasks",
+        "dueIn7Days": "Due in 7 days",
+        "pendingOvertime": "Pending overtime",
+        "pendingLeave": "Pending leave",
+        "approvedUpcomingLeave": "Approved upcoming leave",
+        "unreadNotifications": "Unread notifications"
+      },
+      "status": {
+        "none": "None",
+        "overdue": "Overdue",
+        "dueSoon": "Due soon",
+        "pending": "Pending",
+        "scheduled": "Scheduled",
+        "unread": "Unread"
+      },
+      "actions": {
+        "reviewProjects": "View projects",
+        "viewOvertime": "View overtime",
+        "requestLeave": "Request leave",
+        "viewLeave": "View leave",
+        "viewNotifications": "View notifications"
+      }
+    },
+    "notificationsPanel": {
+      "title": "Unread notifications",
+      "live": "Live",
+      "empty": "You're all caught up — no unread notifications.",
+      "viewAll": "View all notifications"
+    },
+    "charts": {
+      "hoursTitle": "Hours logged this week",
+      "hoursTarget": "Shift target ({{hours}}h)",
+      "nonWorkingDay": "Non-working day",
+      "tasksCompletedTitle": "Tasks completed (last 5 weeks)",
+      "tasksCompletedNote": "Completions are counted from the date task completion tracking was added.",
+      "noCompletionsYet": "No completed tasks recorded in the last 5 weeks."
+    },
     "noProfileTitle": "Administrative Account",
     "noProfileDesc": "No employee profile is assigned to this account. Shift hour tracking and work logging apply to active staff profiles.",
     "logLoadError": "Failed to load today's work log",
@@ -1636,9 +1707,17 @@
   "profile": {
     "cardAriaLabel": "Profile",
     "notAdded": "Not added",
+    "photo": {
+      "label": "Profile photo",
+      "upload": "Change photo",
+      "remove": "Remove",
+      "uploadFailed": "Failed to upload photo.",
+      "removeFailed": "Failed to remove photo."
+    },
     "fields": {
       "jobTitle": "Job title",
       "department": "Department",
+      "role": "Role",
       "manager": "Manager",
       "phone": "Phone",
       "bio": "Short bio",

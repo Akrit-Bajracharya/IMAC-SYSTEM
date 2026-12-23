@@ -13,6 +13,7 @@ export interface AuthUser {
   displayName: string;
   systemRole: SystemRole;
   mustChangePassword: boolean;
+  photoUrl?: string | null;
 }
 
 export interface EmployeeProfile {
@@ -41,6 +42,7 @@ export interface AdminUser {
   mustChangePassword: boolean;
   failedLoginCount: number;
   lockedUntil: string | null;
+  photoUrl?: string | null;
   createdAt: string;
   updatedAt: string;
   employeeProfile?: EmployeeProfile | null;
@@ -67,6 +69,7 @@ export interface DirectoryEmployee {
   id: string; // canonical userId
   profileId?: string;
   displayName: string;
+  photoUrl?: string | null;
   department: string | null;
   jobTitle: string | null;
   availability: AvailabilityStatusType | string;
@@ -890,3 +893,22 @@ export interface AttachmentOrphanReport {
 }
 
 
+
+export interface WeeklyHoursPoint {
+  date: string;
+  label: string;
+  hours: number;
+  isWorkingDay: boolean;
+}
+
+export interface WeeklyTaskCompletionPoint {
+  weekStart: string;
+  label: string;
+  count: number;
+}
+
+export interface DashboardChartsResponse {
+  standardShiftHours: number;
+  workingDays: WeeklyHoursPoint[];
+  completedTasksByWeek: WeeklyTaskCompletionPoint[];
+}

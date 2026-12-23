@@ -13,6 +13,7 @@ export interface AuthUser {
   displayName: string;
   systemRole: SystemRole;
   mustChangePassword: boolean;
+  photoUrl?: string | null;
 }
 
 export type ApiError = {

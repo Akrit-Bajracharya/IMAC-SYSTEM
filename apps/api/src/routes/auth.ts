@@ -5,6 +5,7 @@ import { config } from '../config.js';
 import { verifyPassword, hashPassword, getDummyHash } from '../services/password.js';
 import { getSettingNumber } from '../services/settings.js';
 import { createSession, deleteSession } from '../services/session.js';
+import { buildEmployeePhotoUrl } from '../services/employeePhotos.js';
 import { createAuditEntry } from '../services/auditLog.js';
 import { requireAuth, type AuthRequest } from '../middleware/auth.js';
 import { validate } from '../middleware/validate.js';
@@ -145,6 +146,7 @@ authRouter.post('/login', validate(loginSchema), asyncHandler(async (req, res) =
       displayName: user.displayName,
       systemRole: user.systemRole,
       mustChangePassword: user.mustChangePassword,
+      photoUrl: buildEmployeePhotoUrl(user.id, user.photoStoredName, user.photoUpdatedAt),
     },
   });
 }));

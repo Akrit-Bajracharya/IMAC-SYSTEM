@@ -1,5 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { getSession } from '../services/session.js';
+import { buildEmployeePhotoUrl } from '../services/employeePhotos.js';
 import type { AuthUser, SystemRole } from '@imac/shared';
 import { can, type Action } from '../lib/permissions.js';
 
@@ -26,6 +27,11 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       displayName: session.user.displayName,
       systemRole: session.user.systemRole as SystemRole,
       mustChangePassword: session.user.mustChangePassword,
+      photoUrl: buildEmployeePhotoUrl(
+        session.user.id,
+        session.user.photoStoredName,
+        session.user.photoUpdatedAt
+      ),
     };
     req.sessionId = session.id;
     next();

@@ -1953,3 +1953,17 @@ Commit `e0f698c` claimed to deliver Project/Task pickers on `DailyWorkLogPage.ts
   - Added `TEST-20B-01`..`TEST-20B-05` (`NOT RUN`) to `docs/HAND-TEST-BACKLOG.md`.
 
 
+
+
+---
+
+## Current Milestone: Dashboard Redesign Phase 2 — Employee Photos & Migration Sync
+
+- **Migration History Note (`20261014065852_drift_check`):**
+  - `_prisma_migrations` in `imac` contains an orphan record `20261014065852_drift_check` (`finished_at = 2026-10-14 06:59:34.526272+00`) with no local migration directory in `apps/api/prisma/migrations/`.
+  - It was intentionally left untouched in `_prisma_migrations`; all pending migrations (`20261201100000_leave_foundation` through `20261204120000_attachments`, plus `20261223131500_add_user_photo`) were rehearsed on `imac_rehearsal` and applied to `imac` cleanly via `npx prisma migrate deploy` without resetting the database.
+- **Employee Photos:**
+  - Added `photoStoredName`, `photoMimeType`, and `photoUpdatedAt` to `User`.
+  - Added `GET/POST/DELETE /api/employees/:id/photo` (authenticated only, magic-byte JPG/PNG validation, 2 MB max, CSRF + upload rate-limit protected, atomic file write + post-DB cleanup).
+  - Browser resizes images to <= 512x512 via `<canvas>` (stripping EXIF/location metadata) before upload.
+  - Updated `scripts/backup-db.ps1` and `docs/BACKUP.md` to back up and restore the entire `uploads` volume/directory.

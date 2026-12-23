@@ -10,6 +10,7 @@ import {
   publishAfterCommit,
   type PendingStreamNotification,
 } from '../services/notificationStream.js';
+import { resolveTaskCompletedAt } from '../services/taskCompletion.js';
 import {
   requireAuth,
   requirePasswordChanged,
@@ -922,6 +923,12 @@ tasksRouter.post(
         }
       }
 
+      const nextCompletedAt = resolveTaskCompletedAt(
+        task.status,
+        toStatus,
+        task.completedAt
+      );
+
       const updateRes = await tx.task.updateMany({
         where: {
           id: taskId,
@@ -930,6 +937,7 @@ tasksRouter.post(
         },
         data: {
           status: toStatus,
+          completedAt: nextCompletedAt,
         },
       });
 

@@ -18,6 +18,8 @@ interface DashboardSummarySectionProps {
   error: unknown;
   onRetry: () => void;
   authoritativeWorkLogStatus?: TodayWorkLogStatus;
+  filterCardIds?: readonly string[];
+  suppressSectionTestId?: boolean;
 }
 
 export function DashboardSummarySection({
@@ -27,6 +29,8 @@ export function DashboardSummarySection({
   error,
   onRetry,
   authoritativeWorkLogStatus,
+  filterCardIds,
+  suppressSectionTestId = false,
 }: DashboardSummarySectionProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -97,10 +101,20 @@ export function DashboardSummarySection({
     return null;
   }
 
-  const cards = buildDashboardSummaryCards(data, authoritativeWorkLogStatus);
+  const allCards = buildDashboardSummaryCards(data, authoritativeWorkLogStatus);
+  const cards = filterCardIds
+    ? allCards.filter((card) => filterCardIds.includes(card.id))
+    : allCards;
+
+  if (cards.length === 0) {
+    return null;
+  }
 
   return (
-    <div className="space-y-3" data-testid="dashboard-summary-section">
+    <div
+      className="space-y-3"
+      data-testid={suppressSectionTestId ? undefined : 'dashboard-summary-section'}
+    >
       <h2 className="text-sm font-semibold tracking-wide uppercase text-muted-foreground">
         {t('dashboard.summary.sectionTitle')}
       </h2>
@@ -143,8 +157,8 @@ export function DashboardSummarySection({
                   : undefined
               }
               className={cn(
-                'transition',
-                isClickable && 'cursor-pointer hover:border-primary/40 hover:shadow-sm'
+                'rounded-[var(--imac-card-radius,18px)] border-[color:var(--imac-card-border,var(--imac-border))] transition',
+                isClickable && 'cursor-pointer hover:border-primary hover:shadow-sm'
               )}
             >
               <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">

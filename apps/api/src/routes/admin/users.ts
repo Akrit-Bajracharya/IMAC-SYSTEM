@@ -9,6 +9,7 @@ import { db } from '../../db.js';
 import { generateTempPassword, hashPassword } from '../../services/password.js';
 import { deleteUserSessions } from '../../services/session.js';
 import { createAuditEntry } from '../../services/auditLog.js';
+import { buildEmployeePhotoUrl } from '../../services/employeePhotos.js';
 import { requireAuth, requirePasswordChanged, requirePermission, type AuthRequest } from '../../middleware/auth.js';
 import { validate } from '../../middleware/validate.js';
 import { asyncHandler } from '../../middleware/asyncHandler.js';
@@ -28,6 +29,8 @@ const userSelectFields = {
   mustChangePassword: true,
   failedLoginCount: true,
   lockedUntil: true,
+  photoStoredName: true,
+  photoUpdatedAt: true,
   createdAt: true,
   updatedAt: true,
 };
@@ -166,7 +169,12 @@ adminUsersRouter.get(
       orderBy: { createdAt: 'desc' },
     });
 
-    return res.status(200).json(users);
+    return res.status(200).json(
+      users.map(({ photoStoredName, photoUpdatedAt, ...u }) => ({
+        ...u,
+        photoUrl: buildEmployeePhotoUrl(u.id, photoStoredName, photoUpdatedAt),
+      }))
+    );
   }),
 );
 
@@ -190,7 +198,11 @@ adminUsersRouter.get(
       });
     }
 
-    return res.status(200).json(user);
+    const { photoStoredName, photoUpdatedAt, ...rest } = user;
+    return res.status(200).json({
+      ...rest,
+      photoUrl: buildEmployeePhotoUrl(user.id, photoStoredName, photoUpdatedAt),
+    });
   }),
 );
 
