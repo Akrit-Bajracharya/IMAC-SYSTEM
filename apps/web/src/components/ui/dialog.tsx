@@ -57,7 +57,7 @@ export function DialogContent({
       role="dialog"
       aria-modal="true"
       className={cn(
-        'mx-auto w-full max-w-lg rounded-[18px] border border-imac-border bg-card p-6 shadow-xl overflow-y-auto duration-200 animate-in fade-in-0 zoom-in-95',
+        'mx-auto w-full max-w-lg rounded-[var(--imac-card-radius,18px)] border border-[color:var(--imac-card-border,var(--imac-border))] bg-card p-6 shadow-xl overflow-y-auto duration-200 animate-in fade-in-0 zoom-in-95',
         className
       )}
       onClick={(e) => e.stopPropagation()}

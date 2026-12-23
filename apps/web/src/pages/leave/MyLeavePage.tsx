@@ -493,7 +493,7 @@ export function MyLeavePage() {
                 return (
                   <div
                     key={bal.id}
-                    className="rounded-[18px] border border-imac-border p-4 bg-card shadow-imac flex flex-col justify-between gap-3"
+                    className="rounded-[var(--imac-card-radius,8px)] border border-[color:var(--imac-card-border,var(--imac-border))] p-4 bg-card shadow-imac flex flex-col justify-between gap-3"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <span className="font-bold text-sm truncate">

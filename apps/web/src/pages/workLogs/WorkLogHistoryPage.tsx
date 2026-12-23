@@ -622,7 +622,7 @@ export function WorkLogHistoryPage() {
                     return (
                       <div
                         key={idx}
-                        className="border rounded-lg p-3 bg-card/60 space-y-1.5"
+                        className="border border-[color:var(--imac-card-border,var(--imac-border))] rounded-[var(--imac-card-radius,8px)] p-3 bg-card space-y-1.5"
                       >
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold truncate">{item.roleName}</span>
@@ -871,7 +871,7 @@ export function WorkLogHistoryPage() {
                     return (
                       <div
                         key={idx}
-                        className="border rounded-lg p-3 bg-card/60 space-y-1.5"
+                        className="border border-[color:var(--imac-card-border,var(--imac-border))] rounded-[var(--imac-card-radius,8px)] p-3 bg-card space-y-1.5"
                       >
                         <div className="flex items-center justify-between text-xs">
                           <span className="font-semibold truncate">{item.roleName}</span>

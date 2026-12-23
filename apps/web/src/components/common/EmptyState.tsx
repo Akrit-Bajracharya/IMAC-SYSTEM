@@ -22,7 +22,7 @@ export function EmptyState({
     <div
       data-testid={testId}
       className={cn(
-        'flex flex-col items-center justify-center rounded-[18px] border border-imac-border bg-card px-6 py-10 text-center shadow-imac',
+        'flex flex-col items-center justify-center rounded-[var(--imac-card-radius,18px)] border border-[color:var(--imac-card-border,var(--imac-border))] bg-card px-6 py-10 text-center shadow-imac',
         className
       )}
     >

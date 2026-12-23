@@ -425,7 +425,7 @@ export function ProjectDetailPage() {
           {/* Progress & Summary Dashboard */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Progress Bar Card */}
-        <div className="border rounded-xl p-5 bg-card flex flex-col justify-between space-y-4">
+        <div className="border border-[color:var(--imac-card-border,var(--imac-border))] rounded-[var(--imac-card-radius,8px)] p-5 bg-card flex flex-col justify-between space-y-4">
           <div>
             <div className="flex items-center justify-between mb-1">
               <h3 className="font-semibold text-sm">
@@ -476,7 +476,7 @@ export function ProjectDetailPage() {
         </div>
 
         {/* Overdue & Blockers Card */}
-        <div className="border rounded-xl p-5 bg-card flex flex-col justify-between space-y-4">
+        <div className="border border-[color:var(--imac-card-border,var(--imac-border))] rounded-[var(--imac-card-radius,8px)] p-5 bg-card flex flex-col justify-between space-y-4">
           <h3 className="font-semibold text-sm">{t('projects.detail.metrics')}</h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between p-3 rounded-lg border border-amber-200/60 bg-amber-50/50 dark:bg-amber-950/20 dark:border-amber-900/40">

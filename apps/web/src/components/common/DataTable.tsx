@@ -70,14 +70,14 @@ export function DataTable<T>({
     <div
       data-testid={testId}
       className={cn(
-        'rounded-[18px] border border-imac-border bg-card shadow-imac overflow-hidden',
+        'rounded-[var(--imac-card-radius,18px)] border border-[color:var(--imac-card-border,var(--imac-border))] bg-card shadow-imac overflow-hidden',
         className
       )}
     >
       <div className="w-full overflow-x-auto">
         <table className={cn('w-full border-collapse text-left text-sm', minTableWidthClass)}>
           <thead>
-            <tr className="bg-imac-primary text-white">
+            <tr className="border-b border-imac-border bg-muted/40 text-muted-foreground">
               {columns.map((col) => (
                 <th
                   key={col.key}

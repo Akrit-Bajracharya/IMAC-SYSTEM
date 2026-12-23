@@ -141,8 +141,81 @@
 @layer components {
   .imac-card {
     background-color: var(--imac-card);
-    border: 1px solid var(--imac-border);
-    border-radius: 18px;
+    border: 1px solid var(--imac-card-border, var(--imac-border));
+    border-radius: var(--imac-card-radius, 18px);
     box-shadow: var(--imac-shadow);
   }
+}
+
+.portal-theme {
+  --imac-frame: #f4f5f7;
+  --imac-sidebar: #16233f;
+  --imac-primary: #1d4f91;
+  --imac-bg: #f4f5f7;
+  --imac-card: #ffffff;
+  --imac-border: #dde1e7;
+  --imac-card-border: #000000;
+  --imac-card-radius: 8px;
+  --imac-text: #17202e;
+  --imac-muted: #566072;
+  --imac-shadow: none;
+
+  --background: 220 14% 96%;
+  --foreground: 217 33% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 217 33% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 217 33% 14%;
+  --primary: 214 67% 34%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 214 32% 94%;
+  --secondary-foreground: 214 67% 34%;
+  --muted: 220 14% 92%;
+  --muted-foreground: 219 14% 39%;
+  --accent: 214 32% 92%;
+  --accent-foreground: 217 33% 14%;
+  --border: 216 14% 89%;
+  --input: 216 14% 89%;
+  --radius: 0.5rem;
+
+  background-color: var(--imac-bg);
+  color: var(--imac-text);
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+}
+
+.portal-theme.dark,
+.portal-theme[data-theme='dark'] {
+  --imac-frame: #0f172a;
+  --imac-sidebar: #16233f;
+  --imac-primary: #2563eb;
+  --imac-bg: #0f172a;
+  --imac-card: #182542;
+  --imac-border: #334155;
+  --imac-card-border: #475569;
+  --imac-card-radius: 8px;
+  --imac-text: #f1f5f9;
+  --imac-muted: #94a3b8;
+  --imac-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+
+  --background: 222 47% 11%;
+  --foreground: 210 40% 96%;
+  --card: 222 46% 18%;
+  --card-foreground: 210 40% 96%;
+  --popover: 222 46% 18%;
+  --popover-foreground: 210 40% 96%;
+  --primary: 221 83% 53%;
+  --primary-foreground: 0 0% 100%;
+  --secondary: 217 33% 24%;
+  --secondary-foreground: 210 40% 96%;
+  --muted: 217 33% 22%;
+  --muted-foreground: 215 20% 65%;
+  --accent: 217 33% 24%;
+  --accent-foreground: 210 40% 96%;
+  --border: 215 25% 27%;
+  --input: 215 25% 27%;
+  --radius: 0.5rem;
+}
+
+.portal-theme .font-sans {
+  font-family: 'IBM Plex Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
 }

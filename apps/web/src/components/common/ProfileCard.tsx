@@ -54,7 +54,7 @@ export function ProfileCard({
     <section
       aria-label={t('profile.cardAriaLabel', { defaultValue: 'Profile' })}
       className={cn(
-        'rounded-[18px] border border-imac-border bg-card p-5 text-center shadow-imac',
+        'rounded-[var(--imac-card-radius,18px)] border border-[color:var(--imac-card-border,var(--imac-border))] bg-card p-5 text-center shadow-imac',
         className
       )}
     >
