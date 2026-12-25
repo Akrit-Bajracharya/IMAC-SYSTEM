@@ -29,6 +29,13 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [darkOverride, setDarkOverride] = useState<boolean>(() => {
     if (typeof document === 'undefined') return false;
+    try {
+      const saved = localStorage.getItem('imac-theme');
+      if (saved === 'dark') return true;
+      if (saved === 'light') return false;
+    } catch {
+      // Ignore storage access errors
+    }
     return document.documentElement.getAttribute('data-theme') === 'dark';
   });
 
@@ -39,15 +46,22 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
       document.documentElement.setAttribute('data-theme', nextDark ? 'dark' : 'light');
       document.documentElement.classList.toggle('dark', nextDark);
     }
+    try {
+      localStorage.setItem('imac-theme', nextDark ? 'dark' : 'light');
+    } catch {
+      // Ignore storage access errors
+    }
   };
 
   useLayoutEffect(() => {
     if (typeof document === 'undefined') return;
     document.documentElement.classList.add('portal-theme');
+    document.documentElement.setAttribute('data-theme', darkOverride ? 'dark' : 'light');
+    document.documentElement.classList.toggle('dark', darkOverride);
     return () => {
       document.documentElement.classList.remove('portal-theme');
     };
-  }, []);
+  }, [darkOverride]);
 
   const roleLabel = user
     ? t(`roles.${user.systemRole}`, { defaultValue: user.systemRole })
@@ -66,7 +80,7 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
   const department = myProfile?.department || null;
 
   return (
-    <div className="portal-theme min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row bg-imac-bg text-foreground">
+    <div className="min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row bg-imac-bg text-foreground font-sans">
       {/* Desktop Sidebar */}
       <aside className="hidden md:flex md:w-[230px] md:h-full shrink-0 flex-col bg-imac-sidebar text-white overflow-hidden">
         <div className="flex items-center gap-2.5 px-[18px] h-[72px] shrink-0 bg-imac-primary">
