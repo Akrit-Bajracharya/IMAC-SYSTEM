@@ -175,14 +175,21 @@
         "dueSoon": "Due soon",
         "pending": "Pending",
         "scheduled": "Scheduled",
-        "unread": "Unread"
+        "unread": "Unread",
+        "active": "Active",
+        "notWorkingDay": "Not a working day"
       },
       "actions": {
         "reviewProjects": "View projects",
         "viewOvertime": "View overtime",
         "requestLeave": "Request leave",
         "viewLeave": "View leave",
-        "viewNotifications": "View notifications"
+        "viewNotifications": "View notifications",
+        "reviewApprovals": "Review",
+        "viewCalendar": "View calendar",
+        "viewWorkLogs": "View work logs",
+        "viewAuditLog": "View audit log",
+        "viewUsers": "View users"
       }
     },
     "notificationsPanel": {
