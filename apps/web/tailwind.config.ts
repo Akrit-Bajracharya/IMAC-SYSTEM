@@ -16,7 +16,7 @@ const config: Config = {
     },
     extend: {
       fontFamily: {
-        sans: ['Nunito', 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
+        sans: ["'Nunito Sans'", 'system-ui', '-apple-system', 'Segoe UI', 'sans-serif'],
       },
       colors: {
         border: 'var(--imac-border)',

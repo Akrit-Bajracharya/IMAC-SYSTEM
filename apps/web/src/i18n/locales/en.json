@@ -132,6 +132,7 @@
     "openWorkLog": "Open Today's Log",
     "workLogBanner": {
       "hoursOfExpected": "{{logged}} of {{expected}} hours logged",
+      "ofExpectedHoursLogged": "of {{expected}} hours logged",
       "logToday": "Log today's work",
       "continue": "Continue today's log",
       "view": "View today's log",
@@ -154,7 +155,7 @@
       "unreadNotifications": "Unread notifications"
     },
     "summaryTable": {
-      "title": "Overview",
+      "title": "Summary",
       "columns": {
         "item": "Item",
         "count": "Count",
@@ -194,15 +195,18 @@
     },
     "notificationsPanel": {
       "title": "Unread notifications",
+      "uppercaseTitle": "NOTIFICATIONS",
       "live": "Live",
       "empty": "You're all caught up — no unread notifications.",
       "viewAll": "View all notifications"
     },
     "charts": {
-      "hoursTitle": "Hours logged this week",
+      "hoursTitle": "Hours logged",
+      "hoursSubtitle": "Blue: logged · Grey dashed: {{hours}}h target",
       "hoursTarget": "Shift target ({{hours}}h)",
       "nonWorkingDay": "Non-working day",
-      "tasksCompletedTitle": "Tasks completed (last 5 weeks)",
+      "tasksCompletedTitle": "Tasks completed",
+      "tasksCompletedSubtitle": "Per week, last five weeks",
       "tasksCompletedNote": "Completions are counted from the date task completion tracking was added.",
       "noCompletionsYet": "No completed tasks recorded in the last 5 weeks."
     },
@@ -237,6 +241,18 @@
       "notWorkingDay": "Not a working day",
       "hoursUnit": "{{hours}}h",
       "daysUnit": "{{days}}d",
+      "subtitles": {
+        "dueNext7Days": "{{count}} due in next 7 days",
+        "noneDueSoon": "None due in next 7 days",
+        "needsAttention": "Needs attention",
+        "allOnTrack": "All on track",
+        "assignedToYou": "Assigned to you",
+        "awaitingDecision": "Awaiting decision",
+        "allCaughtUp": "All caught up",
+        "activeStaff": "Active staff",
+        "workLogsToday": "Work logs today",
+        "needsFollowUp": "Pending submission"
+      },
       "workLogStatus": {
         "missing": "Not submitted",
         "draft": "Draft",
@@ -1328,6 +1344,7 @@
     "subtitle": "Stay updated on task assignments, status changes, and team activity.",
     "bell": {
       "ariaLabel": "Notifications ({{count}} unread)",
+      "countLabel": "{{count}} notifications",
       "dropdownTitle": "Notifications",
       "markAllRead": "Mark all as read",
       "markingAllRead": "Marking...",
@@ -1713,6 +1730,7 @@
   },
   "profile": {
     "cardAriaLabel": "Profile",
+    "detailsTitle": "DETAILS",
     "notAdded": "Not added",
     "photo": {
       "label": "Profile photo",

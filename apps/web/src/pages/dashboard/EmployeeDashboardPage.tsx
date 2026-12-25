@@ -5,12 +5,10 @@ import { useTranslation } from 'react-i18next';
 import {
   FolderKanban,
   ClipboardList,
-  Clock,
   ShieldAlert,
   AlertCircle,
   ArrowRight,
   RefreshCw,
-  Bell,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth.js';
 import { fetchEmployeeDetails } from '../../api/directory.js';
@@ -239,8 +237,8 @@ export function EmployeeDashboardPage() {
                 : t('dashboard.summaryTable.status.none', { defaultValue: 'None' }),
             statusTone:
               myOverdueTasks > 0
-                ? 'bg-rose-100 text-rose-800 dark:bg-rose-950/60 dark:text-rose-300'
-                : 'bg-muted text-muted-foreground',
+                ? 'text-[#b3261e] dark:text-rose-400'
+                : 'text-imac-muted',
             actionLabel: t('dashboard.summaryTable.actions.reviewProjects', {
               defaultValue: 'View projects',
             }),
@@ -259,8 +257,8 @@ export function EmployeeDashboardPage() {
                 : t('dashboard.summaryTable.status.none', { defaultValue: 'None' }),
             statusTone:
               tasksDueNext7Days > 0
-                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                : 'bg-muted text-muted-foreground',
+                ? 'text-[#8a5300] dark:text-amber-300'
+                : 'text-imac-muted',
             actionLabel: t('dashboard.summaryTable.actions.reviewProjects', {
               defaultValue: 'View projects',
             }),
@@ -279,8 +277,8 @@ export function EmployeeDashboardPage() {
                 : t('dashboard.summaryTable.status.none', { defaultValue: 'None' }),
             statusTone:
               myPendingOvertime > 0
-                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                : 'bg-muted text-muted-foreground',
+                ? 'text-[#8a5300] dark:text-amber-300'
+                : 'text-imac-muted',
             actionLabel: t('dashboard.summaryTable.actions.viewOvertime', {
               defaultValue: 'View overtime',
             }),
@@ -299,8 +297,8 @@ export function EmployeeDashboardPage() {
                 : t('dashboard.summaryTable.status.none', { defaultValue: 'None' }),
             statusTone:
               myPendingLeave > 0
-                ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300'
-                : 'bg-muted text-muted-foreground',
+                ? 'text-[#8a5300] dark:text-amber-300'
+                : 'text-imac-muted',
             actionLabel: t('dashboard.summaryTable.actions.viewLeave', {
               defaultValue: 'View leave',
             }),
@@ -319,8 +317,8 @@ export function EmployeeDashboardPage() {
                 : t('dashboard.summaryTable.status.none', { defaultValue: 'None' }),
             statusTone:
               upcomingLeaveDays > 0
-                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
-                : 'bg-muted text-muted-foreground',
+                ? 'text-emerald-700 dark:text-emerald-400'
+                : 'text-imac-muted',
             actionLabel: t('dashboard.summaryTable.actions.requestLeave', {
               defaultValue: 'Request leave',
             }),
@@ -341,8 +339,8 @@ export function EmployeeDashboardPage() {
           : t('dashboard.summaryTable.status.none', { defaultValue: 'None' }),
       statusTone:
         unreadNotifications > 0
-          ? 'bg-sky-100 text-sky-800 dark:bg-sky-950/60 dark:text-sky-300'
-          : 'bg-muted text-muted-foreground',
+          ? 'text-primary dark:text-sky-300'
+          : 'text-imac-muted',
       actionLabel: t('dashboard.summaryTable.actions.viewNotifications', {
         defaultValue: 'View notifications',
       }),
@@ -352,13 +350,14 @@ export function EmployeeDashboardPage() {
   ];
 
   return (
-    <div className="space-y-6" data-testid="dashboard-page">
+    <div className="space-y-[18px]" data-testid="dashboard-page">
+      <h1 className="sr-only">{t('dashboard.employee.title')}</h1>
       {/* 1. Top of page: Full-width Blue Work Log Banner (hidden for viewer) */}
       {!isViewer && (
         <section
           aria-label={t('dashboard.todayWorkLog')}
           data-testid="dashboard-worklog-card"
-          className="rounded-[var(--imac-card-radius,8px)] border border-[color:var(--imac-card-border,var(--imac-border))] bg-primary text-primary-foreground p-5"
+          className="rounded-[6px] bg-imac-primary text-white px-6 py-6 md:px-7"
         >
           {summaryQuery.isLoading || isLoadingLog ? (
             <div className="flex items-center justify-center py-4 text-primary-foreground/90">
@@ -404,32 +403,36 @@ export function EmployeeDashboardPage() {
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
               <div className="flex-1 min-w-0 space-y-3">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <div className="flex items-center gap-2 font-semibold text-base">
-                    <Clock className="h-4 w-4 shrink-0" />
-                    <span>{t('dashboard.todayWorkLog')}</span>
-                  </div>
+                <div className="flex flex-wrap items-baseline gap-3">
+                  <h2 className="text-[19px] font-semibold text-white">
+                    {t('dashboard.todayWorkLog')}
+                  </h2>
                   {workLogStatus ? (
                     <WorkLogStatusBadge status={workLogStatus} />
                   ) : (
-                    <span className="inline-flex items-center rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold text-white">
+                    <span className="inline-flex items-center rounded-full bg-[#ffd58a] px-2.5 py-[3px] text-[13px] font-semibold text-[#4a2f00]">
                       {t('dashboard.notSubmitted', { defaultValue: 'Not submitted' })}
                     </span>
                   )}
-                  <span className="text-sm font-medium text-primary-foreground/90 sm:ml-auto">
-                    {t('dashboard.workLogBanner.hoursOfExpected', {
-                      logged: roundHoursToTwoDecimals(loggedToday),
+                </div>
+
+                <div className="flex items-baseline gap-2">
+                  <span className="text-[40px] font-bold leading-none text-white">
+                    {roundHoursToTwoDecimals(loggedToday)}
+                  </span>
+                  <span className="text-base text-white/95">
+                    {t('dashboard.workLogBanner.ofExpectedHoursLogged', {
                       expected: expectedToday,
-                      defaultValue: '{{logged}} of {{expected}} hours logged',
+                      defaultValue: 'of {{expected}} hours logged',
                     })}
                   </span>
                 </div>
 
                 {/* Segmented hours bar (supports partial segments, no rounding) */}
                 <div
-                  className="grid gap-1.5"
+                  className="grid gap-1"
                   style={{
                     gridTemplateColumns: `repeat(${segmentCount}, minmax(0, 1fr))`,
                   }}
@@ -444,7 +447,7 @@ export function EmployeeDashboardPage() {
                     return (
                       <div
                         key={idx}
-                        className="h-2.5 rounded-sm bg-white/25 overflow-hidden"
+                        className="h-[10px] rounded-[3px] bg-[#6fa7d6] overflow-hidden"
                       >
                         <div
                           className="h-full bg-white transition-all duration-300"
@@ -459,7 +462,7 @@ export function EmployeeDashboardPage() {
               <Button
                 type="button"
                 onClick={() => navigate('/employee/work-log')}
-                className="min-h-[44px] px-5 bg-white text-[#16233f] hover:bg-white/90 font-semibold shrink-0 gap-2 self-start lg:self-center"
+                className="min-h-[48px] px-[26px] rounded-[8px] bg-white text-[#16325e] hover:bg-white/95 text-base font-bold shrink-0 gap-2 self-start lg:self-center"
               >
                 <ClipboardList className="h-4 w-4" />
                 {workLogActionLabel}
@@ -470,9 +473,9 @@ export function EmployeeDashboardPage() {
       )}
 
       {/* 2. Main 2-Column Layout */}
-      <div className="grid grid-cols-1 xl:grid-cols-[1.7fr_1fr] gap-5 items-start">
+      <div className="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_280px] gap-[18px] items-start">
         {/* Main Column */}
-        <div className="space-y-5 min-w-0">
+        <div className="space-y-[18px] min-w-0">
           {summaryQuery.isLoading ? (
             <div className="space-y-5" aria-busy="true" data-testid="dashboard-summary-section">
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -529,47 +532,80 @@ export function EmployeeDashboardPage() {
               </Card>
             </div>
           ) : hasValidSummary ? (
-            <div className="space-y-5" data-testid="dashboard-summary-section">
+            <div className="space-y-[18px]" data-testid="dashboard-summary-section">
               {/* Three Cards: Open tasks, Overdue tasks, My projects */}
               <div
                 className={
                   isViewer
-                    ? 'grid grid-cols-1 gap-4'
-                    : 'grid grid-cols-1 sm:grid-cols-3 gap-4'
+                    ? 'grid grid-cols-1 gap-[18px]'
+                    : 'grid grid-cols-1 sm:grid-cols-3 gap-[18px]'
                 }
               >
                 {!isViewer && (
                   <>
-                    <Card data-testid="dashboard-card-myOpenTasks">
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">
+                    <Card data-testid="dashboard-card-myOpenTasks" className="p-[16px_18px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-imac-muted">
                           {t('dashboard.summary.cards.myOpenTasks')}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="text-2xl font-bold tracking-tight text-foreground">
-                          {myOpenTasks}
-                        </div>
-                      </CardContent>
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="w-[30px] h-[30px] box-border rounded-full border-2 border-[#f39a32] flex items-center justify-center shrink-0"
+                        >
+                          <span className="w-[10px] h-[10px] rounded-full bg-[#f39a32]" />
+                        </span>
+                      </div>
+                      <div
+                        data-testid="dashboard-card-value"
+                        className="text-[32px] font-extrabold leading-tight mt-1.5 text-foreground"
+                      >
+                        {myOpenTasks}
+                      </div>
+                      <div className="text-[13px] font-bold mt-0.5 text-[#8a5300] dark:text-amber-300">
+                        {tasksDueNext7Days > 0
+                          ? t('dashboard.summary.subtitles.dueNext7Days', {
+                              count: tasksDueNext7Days,
+                              defaultValue: '{{count}} due in next 7 days',
+                            })
+                          : t('dashboard.summary.subtitles.noneDueSoon', {
+                              defaultValue: 'None due in next 7 days',
+                            })}
+                      </div>
                     </Card>
 
-                    <Card data-testid="dashboard-card-myOverdueTasks">
-                      <CardHeader className="pb-2">
-                        <CardTitle className="text-xs font-medium text-muted-foreground">
+                    <Card data-testid="dashboard-card-myOverdueTasks" className="p-[16px_18px]">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13px] font-bold text-imac-muted">
                           {t('dashboard.summary.cards.myOverdueTasks')}
-                        </CardTitle>
-                      </CardHeader>
-                      <CardContent>
-                        <div
-                          className={
-                            myOverdueTasks > 0
-                              ? 'text-2xl font-bold tracking-tight text-imac-reject'
-                              : 'text-2xl font-bold tracking-tight text-foreground'
-                          }
+                        </span>
+                        <span
+                          aria-hidden="true"
+                          className="w-[30px] h-[30px] box-border rounded-full border-2 border-[#f39a32] flex items-center justify-center shrink-0"
                         >
-                          {myOverdueTasks}
-                        </div>
-                      </CardContent>
+                          <span className="w-[10px] h-[10px] rounded-full bg-[#f39a32]" />
+                        </span>
+                      </div>
+                      <div
+                        data-testid="dashboard-card-value"
+                        className="text-[32px] font-extrabold leading-tight mt-1.5 text-foreground"
+                      >
+                        {myOverdueTasks}
+                      </div>
+                      <div
+                        className={
+                          myOverdueTasks > 0
+                            ? 'text-[13px] font-bold mt-0.5 text-[#b3261e] dark:text-rose-400'
+                            : 'text-[13px] font-bold mt-0.5 text-imac-muted'
+                        }
+                      >
+                        {myOverdueTasks > 0
+                          ? t('dashboard.summary.subtitles.needsAttention', {
+                              defaultValue: 'Needs attention',
+                            })
+                          : t('dashboard.summary.subtitles.allOnTrack', {
+                              defaultValue: 'All on track',
+                            })}
+                      </div>
                     </Card>
                   </>
                 )}
@@ -585,200 +621,203 @@ export function EmployeeDashboardPage() {
                       navigate('/employee/projects');
                     }
                   }}
-                  className="cursor-pointer transition hover:border-primary hover:shadow-sm"
+                  className="p-[16px_18px] cursor-pointer transition hover:ring-1 hover:ring-primary"
                 >
-                  <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                    <CardTitle className="text-xs font-medium text-muted-foreground">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[13px] font-bold text-imac-muted">
                       {t('dashboard.summary.cards.myProjects')}
-                    </CardTitle>
-                    <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold tracking-tight text-foreground">
-                      {myProjectsCount}
-                    </div>
-                  </CardContent>
+                    </span>
+                    <span
+                      aria-hidden="true"
+                      className="w-[30px] h-[30px] box-border rounded-full border-2 border-[#f39a32] flex items-center justify-center shrink-0"
+                    >
+                      <span className="w-[10px] h-[10px] rounded-full bg-[#f39a32]" />
+                    </span>
+                  </div>
+                  <div
+                    data-testid="dashboard-card-value"
+                    className="text-[32px] font-extrabold leading-tight mt-1.5 text-foreground"
+                  >
+                    {myProjectsCount}
+                  </div>
+                  <div className="text-[13px] font-bold mt-0.5 text-imac-muted">
+                    {t('dashboard.summary.subtitles.assignedToYou', {
+                      defaultValue: 'Assigned to you',
+                    })}
+                  </div>
                 </Card>
               </div>
 
               {/* Summary Table: Item, Count, Status, Next step */}
-              <Card className="overflow-hidden">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-base font-semibold">
-                    {t('dashboard.summaryTable.title', { defaultValue: 'Overview' })}
-                  </CardTitle>
-                </CardHeader>
-                <div className="w-full overflow-x-auto">
-                  <table className="w-full border-collapse text-left text-sm">
-                    <thead>
-                      <tr className="border-y border-imac-border bg-muted/40 text-xs font-semibold text-muted-foreground">
-                        <th className="px-5 py-2.5">
-                          {t('dashboard.summaryTable.columns.item', { defaultValue: 'Item' })}
-                        </th>
-                        <th className="px-4 py-2.5">
-                          {t('dashboard.summaryTable.columns.count', { defaultValue: 'Count' })}
-                        </th>
-                        <th className="px-4 py-2.5">
-                          {t('dashboard.summaryTable.columns.status', { defaultValue: 'Status' })}
-                        </th>
-                        <th className="px-5 py-2.5 text-right">
-                          {t('dashboard.summaryTable.columns.nextStep', {
-                            defaultValue: 'Next step',
-                          })}
-                        </th>
+              <Card className="p-[14px_18px] overflow-x-auto">
+                <h2 className="mb-2 text-[15px] font-bold text-foreground">
+                  {t('dashboard.summaryTable.title', { defaultValue: 'Summary' })}
+                </h2>
+                <table className="w-full min-w-[520px] border-collapse text-left text-[13px]">
+                  <thead>
+                    <tr className="bg-[#f4f6fb] dark:bg-muted text-[11px] font-bold uppercase text-imac-muted">
+                      <th className="px-2 py-[7px]">
+                        {t('dashboard.summaryTable.columns.item', { defaultValue: 'ITEM' })}
+                      </th>
+                      <th className="px-2 py-[7px] text-right">
+                        {t('dashboard.summaryTable.columns.count', { defaultValue: 'COUNT' })}
+                      </th>
+                      <th className="px-2 py-[7px]">
+                        {t('dashboard.summaryTable.columns.status', { defaultValue: 'STATUS' })}
+                      </th>
+                      <th className="px-2 py-[7px]">
+                        {t('dashboard.summaryTable.columns.nextStep', {
+                          defaultValue: 'NEXT STEP',
+                        })}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {summaryRows.map((row) => (
+                      <tr
+                        key={row.testId}
+                        data-testid={row.testId}
+                        className="border-b border-[#e9ecf4] dark:border-imac-border last:border-b-0 hover:bg-accent/30 transition-colors"
+                      >
+                        <td className="px-2 py-[7px] font-bold text-foreground">
+                          {row.item}
+                        </td>
+                        <td className="px-2 py-[7px] text-right font-bold text-foreground">
+                          {row.hasValueTestId ? (
+                            <span data-testid="dashboard-card-value">{row.countText}</span>
+                          ) : (
+                            row.countText
+                          )}
+                        </td>
+                        <td className={`px-2 py-[7px] font-bold ${row.statusTone}`}>
+                          {row.statusText}
+                        </td>
+                        <td className="px-2 py-[7px]">
+                          <button
+                            type="button"
+                            onClick={() => navigate(row.to)}
+                            className="inline-flex items-center text-[13px] font-semibold text-primary hover:text-[#0f4a80] dark:hover:text-sky-300 hover:underline"
+                          >
+                            {row.actionLabel}
+                          </button>
+                        </td>
                       </tr>
-                    </thead>
-                    <tbody className="divide-y divide-imac-border bg-card">
-                      {summaryRows.map((row) => (
-                        <tr
-                          key={row.testId}
-                          data-testid={row.testId}
-                          className="hover:bg-accent/30 transition-colors"
-                        >
-                          <td className="px-5 py-3 font-medium text-foreground">
-                            {row.item}
-                          </td>
-                          <td className="px-4 py-3 font-mono font-semibold text-foreground">
-                            {row.hasValueTestId ? (
-                              <span data-testid="dashboard-card-value">{row.countText}</span>
-                            ) : (
-                              row.countText
-                            )}
-                          </td>
-                          <td className="px-4 py-3">
-                            <span
-                              className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${row.statusTone}`}
-                            >
-                              {row.statusText}
-                            </span>
-                          </td>
-                          <td className="px-5 py-3 text-right">
-                            <button
-                              type="button"
-                              onClick={() => navigate(row.to)}
-                              className="inline-flex min-h-[36px] items-center gap-1 text-xs font-semibold text-primary hover:underline"
-                            >
-                              <span>{row.actionLabel}</span>
-                              <ArrowRight className="h-3.5 w-3.5" />
-                            </button>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
+                    ))}
+                  </tbody>
+                </table>
               </Card>
             </div>
           ) : null}
 
           {/* Phase 3 Charts (hidden for viewer) */}
           {!isViewer && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold">
-                    {t('dashboard.charts.hoursTitle', {
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[18px]">
+              <Card className="p-[14px_18px]">
+                <h2 className="text-[15px] font-bold text-foreground">
+                  {t('dashboard.charts.hoursTitle', {
+                    defaultValue: 'Hours logged',
+                  })}
+                </h2>
+                <div className="text-xs text-imac-muted mb-1.5">
+                  {t('dashboard.charts.hoursSubtitle', {
+                    hours: chartsQuery.data?.standardShiftHours ?? 8,
+                    defaultValue: 'Blue: logged · Grey dashed: {{hours}}h target',
+                  })}
+                </div>
+                {chartsQuery.isLoading ? (
+                  <div className="h-[150px] rounded bg-muted animate-pulse" />
+                ) : chartsQuery.isError ? (
+                  <div className="py-8 text-center text-xs text-muted-foreground space-y-2">
+                    <p>{t('common.error')}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void chartsQuery.refetch()}
+                    >
+                      {t('common.retry')}
+                    </Button>
+                  </div>
+                ) : (
+                  <AreaLineChart
+                    ariaLabel={t('dashboard.charts.hoursTitle', {
                       defaultValue: 'Hours logged this week',
                     })}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {chartsQuery.isLoading ? (
-                    <div className="h-[180px] rounded bg-muted animate-pulse" />
-                  ) : chartsQuery.isError ? (
-                    <div className="py-8 text-center text-xs text-muted-foreground space-y-2">
-                      <p>{t('common.error')}</p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void chartsQuery.refetch()}
-                      >
-                        {t('common.retry')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <AreaLineChart
-                      ariaLabel={t('dashboard.charts.hoursTitle', {
-                        defaultValue: 'Hours logged this week',
-                      })}
-                      targetValue={chartsQuery.data?.standardShiftHours ?? 8}
-                      targetLabel={t('dashboard.charts.hoursTarget', {
-                        hours: chartsQuery.data?.standardShiftHours ?? 8,
-                        defaultValue: 'Shift target ({{hours}}h)',
-                      })}
-                      valueSuffix="h"
-                      points={(chartsQuery.data?.workingDays ?? []).map((d) => ({
-                        label: d.isWorkingDay ? d.label : `${d.label}*`,
-                        value: d.hours,
-                        tooltip: `${d.date} (${d.label}${
-                          d.isWorkingDay
-                            ? ''
-                            : ` — ${t('dashboard.charts.nonWorkingDay', {
-                                defaultValue: 'Non-working day',
-                              })}`
-                        }): ${d.hours}h`,
-                      }))}
-                    />
-                  )}
-                </CardContent>
+                    targetValue={chartsQuery.data?.standardShiftHours ?? 8}
+                    valueSuffix="h"
+                    points={(chartsQuery.data?.workingDays ?? []).map((d) => ({
+                      label: d.isWorkingDay ? d.label : `${d.label}*`,
+                      value: d.hours,
+                      tooltip: `${d.date} (${d.label}${
+                        d.isWorkingDay
+                          ? ''
+                          : ` — ${t('dashboard.charts.nonWorkingDay', {
+                              defaultValue: 'Non-working day',
+                            })}`
+                      }): ${d.hours}h`,
+                    }))}
+                  />
+                )}
               </Card>
 
-              <Card>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-semibold">
+              <Card className="p-[14px_18px] space-y-1.5">
+                <div>
+                  <h2 className="text-[15px] font-bold text-foreground">
                     {t('dashboard.charts.tasksCompletedTitle', {
-                      defaultValue: 'Tasks completed (last 5 weeks)',
+                      defaultValue: 'Tasks completed',
                     })}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent className="space-y-2">
-                  {chartsQuery.isLoading ? (
-                    <div className="h-[180px] rounded bg-muted animate-pulse" />
-                  ) : chartsQuery.isError ? (
-                    <div className="py-8 text-center text-xs text-muted-foreground space-y-2">
-                      <p>{t('common.error')}</p>
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => void chartsQuery.refetch()}
-                      >
-                        {t('common.retry')}
-                      </Button>
-                    </div>
-                  ) : (
-                    <>
-                      <AreaLineChart
-                        ariaLabel={t('dashboard.charts.tasksCompletedTitle', {
-                          defaultValue: 'Tasks completed (last 5 weeks)',
-                        })}
-                        strokeColor="var(--imac-approve)"
-                        points={(chartsQuery.data?.completedTasksByWeek ?? []).map((w) => ({
-                          label: w.label,
-                          value: w.count,
-                          tooltip: `${w.weekStart}: ${w.count}`,
-                        }))}
-                      />
-                      {(chartsQuery.data?.completedTasksByWeek ?? []).every(
-                        (w) => w.count === 0
-                      ) && (
-                        <p className="text-[11px] text-muted-foreground">
-                          {t('dashboard.charts.noCompletionsYet', {
-                            defaultValue:
-                              'No completed tasks recorded in the last 5 weeks.',
-                          })}
-                        </p>
-                      )}
-                      <p className="text-[11px] text-muted-foreground">
-                        {t('dashboard.charts.tasksCompletedNote', {
+                  </h2>
+                  <div className="text-xs text-imac-muted">
+                    {t('dashboard.charts.tasksCompletedSubtitle', {
+                      defaultValue: 'Per week, last five weeks',
+                    })}
+                  </div>
+                </div>
+                {chartsQuery.isLoading ? (
+                  <div className="h-[150px] rounded bg-muted animate-pulse" />
+                ) : chartsQuery.isError ? (
+                  <div className="py-8 text-center text-xs text-muted-foreground space-y-2">
+                    <p>{t('common.error')}</p>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void chartsQuery.refetch()}
+                    >
+                      {t('common.retry')}
+                    </Button>
+                  </div>
+                ) : (
+                  <>
+                    <AreaLineChart
+                      ariaLabel={t('dashboard.charts.tasksCompletedTitle', {
+                        defaultValue: 'Tasks completed (last 5 weeks)',
+                      })}
+                      strokeColor="#d9791a"
+                      points={(chartsQuery.data?.completedTasksByWeek ?? []).map((w) => ({
+                        label: w.label,
+                        value: w.count,
+                        tooltip: `${w.weekStart}: ${w.count}`,
+                      }))}
+                    />
+                    {(chartsQuery.data?.completedTasksByWeek ?? []).every(
+                      (w) => w.count === 0
+                    ) && (
+                      <p className="text-[11px] text-imac-muted">
+                        {t('dashboard.charts.noCompletionsYet', {
                           defaultValue:
-                            'Completions are counted from the date task completion tracking was added.',
+                            'No completed tasks recorded in the last 5 weeks.',
                         })}
                       </p>
-                    </>
-                  )}
-                </CardContent>
+                    )}
+                    <p className="text-[11px] text-imac-muted">
+                      {t('dashboard.charts.tasksCompletedNote', {
+                        defaultValue:
+                          'Completions are counted from the date task completion tracking was added.',
+                      })}
+                    </p>
+                  </>
+                )}
               </Card>
             </div>
           )}
@@ -867,17 +906,54 @@ export function EmployeeDashboardPage() {
         </div>
 
         {/* Right Column */}
-        <div className="space-y-5 min-w-0">
-          {/* Blue Info Card */}
+        <div className="space-y-[18px] min-w-0">
+          {/* Blue Details Card */}
           <section
             aria-label={t('profile.cardAriaLabel', { defaultValue: 'Profile' })}
-            className="rounded-[var(--imac-card-radius,8px)] border border-[color:var(--imac-card-border,var(--imac-border))] bg-primary text-primary-foreground p-5"
+            className="rounded-[6px] bg-imac-primary text-white p-5"
           >
-            <h2 className="text-sm font-semibold text-white mb-3">
-              {t('profile.cardAriaLabel', { defaultValue: 'My Profile' })}
+            <h2 className="text-xs font-bold uppercase tracking-[1px] text-white/95 mb-3">
+              {t('profile.detailsTitle', { defaultValue: 'DETAILS' })}
             </h2>
+            <div className="text-[18px] font-extrabold text-white pb-3 border-b border-[#6fa7d6] break-words">
+              {myProfile?.department || notAdded}
+            </div>
+            <dl className="grid grid-cols-2 gap-3.5 mt-3.5 text-[13px]">
+              <div className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase text-white/85">
+                  {t('profile.fields.jobTitle', { defaultValue: 'JOB TITLE' })}
+                </dt>
+                <dd className="mt-0.5 font-bold text-white break-words">
+                  {myProfile?.jobTitle || notAdded}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase text-white/85">
+                  {t('profile.fields.role', { defaultValue: 'ROLE' })}
+                </dt>
+                <dd className="mt-0.5 font-bold text-white break-words">
+                  {roleLabel || notAdded}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase text-white/85">
+                  {t('profile.fields.manager', { defaultValue: 'MANAGER' })}
+                </dt>
+                <dd className="mt-0.5 font-bold text-white break-words">
+                  {managerName || notAdded}
+                </dd>
+              </div>
+              <div className="min-w-0">
+                <dt className="text-[11px] font-semibold uppercase text-white/85">
+                  {t('profile.fields.phone', { defaultValue: 'PHONE' })}
+                </dt>
+                <dd className="mt-0.5 font-bold text-white break-words">
+                  {myProfile?.phone || notAdded}
+                </dd>
+              </div>
+            </dl>
             {user && (
-              <div className="mb-3 pb-3 border-b border-white/20">
+              <div className="mt-4 pt-3 border-t border-[#6fa7d6]">
                 <EmployeePhotoControl
                   targetId="me"
                   name={user.displayName || user.username}
@@ -886,139 +962,93 @@ export function EmployeeDashboardPage() {
                 />
               </div>
             )}
-            <dl className="divide-y divide-white/20 text-xs">
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-white/80 shrink-0">
-                  {t('profile.fields.department', { defaultValue: 'Department' })}
-                </dt>
-                <dd className="font-semibold text-white text-right break-words">
-                  {myProfile?.department || notAdded}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-white/80 shrink-0">
-                  {t('profile.fields.jobTitle', { defaultValue: 'Job title' })}
-                </dt>
-                <dd className="font-semibold text-white text-right break-words">
-                  {myProfile?.jobTitle || notAdded}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-white/80 shrink-0">
-                  {t('profile.fields.role', { defaultValue: 'Role' })}
-                </dt>
-                <dd className="font-semibold text-white text-right break-words">
-                  {roleLabel || notAdded}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-white/80 shrink-0">
-                  {t('profile.fields.manager', { defaultValue: 'Manager' })}
-                </dt>
-                <dd className="font-semibold text-white text-right break-words">
-                  {managerName || notAdded}
-                </dd>
-              </div>
-              <div className="flex items-center justify-between gap-3 py-2">
-                <dt className="text-white/80 shrink-0">
-                  {t('profile.fields.phone', { defaultValue: 'Phone' })}
-                </dt>
-                <dd className="font-semibold text-white text-right break-words">
-                  {myProfile?.phone || notAdded}
-                </dd>
-              </div>
-            </dl>
           </section>
 
-          {/* Orange Unread Notifications Card */}
-          <Card className="border-amber-500 dark:border-amber-400">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between space-y-0 gap-2">
-              <CardTitle className="text-base font-semibold flex items-center gap-2">
-                <Bell className="h-4 w-4 text-amber-600 dark:text-amber-400 shrink-0" />
-                <span>
-                  {t('dashboard.notificationsPanel.title', {
-                    defaultValue: 'Unread notifications',
-                  })}
-                </span>
-              </CardTitle>
+          {/* Solid Orange Notifications Card */}
+          <section
+            aria-label={t('dashboard.notificationsPanel.title', {
+              defaultValue: 'Notifications',
+            })}
+            className="rounded-[6px] bg-[#f39a32] text-[#23160a] p-[16px_18px]"
+          >
+            <div className="flex items-center justify-between gap-2 mb-2">
+              <h2 className="text-xs font-extrabold uppercase tracking-[1px] text-[#23160a]">
+                {t('dashboard.notificationsPanel.uppercaseTitle', {
+                  defaultValue: 'NOTIFICATIONS',
+                })}
+              </h2>
               {isNotificationsLive && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-950/60 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                <span className="inline-flex items-center gap-1.5 text-xs font-extrabold text-[#23160a]">
+                  <span aria-hidden="true" className="h-2 w-2 rounded-full bg-[#23160a]" />
                   {t('dashboard.notificationsPanel.live', { defaultValue: 'Live' })}
                 </span>
               )}
-            </CardHeader>
-            <CardContent className="space-y-3">
-              {notifActionError && (
-                <div className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">
-                  {notifActionError}
-                </div>
-              )}
+            </div>
 
-              {notificationsQuery.isLoading ? (
-                <div className="flex items-center justify-center py-6 text-muted-foreground">
-                  <RefreshCw className="h-4 w-4 animate-spin mr-2" />
-                  <span className="text-xs">{t('common.loading')}</span>
-                </div>
-              ) : notificationsQuery.isError ? (
-                <div className="space-y-2 py-2 text-xs text-muted-foreground">
-                  <p>{t('common.error')}</p>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => void notificationsQuery.refetch()}
-                    className="min-h-[36px] gap-1.5"
-                  >
-                    <RefreshCw className="h-3.5 w-3.5" />
-                    {t('common.retry')}
-                  </Button>
-                </div>
-              ) : unreadItems.length === 0 ? (
-                <div className="rounded-lg border border-dashed border-amber-300 dark:border-amber-800 bg-amber-50/50 dark:bg-amber-950/20 p-4 text-center text-xs text-muted-foreground">
-                  {t('dashboard.notificationsPanel.empty', {
-                    defaultValue: "You're all caught up — no unread notifications.",
-                  })}
-                </div>
-              ) : (
-                <div className="divide-y divide-border">
-                  {unreadItems.map((item) => {
-                    const message = notificationText(item, t);
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => void handleNotificationClick(item)}
-                        className="w-full min-h-[44px] py-2.5 px-2 -mx-2 rounded-md text-left hover:bg-amber-50/60 dark:hover:bg-amber-950/30 transition space-y-0.5"
-                      >
-                        <div className="text-xs font-medium text-foreground line-clamp-2">
-                          {message}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground">
-                          {formatDateTimeDisplay(item.createdAt)}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              <div className="pt-2 border-t">
-                <button
-                  type="button"
-                  onClick={() => navigate('/employee/notifications')}
-                  className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-semibold text-primary hover:underline"
-                >
-                  <span>
-                    {t('dashboard.notificationsPanel.viewAll', {
-                      defaultValue: 'View all notifications',
-                    })}
-                  </span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </button>
+            {notifActionError && (
+              <div className="mb-2 rounded border border-[#23160a]/30 bg-white/40 px-2.5 py-1.5 text-xs font-semibold text-[#23160a]">
+                {notifActionError}
               </div>
-            </CardContent>
-          </Card>
+            )}
+
+            {notificationsQuery.isLoading ? (
+              <div className="flex items-center justify-center py-6 text-[#23160a]">
+                <RefreshCw className="h-4 w-4 animate-spin mr-2" />
+                <span className="text-xs font-semibold">{t('common.loading')}</span>
+              </div>
+            ) : notificationsQuery.isError ? (
+              <div className="space-y-2 py-2 text-xs text-[#23160a]">
+                <p className="font-semibold">{t('common.error')}</p>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void notificationsQuery.refetch()}
+                  className="min-h-[36px] gap-1.5 border-[#23160a]/40 bg-white/80 text-[#23160a] hover:bg-white"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" />
+                  {t('common.retry')}
+                </Button>
+              </div>
+            ) : unreadItems.length === 0 ? (
+              <div className="py-4 border-t border-[#b96f16] text-xs font-semibold text-[#23160a]">
+                {t('dashboard.notificationsPanel.empty', {
+                  defaultValue: "You're all caught up — no unread notifications.",
+                })}
+              </div>
+            ) : (
+              <div>
+                {unreadItems.map((item) => {
+                  const message = notificationText(item, t);
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => void handleNotificationClick(item)}
+                      className="block w-full py-2 border-t border-[#b96f16] text-left hover:bg-black/5 transition-colors"
+                    >
+                      <span className="block text-[13px] font-bold text-[#23160a] line-clamp-2">
+                        {message}
+                      </span>
+                      <span className="block text-[11px] font-semibold text-[#23160a]/85 mt-0.5">
+                        {formatDateTimeDisplay(item.createdAt)}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => navigate('/employee/notifications')}
+              className="flex w-full items-center min-h-[44px] border-t border-[#b96f16] text-[13px] font-extrabold text-[#23160a] hover:underline"
+            >
+              {t('dashboard.notificationsPanel.viewAll', {
+                defaultValue: 'View all notifications',
+              })}
+            </button>
+          </section>
         </div>
       </div>
     </div>

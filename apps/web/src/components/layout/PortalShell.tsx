@@ -66,46 +66,51 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
   const department = myProfile?.department || null;
 
   return (
-    <div className="portal-theme min-h-screen flex flex-col md:flex-row bg-imac-bg text-foreground">
+    <div className="portal-theme min-h-screen md:h-screen md:overflow-hidden flex flex-col md:flex-row bg-imac-bg text-foreground">
       {/* Desktop Sidebar */}
-      <aside className="hidden md:flex md:w-[232px] md:sticky md:top-0 md:h-screen shrink-0 flex-col bg-imac-sidebar text-white border-r border-black dark:border-[#334155] px-3.5 py-4 gap-2">
-        <div className="flex items-center gap-2.5 px-2.5 pb-2 pt-1 shrink-0">
+      <aside className="hidden md:flex md:w-[230px] md:h-full shrink-0 flex-col bg-imac-sidebar text-white overflow-hidden">
+        <div className="flex items-center gap-2.5 px-[18px] h-[72px] shrink-0 bg-imac-primary">
           <img
             src="/imac-logo.png"
             alt="IMAC Nepal"
-            className="h-9 w-9 shrink-0 rounded-lg bg-white p-1 object-contain"
+            className="h-[38px] w-[38px] shrink-0 rounded-[8px] bg-white p-0.5 object-contain"
           />
-          <span className="text-lg font-semibold tracking-tight text-white">
+          <span className="text-[19px] font-extrabold tracking-tight text-white">
             {t('brand.name')}
           </span>
         </div>
 
         {user && (
-          <div className="shrink-0 rounded-[10px] bg-white/10 px-3 py-3.5 flex flex-col items-center text-center gap-2">
-            <Avatar name={userName} src={resolvedPhotoSrc} size="lg" className="border-white/40" />
-            <div className="w-full min-w-0 space-y-0.5">
-              <div className="text-sm font-semibold text-white leading-snug break-words">
+          <div className="shrink-0 flex flex-col items-center text-center gap-1 px-4 pt-5 pb-[18px] mb-2 border-b border-[#565a7e] text-white">
+            <Avatar
+              name={userName}
+              src={resolvedPhotoSrc}
+              size="lg"
+              className="h-[92px] w-[92px] border-0 bg-[#dcecfa] text-[#143a4a] text-2xl font-extrabold"
+            />
+            <div className="w-full min-w-0 space-y-0.5 mt-2">
+              <div className="text-[15px] font-extrabold text-white leading-snug break-words">
                 {userName}
               </div>
               {jobTitle && (
-                <div className="text-[11px] text-[#dbe2ef] leading-snug break-words">
+                <div className="text-xs text-[#d9dbea] leading-snug break-words">
                   {jobTitle}
                 </div>
               )}
               {department && (
-                <div className="text-[11px] text-[#a9b6cf] leading-snug break-words">
+                <div className="text-xs text-[#d9dbea] leading-snug break-words">
                   {department}
                 </div>
               )}
-              <div className="text-[11px] font-medium text-white/85 leading-snug break-words pt-0.5">
-                {roleLabel}
-              </div>
             </div>
+            <span className="mt-1.5 inline-flex items-center rounded-full bg-[#a6efe4] px-3 py-[3px] text-[11px] font-extrabold text-[#143a4a]">
+              {roleLabel}
+            </span>
           </div>
         )}
 
         <nav
-          className="sidebar-scroll flex-1 min-h-0 space-y-1 overflow-y-auto pr-1"
+          className="sidebar-scroll flex-1 min-h-0 overflow-y-auto"
           aria-label={t('nav.mainAria', { defaultValue: 'Main navigation' })}
         >
           {navItems.map((item) => {
@@ -117,15 +122,15 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
                 end={item.end}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-2.5 rounded-[6px] px-3.5 py-2 text-[13.5px] transition-colors',
+                    'flex items-center gap-3 h-12 px-5 text-[14px] font-semibold transition-colors',
                     isActive
-                      ? 'bg-white text-[#16233f] font-semibold shadow-sm'
-                      : 'text-[#dbe2ef] font-medium hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#2a2e4b] text-white'
+                      : 'text-[#d9dbea] bg-transparent hover:bg-white/5 hover:text-white'
                   )
                 }
                 title={item.label}
               >
-                <Icon className="h-4 w-4 shrink-0" />
+                <Icon className="h-[18px] w-[18px] shrink-0" />
                 <span className="truncate">{item.label}</span>
               </NavLink>
             );
@@ -133,13 +138,13 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
         </nav>
 
         {user && (
-          <div className="shrink-0 pt-2 border-t border-white/15">
+          <div className="shrink-0 p-3 border-t border-[#565a7e]">
             <button
               type="button"
               onClick={() => logout()}
               title={t('auth.logout')}
               aria-label={t('auth.logout')}
-              className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-[6px] bg-white/10 px-3 py-2 text-xs font-semibold text-white hover:bg-white/20 transition-colors"
+              className="w-full min-h-[40px] inline-flex items-center justify-center gap-2 rounded-[6px] bg-white/10 px-3 py-2 text-xs font-bold text-white hover:bg-white/20 transition-colors"
             >
               <LogOut className="h-4 w-4 shrink-0" />
               <span>{t('auth.logout')}</span>
@@ -149,8 +154,8 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
       </aside>
 
       {/* Mobile Header & Collapsible Nav */}
-      <div className="md:hidden bg-imac-sidebar text-white border-b border-black dark:border-[#334155] px-3 py-2.5">
-        <div className="flex items-center justify-between gap-2">
+      <div className="md:hidden bg-imac-sidebar text-white">
+        <div className="flex items-center justify-between gap-2 bg-imac-primary px-3 py-2.5">
           <div className="flex items-center gap-2 min-w-0">
             <button
               type="button"
@@ -164,9 +169,9 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
             <img
               src="/imac-logo.png"
               alt="IMAC Nepal"
-              className="h-8 w-8 shrink-0 rounded-lg bg-white p-1 object-contain"
+              className="h-8 w-8 shrink-0 rounded-lg bg-white p-0.5 object-contain"
             />
-            <span className="truncate text-base font-semibold text-white">
+            <span className="truncate text-base font-extrabold text-white">
               {t('brand.name')}
             </span>
           </div>
@@ -181,29 +186,43 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
             >
               {darkOverride ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
-            {user && <Avatar name={userName} src={resolvedPhotoSrc} size="sm" className="border-white/40" />}
+            {user && (
+              <Avatar
+                name={userName}
+                src={resolvedPhotoSrc}
+                size="sm"
+                className="border-0 bg-white/20 text-white"
+              />
+            )}
           </div>
         </div>
 
         {mobileMenuOpen && (
-          <div className="sidebar-scroll mt-3 space-y-2 border-t border-white/20 pt-3 max-h-[75vh] overflow-y-auto pr-1">
+          <div className="sidebar-scroll space-y-2 border-t border-[#565a7e] pt-3 pb-3 max-h-[75vh] overflow-y-auto">
             {user && (
-              <div className="rounded-[10px] bg-white/10 px-3 py-3 flex flex-col items-center text-center gap-2">
-                <Avatar name={userName} src={resolvedPhotoSrc} size="lg" className="border-white/40" />
-                <div className="w-full min-w-0 space-y-0.5">
-                  <div className="text-sm font-semibold text-white leading-snug break-words">{userName}</div>
+              <div className="px-4 py-3 border-b border-[#565a7e] flex flex-col items-center text-center gap-1">
+                <Avatar
+                  name={userName}
+                  src={resolvedPhotoSrc}
+                  size="lg"
+                  className="h-20 w-20 border-0 bg-[#dcecfa] text-[#143a4a] text-xl font-extrabold"
+                />
+                <div className="w-full min-w-0 space-y-0.5 mt-1.5">
+                  <div className="text-sm font-extrabold text-white leading-snug break-words">{userName}</div>
                   {jobTitle && (
-                    <div className="text-[11px] text-[#dbe2ef] leading-snug break-words">{jobTitle}</div>
+                    <div className="text-xs text-[#d9dbea] leading-snug break-words">{jobTitle}</div>
                   )}
                   {department && (
-                    <div className="text-[11px] text-[#a9b6cf] leading-snug break-words">{department}</div>
+                    <div className="text-xs text-[#d9dbea] leading-snug break-words">{department}</div>
                   )}
-                  <div className="text-[11px] text-white/85 leading-snug break-words pt-0.5">{roleLabel}</div>
                 </div>
+                <span className="mt-1 inline-flex items-center rounded-full bg-[#a6efe4] px-3 py-0.5 text-[11px] font-extrabold text-[#143a4a]">
+                  {roleLabel}
+                </span>
                 <button
                   type="button"
                   onClick={() => logout()}
-                  className="mt-1 inline-flex min-h-[36px] items-center gap-1.5 rounded-full bg-white/20 px-4 py-1.5 text-xs font-semibold text-white hover:bg-white/30"
+                  className="mt-2 inline-flex min-h-[36px] items-center gap-1.5 rounded-[6px] bg-white/15 px-4 py-1.5 text-xs font-bold text-white hover:bg-white/25"
                 >
                   <LogOut className="h-3.5 w-3.5" />
                   <span>{t('auth.logout')}</span>
@@ -211,7 +230,7 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
               </div>
             )}
 
-            <nav className="grid grid-cols-1 gap-1" aria-label={t('nav.mainAria', { defaultValue: 'Main navigation' })}>
+            <nav className="grid grid-cols-1" aria-label={t('nav.mainAria', { defaultValue: 'Main navigation' })}>
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
@@ -222,14 +241,14 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
                     onClick={() => setMobileMenuOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-2.5 rounded-[6px] px-3.5 py-2 text-sm transition-colors',
+                        'flex items-center gap-3 h-12 px-5 text-sm font-semibold transition-colors',
                         isActive
-                          ? 'bg-white text-[#16233f] font-semibold shadow-sm'
-                          : 'text-[#dbe2ef] font-medium hover:bg-white/10 hover:text-white'
+                          ? 'bg-[#2a2e4b] text-white'
+                          : 'text-[#d9dbea] bg-transparent hover:bg-white/5 hover:text-white'
                       )
                     }
                   >
-                    <Icon className="h-4 w-4 shrink-0" />
+                    <Icon className="h-[18px] w-[18px] shrink-0" />
                     <span className="truncate">{item.label}</span>
                   </NavLink>
                 );
@@ -240,14 +259,27 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 min-w-0 flex flex-col bg-imac-bg overflow-hidden">
-        <header className="px-4 md:px-8 py-4 flex items-center justify-between gap-3 border-b border-imac-border bg-card">
-          <h2 className="text-lg md:text-[22px] font-semibold text-[#16233f] dark:text-foreground truncate">
+      <div className="flex-1 min-w-0 flex flex-col bg-imac-bg md:h-full md:overflow-y-auto overflow-x-hidden">
+        <header className="shrink-0 min-h-[72px] px-4 md:px-6 py-3 flex items-center justify-between gap-3 bg-card">
+          <div className="text-xl font-extrabold text-foreground truncate">
             {pageTitle}
-          </h2>
+          </div>
 
-          <div className="flex items-center gap-2.5">
-            <NotificationBell />
+          <div className="flex items-center gap-3.5">
+            <NotificationBell variant="text" />
+            {user && (
+              <div className="hidden sm:flex items-center gap-3">
+                <span className="text-sm font-bold text-foreground">
+                  {userName}
+                </span>
+                <Avatar
+                  name={userName}
+                  src={resolvedPhotoSrc}
+                  size="sm"
+                  className="h-10 w-10 border-0 bg-imac-primary text-white font-extrabold"
+                />
+              </div>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
@@ -260,7 +292,7 @@ export function PortalShell({ navItems, pageTitle, photoSrc }: PortalShellProps)
           </div>
         </header>
 
-        <main className="flex-1 min-w-0 p-4 md:p-6 overflow-x-hidden overflow-y-auto">
+        <main className="flex-1 min-w-0 px-4 py-5 md:px-6">
           <Outlet />
         </main>
       </div>

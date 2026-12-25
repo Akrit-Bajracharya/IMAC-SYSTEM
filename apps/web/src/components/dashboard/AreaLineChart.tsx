@@ -22,18 +22,17 @@ interface AreaLineChartProps {
 export function AreaLineChart({
   points,
   targetValue,
-  targetLabel,
   valueSuffix = '',
   strokeColor = 'var(--imac-primary)',
   ariaLabel,
 }: AreaLineChartProps) {
   const gradientId = useId();
-  const width = 460;
-  const height = 180;
-  const padLeft = 34;
-  const padRight = 16;
-  const padTop = 16;
-  const padBottom = 28;
+  const width = 320;
+  const height = 140;
+  const padLeft = 20;
+  const padRight = 20;
+  const padTop = 18;
+  const padBottom = 26;
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
@@ -71,7 +70,6 @@ export function AreaLineChart({
       ? `${linePath} L ${coords[coords.length - 1]!.x.toFixed(1)} ${baselineY.toFixed(1)} L ${coords[0]!.x.toFixed(1)} ${baselineY.toFixed(1)} Z`
       : '';
 
-  const yTicks = [0, Math.round((yMax / 2) * 10) / 10, yMax];
   const targetY = targetValue !== undefined ? getY(targetValue) : null;
 
   return (
@@ -84,62 +82,22 @@ export function AreaLineChart({
       >
         <defs>
           <linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.28" />
-            <stop offset="100%" stopColor={strokeColor} stopOpacity="0.02" />
+            <stop offset="0%" stopColor={strokeColor} stopOpacity="0.22" />
+            <stop offset="100%" stopColor={strokeColor} stopOpacity="0.12" />
           </linearGradient>
         </defs>
 
-        {/* Horizontal gridlines + Y-axis labels */}
-        {yTicks.map((tick, idx) => {
-          const y = getY(tick);
-          return (
-            <g key={idx}>
-              <line
-                x1={padLeft}
-                y1={y}
-                x2={width - padRight}
-                y2={y}
-                stroke="var(--imac-border)"
-                strokeWidth="1"
-              />
-              <text
-                x={padLeft - 6}
-                y={y + 3.5}
-                textAnchor="end"
-                fill="var(--imac-muted)"
-                fontSize="10"
-              >
-                {tick}
-              </text>
-            </g>
-          );
-        })}
-
         {/* Standard shift target reference line */}
         {targetY !== null && (
-          <g>
-            <line
-              x1={padLeft}
-              y1={targetY}
-              x2={width - padRight}
-              y2={targetY}
-              stroke="var(--imac-approve)"
-              strokeWidth="1.5"
-              strokeDasharray="4 3"
-            />
-            {targetLabel && (
-              <text
-                x={width - padRight}
-                y={Math.max(padTop + 9, targetY - 4)}
-                textAnchor="end"
-                fill="var(--imac-approve)"
-                fontSize="10"
-                fontWeight="600"
-              >
-                {targetLabel}
-              </text>
-            )}
-          </g>
+          <line
+            x1={10}
+            y1={targetY}
+            x2={width - 10}
+            y2={targetY}
+            stroke="#9aa0b8"
+            strokeWidth="1.5"
+            strokeDasharray="5 4"
+          />
         )}
 
         {/* Shaded area */}
@@ -157,25 +115,23 @@ export function AreaLineChart({
           />
         )}
 
-        {/* Data points & X-axis labels */}
+        {/* Hover targets & X-axis labels */}
         {coords.map((c, idx) => (
           <g key={idx}>
             <circle
               cx={c.x}
               cy={c.y}
-              r="4"
-              fill="var(--imac-card)"
-              stroke={strokeColor}
-              strokeWidth="2.2"
+              r="7"
+              fill="transparent"
             >
               <title>{c.tooltip ?? `${c.label}: ${c.value}${valueSuffix}`}</title>
             </circle>
             <text
               x={c.x}
-              y={height - 8}
+              y={height - 7}
               textAnchor="middle"
               fill="var(--imac-muted)"
-              fontSize="10"
+              fontSize="11"
             >
               {c.label}
             </text>

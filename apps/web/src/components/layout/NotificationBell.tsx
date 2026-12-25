@@ -29,7 +29,11 @@ import { cn } from '../../lib/utils.js';
 import { Button } from '../ui/button.js';
 import { Spinner } from './Spinner.js';
 
-export function NotificationBell() {
+interface NotificationBellProps {
+  variant?: 'icon' | 'text';
+}
+
+export function NotificationBell({ variant = 'icon' }: NotificationBellProps) {
   const { t } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -246,33 +250,56 @@ export function NotificationBell() {
 
   return (
     <div ref={containerRef} className="relative">
-      <Button
-        ref={bellButtonRef}
-        type="button"
-        variant="ghost"
-        size="icon"
-        onClick={() => {
-          setInlineError(null);
-          setIsOpen((prev) => !prev);
-        }}
-        aria-label={t('notifications.bell.ariaLabel', {
-          count: unreadCount,
-          defaultValue: 'Notifications ({{count}} unread)',
-        })}
-        aria-expanded={isOpen}
-        aria-haspopup="true"
-        className="relative"
-      >
-        <Bell className="h-5 w-5" />
-        {badgeText && (
-          <span
-            aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none"
-          >
-            {badgeText}
-          </span>
-        )}
-      </Button>
+      {variant === 'text' ? (
+        <button
+          ref={bellButtonRef}
+          type="button"
+          onClick={() => {
+            setInlineError(null);
+            setIsOpen((prev) => !prev);
+          }}
+          aria-label={t('notifications.bell.ariaLabel', {
+            count: unreadCount,
+            defaultValue: 'Notifications ({{count}} unread)',
+          })}
+          aria-expanded={isOpen}
+          aria-haspopup="true"
+          className="inline-flex min-h-[36px] items-center rounded-md px-1.5 text-sm font-bold text-primary hover:text-[#0f4a80] dark:hover:text-sky-300 transition-colors"
+        >
+          {t('notifications.bell.countLabel', {
+            count: unreadCount,
+            defaultValue: '{{count}} notifications',
+          })}
+        </button>
+      ) : (
+        <Button
+          ref={bellButtonRef}
+          type="button"
+          variant="ghost"
+          size="icon"
+          onClick={() => {
+            setInlineError(null);
+            setIsOpen((prev) => !prev);
+          }}
+          aria-label={t('notifications.bell.ariaLabel', {
+            count: unreadCount,
+            defaultValue: 'Notifications ({{count}} unread)',
+          })}
+          aria-expanded={isOpen}
+          aria-haspopup="true"
+          className="relative"
+        >
+          <Bell className="h-5 w-5" />
+          {badgeText && (
+            <span
+              aria-hidden="true"
+              className="absolute -top-0.5 -right-0.5 min-w-[1.125rem] h-[1.125rem] px-1 rounded-full bg-destructive text-destructive-foreground text-[10px] font-bold flex items-center justify-center leading-none"
+            >
+              {badgeText}
+            </span>
+          )}
+        </Button>
+      )}
 
       {isOpen && (
         <div
